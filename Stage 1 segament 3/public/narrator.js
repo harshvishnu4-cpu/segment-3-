@@ -17,10 +17,163 @@
    dimming shared skin patches or exposing the baked-in mouth underneath. */
 .narrator-mouth-stack { position:absolute; inset:0; isolation:isolate; pointer-events:none; }
 .narrator-mouth-stack.is-blending .narrator-mouth { mix-blend-mode:plus-lighter; }
+.narrator-gesture-canvas { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+.has-guide-gestures > .narrator-gesture-canvas { display:block; }
+.has-guide-gestures > :not(.narrator-gesture-canvas) { opacity:0 !important; }
 .narrator-breathe--fixed { animation:none; }
 @keyframes narrator-breath { 0%,100% {transform:scaleY(1)} 50% {transform:scaleY(1.01)} }
 @media (prefers-reduced-motion:reduce) { .narrator-breathe {animation:none} .narrator-bob {transform:none!important} }
 `;
+
+  // The joints are registered to the illustrated guide's square body.png.
+  // Warp one composite so lit edges, mouth poses and eyelids move together.
+  function guideGestures(host, body, eyes, mouths) {
+    // Browsers isolate local files from WebGL texture uploads. Keep the
+    // existing layered lip sync when opened directly from a file or without GL.
+    if (location.protocol==='file:') return null;
+    const canvas=document.createElement('canvas');
+    canvas.className='narrator-gesture-canvas';
+    canvas.width=canvas.height=768;
+    canvas.setAttribute('aria-hidden','true');
+    const gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true});
+    if(!gl) return null;
+    const textureFrame=document.createElement('canvas');
+    textureFrame.width=textureFrame.height=canvas.width;
+    const ctx=textureFrame.getContext('2d');
+    const vertex=`
+      attribute vec2 point;
+      varying vec2 uv;
+      void main() {
+        gl_Position=vec4(point,0.,1.);
+        uv=vec2((point.x+1.)*.5,(1.-point.y)*.5);
+      }`;
+    const fragment=`
+      precision mediump float;
+      varying vec2 uv;
+      uniform sampler2D art;
+      uniform vec3 angle;
+      vec2 turned(vec2 p, vec2 joint, float a) {
+        vec2 q=p-joint;
+        float c=cos(a),s=sin(a);
+        return joint+vec2(c*q.x-s*q.y,s*q.x+c*q.y);
+      }
+      void main() {
+        vec2 p=uv;
+        float head=(1.-smoothstep(.38,.49,p.y))*(1.-smoothstep(.16,.27,abs(p.x-.55)));
+        float raised=(1.-smoothstep(.23,.32,p.x))*smoothstep(.39,.47,p.y)
+          *(1.-smoothstep(.70,.81,p.y));
+        float resting=smoothstep(.46,.52,p.x)*(1.-smoothstep(.76,.87,p.x))
+          *smoothstep(.78,.83,p.y)*(1.-smoothstep(.92,.97,p.y));
+        p+=head*(turned(uv,vec2(.56,.37),-angle.x)-uv);
+        p+=raised*(turned(uv,vec2(.24,.74),-angle.y)-uv);
+        p+=resting*(turned(uv,vec2(.84,.86),-angle.z)-uv);
+        if(any(lessThan(p,vec2(0.))) || any(greaterThan(p,vec2(1.)))) {
+          gl_FragColor=vec4(0.);
+        } else {
+          gl_FragColor=texture2D(art,p);
+        }
+      }`;
+    function compile(type,source) {
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,source);
+      gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    }
+    const program=gl.createProgram();
+    const shaders=[compile(gl.VERTEX_SHADER,vertex),compile(gl.FRAGMENT_SHADER,fragment)];
+    for(const shader of shaders) gl.attachShader(program,shader);
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    for(const shader of shaders) gl.deleteShader(shader);
+    gl.useProgram(program);
+    const buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const point=gl.getAttribLocation(program,'point');
+    gl.enableVertexAttribArray(point);
+    gl.vertexAttribPointer(point,2,gl.FLOAT,false,0,0);
+    const texture=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+    for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+    const angle=gl.getUniformLocation(program,'angle');
+    const size=canvas.width;
+    const lipFrame=document.createElement('canvas');
+    lipFrame.width=lipFrame.height=size;
+    const lips=lipFrame.getContext('2d');
+    let lastFace, lastPose;
+    const pose=[0,0,0];
+    let valid=true;
+    canvas.addEventListener('webglcontextlost',()=>{
+      valid=false;
+      canvas.remove();
+      host.classList.remove('has-guide-gestures');
+    });
+    host.append(canvas);
+    function draw(face,eye,time,duration,speaking,dt) {
+      if(!valid || !host.isConnected || !host.getClientRects().length) return;
+      const faceKey=`${eye}:${face.shape}:${face.from}:${face.mix.toFixed(3)}`;
+      const upload=lastFace!==faceKey;
+      if(upload) {
+        ctx.clearRect(0,0,size,size);
+        ctx.drawImage(body,0,0,size,size);
+        ctx.drawImage(eyes[eye],0,0,size,size);
+        if(face.from!==face.shape && face.mix<1) {
+          lips.clearRect(0,0,size,size);
+          lips.globalAlpha=1-face.mix;
+          lips.drawImage(mouths[face.from],0,0,size,size);
+          lips.globalCompositeOperation='lighter';
+          lips.globalAlpha=face.mix;
+          lips.drawImage(mouths[face.shape],0,0,size,size);
+          lips.globalAlpha=1;
+          lips.globalCompositeOperation='source-over';
+          ctx.drawImage(lipFrame,0,0);
+        } else ctx.drawImage(mouths[face.shape],0,0,size,size);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,textureFrame);
+        lastFace=faceKey;
+      }
+      // Alternate open-palm emphases and small nods, anchored to audio time.
+      // Ease into a gesture and settle back as the line ends or is paused.
+      const entrance=speaking ? ease(Math.min(1,time/.32)) : 0;
+      const exit=Number.isFinite(duration) ? ease(Math.max(0,Math.min(1,(duration-time)/.32))) : 1;
+      const energy=entrance*exit;
+      const cycle=Math.floor(time/1.65);
+      const along=(time/1.65)%1;
+      const pulse=Math.sin(Math.PI*along)**2;
+      const target=[
+        energy*(Math.sin(time*2.35)*3.1 + Math.sin(time*4.1)*.85),
+        energy*(1.2 + pulse*[12,5,9,4][cycle%4]),
+        energy*pulse*[2.1,4.4,2.8,3.5][cycle%4],
+      ];
+      const step=1-Math.exp(-dt/95);
+      for(let i=0;i<pose.length;i++) {
+        pose[i]+=(target[i]-pose[i])*step;
+        if(Math.abs(pose[i])<.01) pose[i]=0;
+      }
+      const key=pose.map(value=>value.toFixed(2)).join(',');
+      if(upload || key!==lastPose) {
+        gl.uniform3fv(angle,pose.map(value=>value*Math.PI/180));
+        gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+        lastPose=key;
+      }
+      host.classList.add('has-guide-gestures');
+      canvas.dataset.pose=key;
+    }
+    return {
+      draw,
+      dispose() {
+        valid=false;
+        canvas.remove();
+        host.classList.remove('has-guide-gestures');
+        gl.deleteTexture(texture);
+        gl.deleteProgram(program);
+        gl.deleteBuffer(buffer);
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      },
+    };
+  }
 
   class Narrator extends EventTarget {
     constructor(container, { assetBase='./assets/narrator/', label='Narrator', cues={}, fetchTimeout=4000, fixedLayers=false }={}) {
@@ -59,10 +212,15 @@
       this.canBlend=window.CSS?.supports('mix-blend-mode','plus-lighter');
       for (const shape of SHAPES) this.mouths[shape]=add(`mouth_${shape}`,'mouth',shape==='X',this.mouthStack);
       this.element.dataset.mouth='X'; this.element.dataset.eyes='open';
+      this.facePaint={shape:'X',from:'X',mix:1};
       this.ready=Promise.all(loads).then(async(images)=>{
         await Promise.all(images.map(img=>img.decode ? img.decode() : Promise.resolve()));
         if (images.some(img=>img.naturalWidth!==body.naturalWidth || img.naturalHeight!==body.naturalHeight)) throw new Error('Narrator layers must have the same canvas size.');
         this.element.style.aspectRatio=`${body.naturalWidth}/${body.naturalHeight}`;
+        if(!this.destroyed && !fixedLayers && base==='./assets/narrator/' && !this.motion.matches) {
+          try { this.gestures=guideGestures(this.bob,body,this.eyes,this.mouths); }
+          catch { /* The existing layers remain the fallback. */ }
+        }
         this.loaded=true; return this;
       });
       // Caller can still await ready and handle its error; suppress unhandled rejection during setup.
@@ -78,6 +236,7 @@
       const key=blending ? `${shape}:${from}:${mix.toFixed(3)}` : shape;
       if(this.mouthPaint===key) return;
       this.mouthPaint=key;
+      this.facePaint={shape,from:blending?from:shape,mix:blending?mix:1};
       this.mouthStack.classList.toggle('is-blending',blending);
       for(const [name,img] of Object.entries(this.mouths)) {
         img.style.visibility=name===shape || (blending && name===from) ? 'visible' : 'hidden';
@@ -250,6 +409,14 @@
       const dt=Math.min(80,Math.max(0,now-(this.lastFrame??now)));
       this.bobAmount=this.motion.matches?0:this.bobAmount+(target-this.bobAmount)*(1-Math.exp(-dt/100));
       this.bob.style.transform=`translateY(${this.bobAmount.toFixed(3)}px)`;
+      if(this.gestures && !this.motion.matches) {
+        try {
+          this.gestures.draw(this.facePaint,this.element.dataset.eyes,this.audio.currentTime,this.audio.duration,speaking,dt);
+        } catch {
+          this.gestures.dispose();
+          this.gestures=null;
+        }
+      } else this.bob.classList.remove('has-guide-gestures');
       this.lastFrame=now; this.raf=requestAnimationFrame(this._tick);
     }
     destroy() {
@@ -257,6 +424,7 @@
       this.audio.removeEventListener('pause',this._pause);
       this.audio.removeAttribute('src');this.audio.load();
       this.source?.disconnect();this.analyser?.disconnect();this.context?.close().catch(()=>{});
+      this.gestures?.dispose();
       this.element.remove();
     }
   }

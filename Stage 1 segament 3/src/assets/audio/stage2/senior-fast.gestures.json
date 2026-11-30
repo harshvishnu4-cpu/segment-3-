@@ -1,6 +1,9 @@
 {
-  "straight": 2.88,
-  "left": 3.56,
-  "right": 4.55,
-  "duration": 5.95
+  "registration": 0.9,
+  "room": 4.68,
+  "straight": 5.73,
+  "left": 6.29,
+  "leftWord": 6.69,
+  "right": 7.17,
+  "duration": 8.45
 }

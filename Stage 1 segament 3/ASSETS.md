@@ -161,9 +161,9 @@ senior's words using `senior-fast.gestures.json` and `senior-clear.gestures.json
 
 **Voices** (`src/assets/audio/stage2/`, ElevenLabs, AI voices): narrator =
 "Samayra" (same as Stage 1), senior = "Dev Shah - Warm and Professional",
-Ananya = "Saavi - Young & Clear Teacher". `senior-fast.mp3` is a faster take
-mixed with generated corridor noise; `senior-fast.gestures.json` holds the times
-at which his three gestures appear. Narrator clips have Rhubarb lip-sync JSON.
-
-The spoken lines were written from the storyboard's captions; the storyboard has
-no full script, so Ananya's opening question and the senior's "Sure." are additions.
+Ananya = "Saavi - Young & Clear Teacher". Lines are exactly as in
+STAGE2-BUILD.md, including the repeated first sentence in Part A.
+`senior-fast.mp3` is a faster take over quiet generated hallway ambience and a
+school bell, both kept well below the speech. `senior-fast.gestures.json` and
+`senior-clear.gestures.json` hold the times for the gestures and timed captions.
+Narrator clips have Rhubarb lip-sync JSON.

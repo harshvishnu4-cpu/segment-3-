@@ -1,0 +1,170 @@
+# BUILD.md — The Senior's Directions
+
+## 1. Claude implementation brief
+Build a polished, responsive, interactive HTML listening lesson from this specification. Deliver a working experience, not a storyboard viewer or a website with navigation tabs. Use HTML, CSS and JavaScript (vanilla preferred). Make the scene feel like an animated story with embedded learner interaction. Implement the complete flow, audio, replay, feedback and branching. Do not stop at a design proposal.
+
+**Learning objective:** Understand spoken directions and recognize that asking politely for repetition is safer than guessing when instructions are unclear.
+
+**Audience:** English-language learners; use simple, respectful language and young-adult characters, not a childish game treatment.
+
+**Context:** Listening P2, segment 3 (new segment 2 in the supplied mapping). Same morning, inside the institute main lobby just past the gate, at 10:00. Ananya needs to find registration in Room 12. This story sequence occupies approximately 3 minutes of the larger 10 ± 2 minute segment, excluding optional replay and retries. Do not force the full segment duration onto this story.
+
+## 2. Reference assets and visual continuity
+Place the supplied files beside the HTML in an `assets/` directory (rename them as below or update the paths):
+
+| Local path | Purpose |
+|---|---|
+| `assets/lobby-reference.png` | Original illustration supplied by the user; primary visual authority |
+| `assets/storyboard-reference.png` | Generated storyboard; composition and sequence reference only |
+
+Original attachment names: `image(20261130-090758).png` and `a_clean_colorful_storyboard_comic_style_infograph.png`. The images are provided separately from this Markdown file. Do not use the storyboard collage as the live UI. Do not display multiple panels simultaneously.
+
+Maintain the exact visual identity from the original image:
+- Senior: curly dark brown hair, teal button-down shirt, dark trousers, brown shoes, clipboard, wristwatch.
+- Ananya: brown hair tied back, mauve/pink kurta, blue jeans, cream sneakers, tan crossbody bag, lavender folder.
+- Lobby: warm cream walls, wooden trim, blue-grey tiled floor, teal window frames, classroom sign, noticeboard, bench, plants, corridor entrances and wall clock showing 10:00.
+- Art style: warm, clean 2D illustrated animation with soft shading and expressive faces. Do not substitute emoji, unrelated stock art, or redesigned characters.
+- Primary camera: medium two-shot, Senior on left and Ananya on right. Static camera during dialogue; use subtle crop transitions only between distinct scenes. Preserve positions and scale across Parts A and B.
+- Narrator: a person facing the learner against a simple background, with natural gestures. The generated storyboard uses the Senior's likeness as narrator; this is a provisional visual choice, not a story requirement. Prefer a separate narrator if a matching asset is available; otherwise use the storyboard's presenter treatment without implying a new character relationship.
+
+### Asset preparation and fallback
+The supplied lobby illustration is flattened. It does not contain separate character layers, rigged limbs, mouth shapes or a clean background. For authentic animation, prepare a clean lobby plate, isolated character PNGs/SVGs, alternate arm/hand poses, facial expressions and mouth frames, plus a wrong-corridor plate and narrator poses. Use consistent artwork. If these are not available, implement a working image-based animatic with crops, gentle camera movement, gesture arrows and timed captions. Never pretend a whole-image transform is actual limb animation. Keep gesture arrows clearly supplementary. Do not draw crude replacement characters or cover faces with labels. Do not depend on nonexistent video files.
+
+## 3. Visual and interaction system
+- Full-screen 16:9 stage, designed at 1920 × 1080; scale proportionally to viewport using a contained stage. On small screens preserve readable captions and touch targets rather than cropping key gestures. Keep UI minimal and immersive.
+- Palette: teal `#087C8B`, deep teal `#075B69`, warm cream `#FFF3E5`, pink `#D94C86`, dark navy `#20334A`, white. These are implementation suggestions sampled conceptually from the reference, not a mandated brand palette.
+- Rounded buttons, simple icons, clear visual hierarchy, readable sans-serif typography. Decision buttons have equal prominence; do not reveal the correct choice by styling alone.
+- Subtitles: bottom safe area, high contrast dark translucent background, maximum two lines where possible; synchronize to speech. Never show full Part A directions as subtitles.
+- Playback controls: play/pause, replay, mute/unmute and optional captions control. Keep essential interaction instructions visible regardless of captions setting. Disable story controls where they would break a decision state. No persistent website navbar, score, lives, leaderboard, timer countdown or unrelated gamification.
+- During narration/animation hide choice buttons. At a decision, freeze the scene and show the question and two controls. Use keyboard-accessible native buttons and clear focus indicators.
+
+## 4. Screen-by-screen specification
+
+### S01 — Narrator intro (~30 seconds including scene setup)
+**Visual:** Presenter faces learner, simple background, natural open-hand gesture. Display a small 10:00 lobby/clock cue if useful.
+
+**Audio (exact):** “Ananya asks a senior where she needs to go for registration and what time it starts.”
+
+**On-screen:** “10:00 — Ananya needs to find registration.”
+
+**Behavior:** Auto-play once after audio is enabled. Auto-advance to S02 when narration and its short visual beat end. Do not require a Continue button here. Do not add extra teaching dialogue to fill the estimated duration.
+
+### S02 — Story Part A: fast directions (~1 minute including choice)
+**Visual:** Medium two-shot in the original lobby. Clock at 10:00. Senior speaks quickly; Ananya listens, then looks uncertain. Add brief, quiet hallway ambience and a school bell, without making speech entirely inaudible. Use short, held gesture poses:
+1. Senior says registration starts at ten; clock cue if needed.
+2. Extend one arm straight ahead for “Go straight”.
+3. Hold up two fingers and point left for “second left”.
+4. Indicate one and point right for “first right”.
+
+**Audio (exact supplied lines, in order):**
+- Senior: “Registration starts at 10 o'clock.”
+- Senior: “Registration starts at 10 o'clock. It's in Room 12. Go straight, then take the second left and first right.”
+
+The first sentence is repeated in the source; preserve it rather than silently rewriting it.
+
+**Captions:** Fragmentary only, timed to the noisy delivery: “Registration…” → “Room…” → “straight…” → “left…” (do not reveal the room number or the full route). No route map or complete written directions in Part A.
+
+**Behavior:** Auto-play once, then freeze on Ananya looking unsure and enter S03. Do not auto-select an answer.
+
+### S03 — Decision: guess or ask again?
+**Visual:** Same frozen lobby two-shot. Place a compact bottom overlay without covering faces, gestures or clock.
+
+**Prompt:** “Do you guess, or ask again?”
+
+**Buttons:** `Guess` (shrug/question icon) and `Ask again` (speech/question icon). Both remain equally readable and selectable. Do not use a countdown.
+
+**Behavior:**
+- Guess → S04A.
+- Ask again → S04B.
+- Ungraded. No penalties, points or negative sound.
+
+### S04A — Guess branch: wrong corridor (~5–10 seconds)
+**Visual:** Short cutaway of Ananya walking down a wrong corridor, pausing and looking uncertain. The storyboard suggests a library sign; use it only as a visual example of an incorrect destination, not as a new story fact. Do not show the correct route.
+
+**Feedback:** “That didn't work. Try asking.” The expanded source feedback may be shown as “Guessing is risky. Let's try ask again instead.” Use the short line as the primary feedback; do not show both at once.
+
+**Behavior:** Return to S03 after the brief beat. Keep both choices available. A `Try again` button may allow an earlier return, but the branch must never strand the learner. No limit on retries. Do not replay Part A automatically.
+
+### S04B — Ask again branch (~2 seconds)
+**Visual:** Same lobby scene with calm positive feedback overlay.
+
+**Feedback:** “Just like you practised. Asking works.”
+
+**Behavior:** Auto-advance to S05 after the feedback is readable. No score or graded state.
+
+### S05 — Story Part B: Ananya asks for repetition
+**Visual:** Same two-shot and lobby, same moment. Ananya tilts her head, cups a hand near her ear, looks at the Senior and politely asks. Senior pauses and listens. A subtle crop is acceptable in fallback mode; avoid an abrupt change of angle or character identity.
+
+**Audio and full subtitle:** Ananya: “Sorry, could you say that again?”
+
+**Behavior:** Continue automatically into S06 as part of the same Part B playback. Do not insert another Guess/Ask again choice; the source repeats this UI wording in Part B but specifies feedback at the earlier decision, so the choice is consolidated at S03.
+
+### S06 — Story Part B: clear directions
+**Visual:** Same two-shot. Senior repeats the instructions slowly, with clear gestures. Ananya listens attentively and nods at the end. Show the three gestures in order, holding each for a beat: straight, two fingers and left, one finger and right. Optional simple direction arrows near the hand can reinforce the gesture. Do not obscure the hand or show an unrelated map.
+
+**Audio (exact):** Senior: “Registration is in Room 12. Go straight, then take the second left and first right.”
+
+**Captions:** Full, synchronized phrases:
+- “Registration is in Room 12.”
+- “Go straight,”
+- “then take the second left”
+- “and first right.”
+
+**Behavior:** Auto-advance to S07. S05 and S06 together constitute Part B (approximately 1.5 minutes including the closing beat and learner processing time). Replay Part B always restarts S05, not an individual mid-point. Natural speech duration takes priority over artificial silence.
+
+### S07 — Narrator closing
+**Visual:** Return to the same narrator treatment used in S01; direct eye contact, simple natural gesture.
+
+**Audio / subtitle (exact):** “Ananya asked, and now she knows the way.”
+
+**Behavior:** Once the narrator finishes, show an enabled Continue button that opens the Directions Activity. Allow Part B replay. Do not auto-advance beyond the closing line before the learner clicks Continue.
+
+### S08 — Directions Activity handoff
+**Visual:** Simple transition showing “Directions Activity” and a restrained route/location icon.
+
+**Optional transition copy from storyboard:** “Now, help Ananya follow the directions to reach Registration (Room 12).”
+
+**Behavior:** If a host activity URL or callback is configured, Continue from S07 invokes it exactly once. Otherwise S08 is a completed handoff screen with a clearly labeled replay option. Do not invent or build an unsupplied graded directions exercise. The next activity's mechanics and assessment are outside this brief.
+
+## 5. State machine
+
+```text
+BOOT -> S01 -> S02 -> S03
+                       | Guess -> S04A -> S03
+                       | Ask again -> S04B -> S05 -> S06 -> S07
+                                                    S07 Continue -> S08 / host activity
+Part A replay -> S02 -> S03
+Part B replay -> S05 -> S06 -> S07
+```
+
+Implement explicit state transitions; avoid overlapping timers and audio. Maintain `sceneId`, `playbackStatus`, `muted`, `captionsEnabled`, `guessAttempts`, `completed` and a per-playback cancellation token or AbortController. `guessAttempts` is internal only; never display it as a grade. On transition/replay, cancel previous timeout callbacks, audio, speech, and CSS/JS animation sequences before starting new ones. Debounce decision clicks. At S03, pause all timed progression. Ensure S04A can return automatically or by button exactly once. Completion is set only after Continue at S07.
+
+## 6. Audio, animation and timing implementation
+Use a data-driven cue list with fields such as `speaker`, `text`, `caption`, `pose`, `duration`, `rate` and `sfx`. Drive captions and visuals from the same cue runner. Prefer recorded audio when supplied; otherwise use `window.speechSynthesis` with available English voices, selecting distinct voices where possible. No paid API or secret required. Use fast rate ~1.15–1.25 for Part A and slow rate ~0.8–0.9 for Part B as initial tuning values; actual speech rates depend on browser voices. Keep sound effects quieter than dialogue. No microphone input is required.
+
+Browser autoplay may be blocked. On first load, display a simple `Start listening` control if audio needs a user gesture; then run S01 automatically. If speech synthesis is unavailable or fails, provide a timed visual/caption fallback, clearly indicate audio is unavailable, and allow the learner to continue; Part A still uses fragmentary captions. Speech synthesis is not guaranteed to sound natural or match a particular accent. Provide mute, play/pause and replay. Handle end/error events and use a watchdog to avoid stuck scenes. Pausing must also pause cue advancement. When exact speech resume is unavailable, restart the current cue rather than silently skipping words. Do not let the scene advance while a decision is visible.
+
+Estimated timing is guidance, not fixed audio length. Do not stretch single-sentence narration to 30 seconds with dead air. Include natural brief holds for comprehension. For actual layered assets, animate mouth shapes, blink, subtle breathing, head tilt, hand poses, nods and walking. Use reduced-motion preferences to reduce nonessential movement while still showing the meaning of each gesture.
+
+## 7. Engineering and output
+Deliver `index.html`, `styles.css`, `app.js`, and an optional `assets/` folder containing the supplied/derived assets. A single self-contained HTML is also acceptable if assets are embedded or referenced correctly. Use relative paths, no build step, no mandatory network dependencies. Add comments for asset replacement, cue timings and host integration. Suggested optional configuration: `window.lessonConfig = { nextActivityUrl: null, onComplete: null }`. If both exist, prefer callback and do not navigate twice. No backend, authentication, data collection or external analytics required.
+
+Use semantic HTML, keyboard navigation, ARIA live feedback, visible focus and minimum 44px touch targets. Avoid rapid flashing. Make desktop and mobile layouts usable. Handle missing assets with a readable fallback and clear developer console warning, not a blank screen. Do not expose file paths or implementation diagnostics in the main learner UI.
+
+## 8. Acceptance checklist
+- [ ] Original characters, wardrobe, lobby, 10:00 clock and style remain recognizable.
+- [ ] Only one scene is presented at a time; no storyboard grid in the actual experience.
+- [ ] Intro auto-advances and Part A plays the supplied fast dialogue with incomplete captions.
+- [ ] Straight, second left and first right are communicated in correct order; actual gestures if layered assets exist, arrows/animatic otherwise.
+- [ ] Part A ends at an ungraded Guess/Ask again decision with no automatic selection.
+- [ ] Guess returns to decision without penalty, even after repeated retries.
+- [ ] Ask again displays positive feedback and plays Ananya's exact question.
+- [ ] Part B uses slower speech and full subtitles, retaining Room 12 and all route steps.
+- [ ] Part B replay begins at Ananya's question, never halfway through the directions.
+- [ ] Narrator closing plays; Continue opens the configured next activity or handoff.
+- [ ] Playback and replay do not overlap audio or skip states.
+- [ ] Autoplay restrictions, missing audio/assets, keyboard navigation and responsive scaling are handled.
+- [ ] No fabricated lesson content, score system, or extra mandatory steps.
+
+## 9. Instructions to Claude when delivering the build
+Implement the project now. Inspect any attached images before deciding asset treatment. If only the flattened reference images are supplied, deliver the functional animatic fallback first and explicitly identify which individual visual assets are needed for production-quality character animation. Do not claim that the flattened picture contains independently animatable limbs. Include concise run instructions and a short test report stating which acceptance items were actually verified. Preserve source dialogue and branch behavior. Make reasonable visual decisions without adding new pedagogical content.

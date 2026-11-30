@@ -1,13 +1,18 @@
 // Stage 2: "The Senior's Directions" — a short story with one decision.
-// Scenes: intro → Part A (fast directions) → decision → guess (wrong way, try
-// again) or ask → Part B (Ananya asks, clear directions) → closing → next.
+// Built to STAGE2-BUILD.md. State machine:
+//   intro (S01) -> partA (S02) -> decision (S03)
+//                                   | Guess     -> guess (S04A) -> decision
+//                                   | Ask again -> ask (S04B) -> partB (S05, S06) -> closing (S07)
+//   closing: Continue -> host callback / URL, or the handoff screen `next` (S08)
+//   Replay: Part A restarts partA; Part B always restarts at Ananya's question.
+// Host integration (optional): window.lessonConfig = { nextActivityUrl: null, onComplete: null }
 import '@fontsource-variable/outfit';
 import '../styles/stage2.css';
 import { gsap } from 'gsap';
 import * as Motion from '../ui/motion.js';
 import { icons } from '../ui/icons.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
-import { LINES, NARRATOR_CLIPS, PHRASE } from './content.js';
+import { LINES, NARRATOR_CLIPS, PHRASE, ON_SCREEN_INTRO, PROMPT, FEEDBACK, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS } from './content.js';
 import fastGestures from '../assets/audio/stage2/senior-fast.gestures.json';
 import clearGestures from '../assets/audio/stage2/senior-clear.gestures.json';
 import bgNarrator from '../assets/art/bg-narrator.webp';
@@ -49,19 +54,20 @@ root.insertAdjacentHTML('beforeend', `
 
   <div class="hud hud--top-right">
     <button type="button" class="round-btn" data-ref="cc" aria-pressed="true" aria-label="Captions">${icons.transcript}</button>
+    <button type="button" class="round-btn" data-ref="mute" aria-pressed="false" aria-label="Mute">${icons.speaker}</button>
   </div>
 
   <div class="bubble bubble--narrator s4-bubble-narrator" data-ref="narratorBubble" data-anim="bubble" hidden><p data-ref="narratorText"></p></div>
   <div class="bubble s4-bubble" data-ref="bubble" data-anim="bubble" hidden><p data-ref="bubbleText"></p></div>
 
   <button type="button" class="hero-start s4-start" data-ref="start" data-anim="pop" hidden>
-    <span class="hero-start__disc">${icons.play}</span><span>Start the story</span>
+    <span class="hero-start__disc">${icons.play}</span><span>Start listening</span>
   </button>
 
   <div class="qcard" data-ref="qcard" data-anim="card" hidden>
     <div class="qcard__head"><span class="qcard__icon">${icons.question}</span><span class="qcard__label">Ananya’s choice</span></div>
-    <p class="qcard__q">Do you guess, or ask again?</p>
-    <div class="choices" role="group" aria-label="Do you guess, or ask again?">
+    <p class="qcard__q">${PROMPT}</p>
+    <div class="choices" role="group" aria-label="${PROMPT}">
       <button type="button" class="choice tile" data-ref="guess" data-choice="guess"><span class="choice__icon">${icons.shrug}</span><span>Guess</span></button>
       <button type="button" class="choice tile" data-ref="ask" data-choice="ask"><span class="choice__icon">${icons.chat}</span><span>Ask again</span></button>
     </div>
@@ -82,15 +88,25 @@ root.insertAdjacentHTML('beforeend', `
       <path d="M22 70c14-18 30 6 44-14s20-10 26-18" fill="none" stroke="#2fae62" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
       <path d="M94 8c-8 0-14 6-14 14 0 10 14 24 14 24s14-14 14-24c0-8-6-14-14-14z" fill="#e2262d"/><circle cx="94" cy="22" r="5" fill="#fff"/>
     </svg>
-    <div><p class="s4-next__title">Directions Activity</p><p>Now, help Ananya follow the directions to reach Registration (Room 12).</p></div>
+    <div>
+      <p class="s4-next__title">${HANDOFF.title}</p><p>${HANDOFF.text}</p>
+      <div class="s4-next__actions">
+        <a class="btn primary" href="./path.html" data-ref="toPath">Learning path</a>
+        <button type="button" class="btn secondary" data-ref="replayAll">${icons.replay}<span>Replay the story</span></button>
+      </div>
+    </div>
   </div>
+  <p class="s4-note" data-ref="note" hidden>10:00</p>
 
   <p class="s4-caption" data-ref="caption" hidden></p>
   <div class="s4-controls">
     <button type="button" class="round-btn" data-ref="replay" aria-label="Replay this part">${icons.replay}</button>
     <button type="button" class="round-btn" data-ref="pause" aria-label="Pause">${pause}</button>
   </div>
-  <button type="button" class="btn primary stage-primary" data-ref="primary" hidden><span data-ref="primaryText">Continue</span>${icons.play}</button>
+  <div class="s4-dock" data-ref="dock" hidden>
+    <button type="button" class="btn secondary" data-ref="replayB">${icons.replay}<span>Replay Part B</span></button>
+    <button type="button" class="btn primary" data-ref="primary"><span data-ref="primaryText">Continue</span>${icons.play}</button>
+  </div>
   <div class="s4-progress" aria-hidden="true"><i data-ref="bar"></i></div>
 </div>
 </div></div>
@@ -100,7 +116,19 @@ const r = {};
 root.querySelectorAll('[data-ref]').forEach((el) => (r[el.dataset.ref] = el));
 const stage = root.querySelector('.stage');
 const RM = Motion.reducedMotion();
-const wait = (ms) => new Promise((res) => setTimeout(res, RM ? Math.min(ms, 60) : ms));
+let paused = false;
+// A hold between cues. Pausing the story also pauses these holds.
+const wait = (ms) => new Promise((res) => {
+  let left = RM ? Math.min(ms, 60) : ms;
+  let last = performance.now();
+  (function step() {
+    const now = performance.now();
+    if (!paused) left -= now - last;
+    last = now;
+    if (left <= 0) res();
+    else setTimeout(step, 40);
+  })();
+});
 
 function show(el, visible) {
   if (el.hidden !== visible) return;
@@ -139,20 +167,32 @@ function stopAudio() {
   r.bar.style.width = '0%';
 }
 
+function captionText(text, announce = true) {
+  r.caption.textContent = text || '';
+  show(r.caption, Boolean(text) && captionsOn);
+  if (text && announce) r.live.textContent = text;
+}
 function caption(id) {
   const line = LINES[id];
-  r.caption.textContent = line ? `${line.who}: ${line.text}` : '';
-  r.caption.dataset.id = id || '';
-  show(r.caption, Boolean(line) && captionsOn);
-  if (line) r.live.textContent = `${line.who}: ${line.text}`;
+  captionText(line ? `${line.who}: ${line.text}` : '');
+}
+// Captions that follow the speech: [[cueKey, text], ...] against a table of times.
+function captionTrack(times, cues, prefix) {
+  let i = -1;
+  return (t) => {
+    while (i + 1 < cues.length && t >= times[cues[i + 1][0]]) {
+      i += 1;
+      captionText(`${prefix}${cues[i][1]}`);
+    }
+  };
 }
 
 // Plays one clip. Resolves true when it finished, false if it was stopped or
 // could not start (autoplay blocked: the Start button is then shown).
-function play(id, { onTime } = {}) {
+function play(id, { onTime, captionId = id } = {}) {
   stopAudio();
   const my = run;
-  caption(id);
+  if (captionId) caption(captionId);
   setPaused(false);
   return new Promise((resolve) => {
     const done = (ok) => {
@@ -162,6 +202,7 @@ function play(id, { onTime } = {}) {
     const useRig = rig?.loaded && NARRATOR_CLIPS.includes(id);
     if (useRig) {
       current = rig.audio;
+      rig.audio.muted = muted;
       rig.speak(AUDIO[id], CUES[id] || null).then(() => done(true), (err) => {
         if (err?.name === 'NotAllowedError') needGesture();
         done(false);
@@ -169,6 +210,7 @@ function play(id, { onTime } = {}) {
       return;
     }
     current = own;
+    own.muted = muted;
     own.src = AUDIO[id];
     own.onended = () => done(true);
     own.onerror = () => done(true); // a missing file never blocks the story
@@ -185,21 +227,30 @@ function play(id, { onTime } = {}) {
   requestAnimationFrame(tick);
 })();
 
-function setPaused(paused) {
+function setPaused(value) {
+  paused = value;
   r.pause.innerHTML = paused ? icons.play : pause;
   r.pause.setAttribute('aria-label', paused ? 'Play' : 'Pause');
-  r.pause.dataset.paused = paused ? '1' : '';
+}
+let muted = false;
+function setMuted(value) {
+  muted = value;
+  own.muted = muted;
+  if (rig?.audio) rig.audio.muted = muted;
+  r.mute.setAttribute('aria-pressed', String(muted));
+  r.mute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
 }
 r.pause.addEventListener('click', () => {
-  if (!current || current.ended) return;
-  if (current.paused) {
-    current.play().catch(() => {});
+  if (scene === 'decision') return; // nothing is playing at the decision
+  if (paused) {
+    if (current && !current.ended) current.play().catch(() => {});
     setPaused(false);
   } else {
-    current.pause();
+    if (current && !current.ended) current.pause();
     setPaused(true);
   }
 });
+r.mute.addEventListener('click', () => setMuted(!muted));
 r.cc.addEventListener('click', () => {
   captionsOn = !captionsOn;
   r.cc.setAttribute('aria-pressed', String(captionsOn));
@@ -239,12 +290,8 @@ function narratorSays(text) {
   r.narratorText.textContent = text;
   show(r.narratorBubble, true);
 }
-function primary(label, enabled) {
-  show(r.primary, Boolean(label));
-  if (label) r.primaryText.textContent = label;
-  const was = !r.primary.disabled;
-  r.primary.disabled = !enabled;
-  if (label && enabled && !was) Motion.unlock(r.primary);
+function dock(visible) {
+  show(r.dock, visible);
 }
 function sheet(kind, title, text, button) {
   show(r.sheet, false);
@@ -282,7 +329,9 @@ function clearScene() {
   show(r.sign, false);
   show(r.nextCard, false);
   show(r.start, false);
-  primary(null);
+  dock(false);
+  show(r.note, false);
+  r.sheetBtn.hidden = false;
   r.ask.className = r.guess.className = 'choice tile';
   r.ask.disabled = r.guess.disabled = false;
 }
@@ -299,62 +348,77 @@ function needGesture() {
   show(r.start, true);
 }
 
+let guessAttempts = 0; // internal only; never shown
+let completed = false;
+
 const SCENES = {
+  // S01: narrator intro, then straight into Part A (no Continue here)
   async intro(my) {
     setBg('narrator');
     r.narratorHost.hidden = !rig;
     r.status.textContent = 'Story';
-    narratorSays(LINES.intro.text);
-    primary('Continue', false);
+    narratorSays(ON_SCREEN_INTRO);
     if (!(await play('intro')) || my !== run) return;
-    primary('Continue', true);
+    await wait(700);
+    if (my !== run) return;
+    cover(stage, 'Part A', 'Ananya asks the way', 'partA');
   },
+  // S02: fast directions over quiet hallway noise; captions are fragments only
   async partA(my) {
     setBg('corridor');
     r.narratorHost.hidden = true;
     r.status.textContent = 'Part A';
+    show(r.note, true);
     await wait(500);
     if (my !== run) return;
-    bubble('ananya', LINES['ananya-question'].text);
-    if (!(await play('ananya-question')) || my !== run) return;
-    bubble(null);
-    await wait(350);
-    if (my !== run) return;
-    // the senior answers fast; his gestures flash by with the words
-    const ok = await play('senior-fast', { onTime: gestureTrack(fastGestures) });
+    const gestures = gestureTrack(fastGestures);
+    const words = captionTrack(fastGestures, PART_A_CAPTIONS, 'Senior: ');
+    captionText('');
+    const ok = await play('senior-fast', { captionId: null, onTime: (t) => (gestures(t), words(t)) });
     if (!ok || my !== run) return;
-    await wait(500);
+    await wait(600);
     if (my !== run) return;
     go('decision');
   },
+  // S03: the story is frozen until the learner chooses; nothing is timed here
   async decision() {
     setBg('corridor');
     r.narratorHost.hidden = true;
     r.status.textContent = 'Your choice';
-    caption(null);
+    captionText('');
+    show(r.note, true);
     show(r.qcard, true);
-    r.live.textContent = 'Do you guess, or ask again?';
+    r.live.textContent = PROMPT;
   },
+  // S04A: wrong corridor, then back to the choice by itself (or sooner with Try again)
   async guess(my) {
-    // guessing sends her the wrong way; no penalty, just try again
+    guessAttempts += 1;
     setBg('wrong');
     show(r.sign, true);
     r.status.textContent = 'Wrong way';
-    sheet('guess', 'That didn’t work', 'Ananya guessed and ended up at the library. Try asking.', 'Try again');
-    await play('guess');
-    void my;
+    sheet('guess', 'That didn’t work.', 'Try asking.', 'Try again');
+    await play('guess', { captionId: null });
+    if (my !== run) return;
+    await wait(2200);
+    if (my !== run) return;
+    go('decision'); // never replays Part A automatically
   },
+  // S04B: calm positive feedback, then Part B by itself
   async ask(my) {
     setBg('corridor');
     show(r.qcard, true);
     r.ask.classList.add('is-right');
     r.ask.disabled = r.guess.disabled = true;
-    r.status.textContent = 'Good choice';
-    sheet('ask', 'Asking works', 'Just like you practised.', 'Continue');
-    Motion.confetti(r.ask);
-    await play('ask');
-    void my;
+    r.status.textContent = 'Asking';
+    sheet('ask', 'Asking works.', 'Just like you practised.', '');
+    r.sheetBtn.hidden = true;
+    await play('ask', { captionId: null });
+    if (my !== run) return;
+    await wait(900);
+    if (my !== run) return;
+    cover(r.sheet, 'Part B', 'Ananya asks again', 'partB');
   },
+  // S05 + S06: Ananya asks; the senior repeats slowly with gestures and full captions
   async partB(my) {
     setBg('asks');
     r.narratorHost.hidden = true;
@@ -363,42 +427,43 @@ const SCENES = {
     if (my !== run) return;
     bubble('asks', PHRASE);
     if (!(await play('ananya-ask')) || my !== run) return;
-    await wait(400);
+    await wait(500);
     if (my !== run) return;
     bubble(null);
     setBg('corridor');
-    await wait(600);
+    await wait(650);
     if (my !== run) return;
-    bubble('senior', LINES['senior-clear'].text);
-    primary('Continue', false);
-    // this time the same gestures come slowly, with the words in his bubble
-    if (!(await play('senior-clear', { onTime: gestureTrack(clearGestures) })) || my !== run) return;
-    primary('Continue', true);
+    const gestures = gestureTrack(clearGestures);
+    const words = captionTrack(clearGestures, PART_B_CAPTIONS, 'Senior: ');
+    if (!(await play('senior-clear', { captionId: null, onTime: (t) => (gestures(t), words(t)) })) || my !== run) return;
+    await wait(1100); // a beat to take it in
+    if (my !== run) return;
+    go('closing');
   },
+  // S07: narrator closing; Continue appears only after she finishes
   async closing(my) {
     setBg('narrator');
     r.narratorHost.hidden = !rig;
     r.status.textContent = 'Story';
     narratorSays(LINES.closing.text);
-    primary('Continue', false);
     if (!(await play('closing')) || my !== run) return;
-    primary('Continue', true);
+    dock(true);
+    Motion.unlock(r.primary);
   },
-  async next(my) {
+  // S08: handoff screen (shown when no host activity is configured)
+  async next() {
     setBg('narrator');
     r.narratorHost.hidden = true;
     r.status.textContent = 'Up next';
     show(r.nextCard, true);
-    primary('Continue', false);
-    await play('next');
-    if (my !== run) return;
-    primary('Continue', true);
+    await play('next', { captionId: null });
   },
 };
 
 function go(name) {
   run += 1;
   stopAudio();
+  setPaused(false);
   clearScene();
   scene = name;
   stage.dataset.scene = name;
@@ -418,22 +483,30 @@ function cover(from, kicker, title, name) {
     caption(null);
     setTimeout(() => go(name), 1100); // the scene's audio starts once the cover has lifted
     stage.dataset.scene = name;
+    captionText('');
     setBg(name === 'partA' ? 'corridor' : name === 'partB' ? 'asks' : 'narrator');
     r.narratorHost.hidden = true;
   });
   setTimeout(() => (coverBusy = false), total);
 }
 
+// Continue at the closing: complete the stage, then hand over exactly once.
+let handedOver = false;
 r.primary.addEventListener('click', () => {
-  if (r.primary.disabled) return;
-  if (scene === 'intro') cover(r.primary, 'Part A', 'Ananya asks the way', 'partA');
-  else if (scene === 'partB') go('closing');
-  else if (scene === 'closing') go('next');
-  else if (scene === 'next') {
-    markDone('stage2');
-    stopAudio();
-    window.location.href = './path.html';
-  }
+  if (scene !== 'closing' || handedOver) return;
+  handedOver = true;
+  completed = true;
+  markDone('stage2');
+  stopAudio();
+  const cfg = window.lessonConfig || {};
+  if (typeof cfg.onComplete === 'function') cfg.onComplete({ completed: true });
+  else if (cfg.nextActivityUrl) window.location.href = cfg.nextActivityUrl;
+  else go('next');
+});
+r.replayB.addEventListener('click', () => go('partB'));
+r.replayAll.addEventListener('click', () => {
+  handedOver = false;
+  go('intro');
 });
 root.querySelector('.choices').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-choice]');
@@ -446,13 +519,15 @@ root.querySelector('.choices').addEventListener('click', (e) => {
   } else go('ask');
 });
 r.sheetBtn.addEventListener('click', () => {
-  if (scene === 'guess') go('decision');
-  else if (scene === 'ask') cover(r.sheetBtn, 'Part B', 'Ananya asks again', 'partB');
+  if (scene === 'guess') go('decision'); // go() cancels the automatic return, so this happens once
 });
 r.replay.addEventListener('click', () => {
   if (coverBusy) return;
-  // at the decision, hear Part A again; otherwise replay the current scene
-  go(scene === 'decision' ? 'partA' : scene);
+  // Part A replay restarts the fast directions; Part B replay always restarts
+  // at Ananya's question, never part-way through the directions.
+  const target = { intro: 'intro', partA: 'partA', decision: 'partA', guess: 'partA', ask: 'partA', partB: 'partB', closing: 'partB', next: 'intro' }[scene];
+  if (target === 'intro') handedOver = false;
+  go(target);
 });
 r.start.addEventListener('click', () => go(pending || 'intro'));
 window.addEventListener('pagehide', stopAudio);
@@ -474,4 +549,4 @@ const begin = () => {
 };
 if (rig) rig.ready.then(begin, begin);
 else begin();
-window.stage2 = { go, getScene: () => scene };
+window.stage2 = { go, getScene: () => scene, getState: () => ({ sceneId: scene, paused, muted, captionsEnabled: captionsOn, guessAttempts, completed }) };

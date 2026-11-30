@@ -270,3 +270,40 @@
     transition: none;
   }
 }
+
+/* ---- responsive: easy-to-tap numbers, details that never run off the screen ---- */
+.stop__num {
+  min-width: 48px;
+  min-height: 48px;
+}
+.dial__details {
+  max-width: calc(100vw - var(--cx) - var(--R) - var(--fs) * 1.2 - 100px);
+}
+@media (max-width: 600px) {
+  .dial__details {
+    max-width: none;
+  }
+  .details__desc {
+    font-size: 16px;
+  }
+  .path-btn {
+    min-height: 52px;
+  }
+  .path__hint {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .path__head {
+    top: 10px;
+  }
+  .path__title {
+    font-size: 22px;
+  }
+  .details__desc {
+    font-size: 15px;
+  }
+  .path__hint {
+    display: none;
+  }
+}

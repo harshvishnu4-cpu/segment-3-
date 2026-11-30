@@ -1201,3 +1201,400 @@ a.tb-back {
   filter: drop-shadow(0 0.35cqw 0.6cqw rgb(31 27 107 / 0.16));
   opacity: 1;
 }
+
+/* ==========================================================================
+   RESPONSIVE
+   1. Minimum readable and tappable sizes everywhere (phones in landscape,
+      small tablets): text never below ~12px, controls never below 44px.
+   2. Portrait screens: the picture sits at the top at 16:9 and everything the
+      learner reads or taps moves below it at normal phone sizes.
+   ========================================================================== */
+
+/* ---- 1. minimum sizes ---- */
+.stage {
+  --half: max(6.5cqw, 64px); /* half the width of the main button */
+}
+.stage .round-btn {
+  width: max(3.65cqw, 44px);
+  height: max(3.65cqw, 44px);
+  padding: max(0.95cqw, 12px);
+}
+.stage .bubble {
+  font-size: max(1.5cqw, 12px);
+}
+.stage .bubble--narrator {
+  font-size: max(2.9cqw, 18px);
+}
+.qcard {
+  width: max(40cqw, 330px);
+  max-width: calc(100% - 16px);
+  padding: max(1.15cqw, 10px) max(1.3cqw, 12px) max(1.4cqw, 12px);
+  gap: max(0.85cqw, 8px);
+}
+.qcard__icon {
+  width: max(2.35cqw, 26px);
+  height: max(2.35cqw, 26px);
+  padding: max(0.5cqw, 6px);
+}
+.qcard__label {
+  font-size: max(1.02cqw, 12px);
+}
+.qcard__count {
+  font-size: max(0.95cqw, 12px);
+}
+.qcard__q {
+  font-size: max(1.5cqw, 15px);
+}
+.stage .choices {
+  gap: max(1cqw, 8px);
+}
+.choice {
+  min-height: 44px;
+  padding: max(1cqw, 8px) max(0.6cqw, 6px);
+  border-radius: max(1.17cqw, 12px);
+  font-size: max(1.3cqw, 14px);
+}
+.choice__icon {
+  width: max(1.5cqw, 16px);
+  height: max(1.5cqw, 16px);
+}
+.sheet {
+  padding: max(1.3cqw, 10px) max(2cqw, 12px);
+}
+.sheet__badge {
+  width: max(4.2cqw, 38px);
+  height: max(4.2cqw, 38px);
+  padding: max(0.9cqw, 8px);
+}
+.sheet__title {
+  font-size: max(1.6cqw, 16px);
+}
+.sheet .btn {
+  min-height: max(3.8cqw, 44px);
+  font-size: max(1.2cqw, 14px);
+}
+.stage-primary {
+  min-width: calc(var(--half) * 2);
+  min-height: max(3.9cqw, 44px);
+  font-size: max(1.25cqw, 15px);
+}
+.stage[data-scene] .rehearsal {
+  height: max(3.9cqw, 44px);
+}
+.stage .mic-btn {
+  left: calc(50% - var(--half) - 10px);
+  width: max(4.6cqw, 44px);
+  height: max(4.6cqw, 44px);
+  padding: max(1.15cqw, 11px);
+}
+.stage .rehearsal__extra {
+  left: calc(50% + var(--half) + 10px);
+}
+.stage .rehearsal__status {
+  font-size: max(1.02cqw, 12px);
+}
+.btn.small {
+  min-height: max(2.6cqw, 40px);
+  font-size: max(1.02cqw, 13px);
+}
+.hero-start {
+  height: max(6.35cqw, 54px);
+  gap: max(1.3cqw, 10px);
+  padding: max(0.85cqw, 7px) max(3cqw, 22px) max(0.85cqw, 7px) max(0.85cqw, 7px);
+  font-size: max(1.9cqw, 17px);
+}
+.hero-start__disc {
+  width: max(4.6cqw, 40px);
+  height: max(4.6cqw, 40px);
+}
+.gate-btn {
+  min-height: max(4.4cqw, 48px);
+  padding: max(0.8cqw, 8px) max(2.2cqw, 20px);
+  font-size: max(1.5cqw, 15px);
+}
+.stage .listen-chip,
+.stage[data-phase='context'].is-context-intro .listen-chip {
+  font-size: max(1.17cqw, 13px);
+}
+.stage .done-card {
+  font-size: max(1.17cqw, 13px);
+}
+.done-card__title {
+  font-size: max(2.9cqw, 22px);
+}
+.done-card__actions .btn {
+  min-height: 44px;
+}
+@media (max-height: 560px) {
+  .topbar {
+    height: 48px;
+  }
+  .tb-back,
+  .tb-icon {
+    height: 40px;
+  }
+  .tb-icon {
+    width: 40px;
+  }
+  .tb-place {
+    height: 36px;
+  }
+  .panel__body {
+    padding: 6px;
+  }
+}
+
+/* ---- 2. portrait: picture on top, controls below ---- */
+@media (max-aspect-ratio: 1/1) {
+  .panel__body {
+    place-items: stretch;
+    padding: 8px;
+  }
+  .panel__body > .stage {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  /* the picture */
+  .stage > .scene {
+    inset: 0 0 auto 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
+  .stage > .veil {
+    inset: 0 0 auto 0;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+  }
+  .stage .hud--top-right {
+    top: 8px;
+    right: 8px;
+    gap: 8px;
+  }
+  .stage .round-btn--replay {
+    left: 8px;
+    top: 8px;
+    bottom: auto;
+  }
+  /* words: shown as lines under the picture, no speech tails */
+  .stage[data-scene] .bubble {
+    left: 8px;
+    right: 8px;
+    top: calc(56.25cqw + 12px);
+    width: auto;
+    min-height: 0;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: left;
+    place-items: center start;
+  }
+  .stage[data-scene] .bubble::after {
+    display: none;
+  }
+  .stage[data-scene] .bubble--learner {
+    left: 18%;
+    background: #ece9fb;
+  }
+  .stage[data-scene] .bubble--reply {
+    right: 18%;
+    top: calc(56.25cqw + 68px);
+  }
+  .stage[data-scene] .bubble--narrator {
+    top: calc(56.25cqw + 18px);
+    padding: 16px 18px;
+    font-size: 24px;
+    line-height: 1.15;
+    text-align: center;
+    place-items: center;
+  }
+  .stage .notice {
+    left: 8px;
+    right: 8px;
+    top: calc(56.25cqw + 12px);
+    max-width: none;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .stage .transcript {
+    left: 8px;
+    right: 8px;
+    top: calc(56.25cqw + 12px);
+    max-height: 42%;
+    padding: 12px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+  }
+  /* controls: docked at the bottom at phone sizes */
+  .qcard {
+    left: 8px;
+    right: 8px;
+    bottom: 12px;
+    width: auto;
+    max-width: none;
+    translate: none;
+    padding: 14px;
+    gap: 10px;
+    border-radius: 20px;
+  }
+  .qcard__q {
+    font-size: 18px;
+  }
+  .choice {
+    min-height: 56px;
+    font-size: 16px;
+    gap: 8px;
+  }
+  .choice__icon {
+    width: 18px;
+    height: 18px;
+  }
+  .stage[data-phase='feedback'] .qcard {
+    bottom: 112px;
+  }
+  .sheet {
+    left: -8px;
+    right: -8px;
+    bottom: -8px;
+    padding: 14px 16px 18px;
+    border-radius: 22px 22px 0 0;
+  }
+  .sheet__inner {
+    max-width: none;
+    gap: 12px;
+  }
+  .sheet__badge {
+    width: 44px;
+    height: 44px;
+    padding: 9px;
+  }
+  .sheet__title {
+    font-size: 18px;
+  }
+  .sheet__text {
+    font-size: 14px;
+  }
+  .sheet .btn {
+    min-height: 48px;
+    padding: 8px 18px;
+    font-size: 15px;
+  }
+  .stage {
+    --half: 84px;
+  }
+  .stage-primary {
+    bottom: 16px;
+    min-height: 52px;
+    padding: 10px 24px;
+    font-size: 17px;
+    gap: 8px;
+  }
+  .stage[data-scene] .rehearsal {
+    bottom: 16px;
+    height: 52px;
+  }
+  .stage .mic-btn {
+    width: 52px;
+    height: 52px;
+    padding: 13px;
+  }
+  .stage .rehearsal__extra {
+    left: 50%;
+    top: auto;
+    bottom: calc(100% + 12px);
+    translate: -50% 0;
+  }
+  .stage .rehearsal__status {
+    bottom: calc(100% + 66px);
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 8px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    white-space: normal;
+  }
+  .stage .listen-chip,
+  .stage[data-phase='context'].is-context-intro .listen-chip {
+    bottom: 20px;
+    padding: 12px 18px;
+    border-radius: 99px;
+    font-size: 15px;
+    gap: 10px;
+  }
+  .bars {
+    height: 18px;
+    gap: 3px;
+  }
+  .bars i {
+    width: 3px;
+  }
+  .stage[data-scene] .hero-start,
+  .stage[data-scene] .gate-btn {
+    left: 50%;
+    top: auto;
+    bottom: 20px;
+    translate: -50% 0;
+  }
+  .stage[data-scene] .hero-start {
+    height: 64px;
+    padding: 8px 30px 8px 8px;
+    gap: 14px;
+    font-size: 19px;
+  }
+  .stage[data-scene] .hero-start .hero-start__disc {
+    width: 48px;
+    height: 48px;
+  }
+  .stage[data-scene] .gate-btn {
+    min-height: 52px;
+    padding: 10px 24px;
+    font-size: 16px;
+  }
+  .stage .done-card {
+    left: 8px;
+    right: 8px;
+    bottom: 16px;
+    translate: none;
+    padding: 18px 16px 20px;
+    gap: 8px;
+    border-radius: 20px;
+    font-size: 15px;
+    white-space: normal;
+    text-align: center;
+  }
+  .done-card__title {
+    font-size: 26px;
+  }
+  .done-card__actions {
+    gap: 10px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .done-card__actions .btn {
+    min-height: 48px;
+    padding: 8px 20px;
+    font-size: 15px;
+  }
+  .menu__panel {
+    max-width: calc(100vw - 24px);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .sheet .btn {
+    flex: none;
+    padding: 8px 16px;
+  }
+  .sheet__text {
+    min-width: 0;
+  }
+}

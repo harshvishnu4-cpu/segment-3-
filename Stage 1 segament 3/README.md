@@ -91,10 +91,33 @@ or `stage2.html` (Stage 2, The Senior's Directions).
 
 ## Stage 2: The Senior's Directions
 
-A short story with one decision, in `stage2.html`, `src/stage2/` and
-`src/styles/stage2.css`. Words are in `src/stage2/content.js`. Pictures are in
-`src/assets/art/stage2/` and voices in `src/assets/audio/stage2/`; regenerate the
-voices with `RHUBARB=/path/to/rhubarb node scripts/make-stage2-audio.mjs`.
+A short listening story with one decision, built to [STAGE2-BUILD.md](STAGE2-BUILD.md).
+Page: `stage2.html`. Code: `src/stage2/` and `src/styles/stage2.css`. Words:
+`src/stage2/content.js`. Pictures: `src/assets/art/stage2/`. Voices and cue times:
+`src/assets/audio/stage2/`.
+
+Flow: narrator intro → Part A (fast directions, fragment captions) → Guess / Ask
+again → Part B (Ananya asks, clear directions with full captions) → narrator
+closing → Continue. Guess shows a wrong corridor and returns to the choice.
+
+Host integration (optional), set before the page's script loads:
+
+```html
+<script>window.lessonConfig = { nextActivityUrl: null, onComplete: null };</script>
+```
+
+Continue at the closing calls `onComplete` once if it is set, otherwise opens
+`nextActivityUrl`, otherwise shows the handoff screen.
+
+Regenerate voices: `RHUBARB=/path/to/rhubarb node scripts/make-stage2-audio.mjs`.
+Check against the spec: `node tests/e2e/stage2-spec.mjs` (dev server running).
+
+This is an image-based animatic: the supplied pictures are flat, so gestures are
+shown by switching between whole pictures, with arrows as a supplement. For real
+character animation these separate assets are still needed: a clean lobby with no
+people; the senior and Ananya as separate layers; the senior's arm poses (straight
+ahead, two fingers left, one finger right); Ananya uncertain, asking and nodding;
+mouth shapes for both; a wrong-corridor scene in the same style.
 
 ## Learning path
 

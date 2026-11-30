@@ -27,15 +27,15 @@ const VOICES = {
   senior: { id: 'a9paacvZxTlkONiCPzfC', name: 'Dev Shah - Warm and Professional' },
   ananya: { id: '8GP6ihnH7Itwx8V1VRX4', name: 'Saavi - Young & Clear Teacher' },
 };
-const DIRECTIONS = 'Go straight, then take the second left, and first right.';
+// Exact lines from STAGE2-BUILD.md. In Part A the first sentence is repeated in
+// the source and is kept as written.
 export const LINES = {
-  intro: { voice: 'narrator', speed: 0.95, text: 'Ananya asks a senior where she needs to go for registration, and what time it starts.' },
-  'ananya-question': { voice: 'ananya', speed: 1, text: 'Excuse me, where do I go for registration? And what time does it start?' },
-  'senior-fast': { voice: 'senior', speed: 1.2, text: `Registration starts at ten o'clock, in Room 12. ${DIRECTIONS}`, timestamps: true },
+  intro: { voice: 'narrator', speed: 0.95, text: 'Ananya asks a senior where she needs to go for registration and what time it starts.' },
+  'senior-fast': { voice: 'senior', speed: 1.2, timestamps: true, text: "Registration starts at 10 o'clock. Registration starts at 10 o'clock. It's in Room 12. Go straight, then take the second left and first right." },
   guess: { voice: 'narrator', speed: 0.95, text: 'That didn’t work. Try asking.' },
   ask: { voice: 'narrator', speed: 0.95, text: 'Just like you practised. Asking works.' },
   'ananya-ask': { voice: 'ananya', speed: 0.95, text: 'Sorry, could you say that again?' },
-  'senior-clear': { voice: 'senior', speed: 0.9, text: `Sure. Registration starts at ten o'clock, in Room 12. ${DIRECTIONS}`, timestamps: true },
+  'senior-clear': { voice: 'senior', speed: 0.85, timestamps: true, text: 'Registration is in Room 12. Go straight, then take the second left and first right.' },
   closing: { voice: 'narrator', speed: 0.95, text: 'Ananya asked, and now she knows the way.' },
   next: { voice: 'narrator', speed: 0.95, text: 'Now, help Ananya follow the directions to reach Registration, Room 12.' },
 };
@@ -80,6 +80,21 @@ if (!mixOnly) {
   }
 }
 
+if (!mixOnly && (!existsSync(raw('sfx-bell')) || force)) {
+  try {
+    const res = await fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128', {
+      method: 'POST',
+      headers: { 'xi-api-key': KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'A single short school bell ringing once in a hallway', duration_seconds: 2, prompt_influence: 0.6 }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    writeFileSync(raw('sfx-bell'), Buffer.from(await res.arrayBuffer()));
+    console.log('sfx bell');
+  } catch (e) {
+    console.log(`bell unavailable (${e.message}); Part A plays without it`);
+  }
+}
+
 // ---- level each clear clip to the same loudness ----
 function level(id, target = -18, lead = 120, tail = 0.2) {
   const tmp = join(RAW, `_${id}.wav`);
@@ -90,38 +105,49 @@ function level(id, target = -18, lead = 120, tail = 0.2) {
 }
 for (const id of Object.keys(LINES)) if (id !== 'senior-fast') level(id);
 
-// ---- the fast, hard-to-catch version: sped up, under corridor noise ----
-const TEMPO = 1.15;
-const LEAD = 0.5;
+// ---- Part A: fast speech over QUIET hallway ambience and a bell. The speech
+// stays audible: sound effects are kept well below the dialogue. ----
+const TEMPO = 1.12;
+const LEAD = 0.9; // the bell rings first
+const timesOf = (id, scale, lead, phrases) => {
+  const a = JSON.parse(readFileSync(join(RAW, `${id}.timing.json`), 'utf8'));
+  const text = a.characters.join('');
+  const out = {};
+  for (const [key, phrase, nth = 0] of phrases) {
+    let i = -1;
+    for (let k = 0; k <= nth; k += 1) i = text.indexOf(phrase, i + 1);
+    if (i < 0) throw new Error(`${id}: "${phrase}" not found in the spoken text`);
+    out[key] = +(a.character_start_times_seconds[i] / scale + lead).toFixed(2);
+  }
+  return out;
+};
 {
   const tmp = join(RAW, '_fast.wav');
   ff(['-i', raw('senior-fast'), '-af', `atempo=${TEMPO}`, tmp]);
-  const gain = (-21 - meanVolume(tmp)).toFixed(1);
-  const total = (probe(tmp) + 1.1).toFixed(2);
-  const amb = existsSync(raw('amb-corridor')) ? ['-stream_loop', '-1', '-i', raw('amb-corridor')] : ['-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.7,bandpass=f=1100:w=1600,tremolo=f=3.1:d=0.6'];
+  const gain = (-18 - meanVolume(tmp)).toFixed(1);
+  const total = (probe(tmp) + LEAD + 0.5).toFixed(2);
+  const amb = existsSync(raw('amb-corridor')) ? ['-stream_loop', '-1', '-i', raw('amb-corridor')] : ['-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.4,bandpass=f=1100:w=1600'];
+  const bell = existsSync(raw('sfx-bell')) ? ['-i', raw('sfx-bell')] : ['-f', 'lavfi', '-t', '0.1', '-i', 'anullsrc=r=44100:cl=mono'];
   ff([
-    '-i', tmp, ...amb, '-filter_complex',
-    `[0]volume=${gain}dB,adelay=${LEAD * 1000}:all=1,lowpass=f=3800[s];[1]atrim=0:${total},loudnorm=I=-18:TP=-2,afade=t=in:d=0.25,afade=t=out:st=${(total - 0.3).toFixed(2)}:d=0.3[n];[s][n]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.9`,
+    '-i', tmp, ...amb, ...bell, '-filter_complex',
+    `[0]volume=${gain}dB,adelay=${LEAD * 1000}:all=1[s];` +
+      `[1]atrim=0:${total},loudnorm=I=-30:TP=-6,afade=t=in:d=0.3,afade=t=out:st=${(total - 0.3).toFixed(2)}:d=0.3[n];` +
+      `[2]loudnorm=I=-27:TP=-6,afade=t=out:st=1.2:d=0.6[b];` +
+      `[s][n][b]amix=inputs=3:duration=longest:normalize=0,alimiter=limit=0.9`,
     '-t', total, ...MP3, join(OUT, 'senior-fast.mp3'),
   ]);
   rmSync(tmp, { force: true });
-  // when each gesture should appear, from the spoken timing of the take
-  const a = JSON.parse(readFileSync(join(RAW, 'senior-fast.timing.json'), 'utf8'));
-  const text = a.characters.join('');
-  const at = (phrase) => +(a.character_start_times_seconds[text.indexOf(phrase)] / TEMPO + LEAD).toFixed(2);
-  const gestures = { straight: at('Go straight'), left: at('then take'), right: at('and first'), duration: +total };
-  writeFileSync(join(OUT, 'senior-fast.gestures.json'), `${JSON.stringify(gestures, null, 2)}\n`);
-  console.log('fast version mixed; gestures at', gestures);
+  const t = timesOf('senior-fast', TEMPO, LEAD, [
+    ['registration', 'Registration'], ['room', 'Room 12'], ['straight', 'Go straight'], ['left', 'then take'], ['leftWord', 'second left'], ['right', 'and first'],
+  ]);
+  writeFileSync(join(OUT, 'senior-fast.gestures.json'), `${JSON.stringify({ ...t, duration: +total }, null, 2)}\n`);
+  console.log('Part A mixed; cue times', t);
 }
-
-// the same three moments in the clear version (no speed-up, 0.12 s lead-in)
+// ---- Part B: the clear version; times for its gestures and caption phrases ----
 {
-  const a = JSON.parse(readFileSync(join(RAW, 'senior-clear.timing.json'), 'utf8'));
-  const text = a.characters.join('');
-  const at = (phrase) => +(a.character_start_times_seconds[text.indexOf(phrase)] + 0.12).toFixed(2);
-  const g = { straight: at('Go straight'), left: at('then take'), right: at('and first') };
-  writeFileSync(join(OUT, 'senior-clear.gestures.json'), `${JSON.stringify(g, null, 2)}\n`);
-  console.log('clear version gestures at', g);
+  const t = timesOf('senior-clear', 1, 0.12, [['registration', 'Registration'], ['straight', 'Go straight'], ['left', 'then take'], ['right', 'and first']]);
+  writeFileSync(join(OUT, 'senior-clear.gestures.json'), `${JSON.stringify(t, null, 2)}\n`);
+  console.log('Part B cue times', t);
 }
 
 // ---- narrator lip-sync cues, timed against the final files ----

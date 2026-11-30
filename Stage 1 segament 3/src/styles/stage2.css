@@ -241,8 +241,13 @@
   height: 100%;
   background: var(--path);
 }
-.stage .round-btn[aria-pressed='false'] {
+.stage .round-btn[data-ref='cc'][aria-pressed='false'] {
   opacity: 0.550;
+}
+.stage .round-btn[data-ref='mute'][aria-pressed='true'] {
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 max(0.220cqw, 3px) 0 #000;
 }
 .stage .s4-bubble-narrator::after {
   left: -0.700cqw;
@@ -250,8 +255,6 @@
   transform: rotate(45deg);
 }
 
-/* captions are for lines that have no speech bubble on screen */
-.stage:has(.bubble:not([hidden])) .s4-caption,
 .stage[data-scene='next'] .s4-caption {
   display: none;
 }
@@ -262,4 +265,147 @@
 /* the marked choice stays visible above the sheet */
 .s4[data-scene='ask'] .qcard {
   bottom: 14.500%;
+}
+
+/* ---- Continue + Replay Part B at the closing: bottom centre ---- */
+.s4-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  z-index: 6;
+}
+.s4-dock .btn {
+  min-height: max(3.900cqw, 44px);
+  padding: 0.700cqw 2cqw;
+  font-size: max(1.250cqw, 13px);
+}
+.s4-dock .btn .icon {
+  width: 1em;
+  height: 1em;
+}
+.s4-next__actions {
+  display: flex;
+  gap: 0.900cqw;
+  margin-top: 1.300cqw;
+}
+.s4-next__actions .btn {
+  min-height: max(3.400cqw, 44px);
+}
+/* small time cue in the lobby */
+.s4-note {
+  position: absolute;
+  left: 1.500%;
+  top: 2.400%;
+  padding: 0.350cqw 1cqw;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.920);
+  color: var(--text);
+  font-size: max(1.100cqw, 12px);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  z-index: 4;
+}
+/* touch targets: at least 44px */
+.s4 .round-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.s4 .choice {
+  min-height: 44px;
+}
+
+/* ---- portrait: picture on top, captions and controls below (see design.css) ---- */
+@media (max-aspect-ratio: 1/1) {
+  .stage > .s4-scene {
+    inset: 0 0 auto 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
+  .s4-arrow {
+    width: 44px;
+    height: 44px;
+    padding: 9px;
+  }
+  .s4-note {
+    display: none; /* the clock in the picture already shows the time */
+  }
+  .s4-controls {
+    left: 8px;
+    top: 8px;
+    bottom: auto;
+    gap: 8px;
+  }
+  /* the caption carries the spoken words, so the in-picture bubbles are not needed */
+  .s4 .s4-bubble {
+    display: none;
+  }
+  .s4-caption {
+    top: calc(56.25cqw + 12px);
+    bottom: auto;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+  .s4[data-scene] .bubble--narrator {
+    top: calc(56.25cqw + 84px);
+  }
+  .s4-dock {
+    bottom: 16px;
+    gap: 10px;
+    width: calc(100% - 16px);
+    justify-content: center;
+  }
+  .s4-dock .btn {
+    min-height: 52px;
+    padding: 10px 18px;
+    font-size: 15px;
+  }
+  .s4 .sheet__inner {
+    padding-left: 0;
+  }
+  .s4[data-scene='ask'] .qcard {
+    bottom: 104px;
+  }
+  .s4-next {
+    left: 8px;
+    right: 8px;
+    top: calc(56.25cqw + 16px);
+    width: auto;
+    translate: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px;
+    border-radius: 20px;
+    font-size: 15px;
+  }
+  .s4-map {
+    width: 84px;
+  }
+  .s4-next__title {
+    font-size: 24px;
+  }
+  .s4-next__actions {
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .s4-next__actions .btn {
+    min-height: 48px;
+    font-size: 15px;
+    padding: 8px 18px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .s4[data-scene] .bubble--narrator {
+    top: calc(56.25cqw + 112px); /* clear of a three-line caption */
+  }
 }

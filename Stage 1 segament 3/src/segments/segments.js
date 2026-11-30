@@ -295,7 +295,7 @@ function frame(now) {
     // number button placed over the planet every frame, sized to the planet
     const [x, y] = toScreen(v.copy(p.mesh.position));
     const [ex] = toScreen(edge.copy(p.mesh.position).addScaledVector(right, p.size * p.scale));
-    const d = Math.max(34, Math.abs(ex - x) * 2);
+    const d = Math.max(44, Math.abs(ex - x) * 2); // never smaller than a comfortable tap
     p.btn.style.transform = `translate(${x - d / 2}px, ${y - d / 2}px)`;
     p.btn.style.width = p.btn.style.height = `${d}px`;
   });
