@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "cd \"Stage 3 segament 3\" && npm ci",
-  "buildCommand": "cd \"Stage 3 segament 3\" && npm run build",
-  "outputDirectory": "Stage 3 segament 3/dist",
+  "installCommand": "D=\"Stage 3 segament 3\"; if [ -d \"$D\" ]; then cd \"$D\"; fi; npm ci",
+  "buildCommand": "D=\"Stage 3 segament 3\"; if [ -d \"$D\" ]; then cd \"$D\" && npm run build && rm -rf ../dist && cp -R dist ../dist; else npm run build; fi",
+  "outputDirectory": "dist",
   "redirects": [{ "source": "/", "destination": "/segments.html", "permanent": false }],
   "headers": [{ "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
 }
