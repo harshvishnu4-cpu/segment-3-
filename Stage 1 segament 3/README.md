@@ -86,22 +86,22 @@ drawn with three.js. Segment 3 is open and leads to the learning path; the other
 show "Coming soon". The segment list and the open one are at the top of
 `src/segments/segments.js`.
 
-Order of screens: `segments.html` → `path.html` → `index.html` (Stage 3, Ask Again)
-or `stage4.html` (Stage 4, The Senior's Directions).
+Order of screens: `segments.html` → `path.html` → `index.html` (Stage 1, Ask Again)
+or `stage2.html` (Stage 2, The Senior's Directions).
 
-## Stage 4: The Senior's Directions
+## Stage 2: The Senior's Directions
 
-A short story with one decision, in `stage4.html`, `src/stage4/` and
-`src/styles/stage4.css`. Words are in `src/stage4/content.js`. Pictures are in
-`src/assets/art/stage4/` and voices in `src/assets/audio/stage4/`; regenerate the
-voices with `RHUBARB=/path/to/rhubarb node scripts/make-stage4-audio.mjs`.
+A short story with one decision, in `stage2.html`, `src/stage2/` and
+`src/styles/stage2.css`. Words are in `src/stage2/content.js`. Pictures are in
+`src/assets/art/stage2/` and voices in `src/assets/audio/stage2/`; regenerate the
+voices with `RHUBARB=/path/to/rhubarb node scripts/make-stage2-audio.mjs`.
 
 ## Learning path
 
 `path.html` is the hub for moving between stages (design.md 6.2): a dial with one
-stop per stage. Stage 3 opens this activity; Stages 4 and 5 show "Coming soon".
+stop per stage. Stage 1 opens this activity; Stages 2 and 3 show "Coming soon".
 To add a stage, edit `src/path/stages.js` (give it an `href`, remove `soon`).
-Finishing the activity marks Stage 3 done in the browser's local storage.
+Finishing the activity marks Stage 1 done in the browser's local storage.
 
 ## Documents
 

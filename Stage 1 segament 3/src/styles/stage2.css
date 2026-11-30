@@ -1,6 +1,6 @@
 @import './design.css'; /* first, so this page's rules win in every build */
 
-/* Stage 4: The Senior's Directions. Uses the shared design system; only the
+/* Stage 2: The Senior's Directions. Uses the shared design system; only the
    story-specific pieces are styled here. */
 .sr-only {
   position: absolute;

@@ -1,18 +1,18 @@
-// Stage 4 (The Senior's Directions): voices from ElevenLabs, the "fast"
+// Stage 2 (The Senior's Directions): voices from ElevenLabs, the "fast"
 // version mixed locally, lip-sync cues for the narrator, and the times at
 // which the senior's three gestures should appear.
 //
-//   RHUBARB=/path/to/rhubarb node scripts/make-stage4-audio.mjs [--force] [--mix]
+//   RHUBARB=/path/to/rhubarb node scripts/make-stage2-audio.mjs [--force] [--mix]
 //
-// Needs ELEVENLABS_API_KEY in .env and ffmpeg. Output: src/assets/audio/stage4.
+// Needs ELEVENLABS_API_KEY in .env and ffmpeg. Output: src/assets/audio/stage2.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const RAW = join(root, 'assets-source/audio/stage4');
-const OUT = join(root, 'src/assets/audio/stage4');
+const RAW = join(root, 'assets-source/audio/stage2');
+const OUT = join(root, 'src/assets/audio/stage2');
 mkdirSync(RAW, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 const KEY = /^ELEVENLABS_API_KEY=(.+)$/m.exec(readFileSync(join(root, '.env'), 'utf8'))?.[1].trim();
@@ -23,7 +23,7 @@ const rhubarb = process.env.RHUBARB || 'rhubarb';
 const haveRhubarb = spawnSync(rhubarb, ['--version']).status === 0;
 
 const VOICES = {
-  narrator: { id: 'ORVGo3ZHEjX3DEHCzG6S', name: 'Samayra - Student Doubt Support Agent' }, // same narrator as Stage 3
+  narrator: { id: 'ORVGo3ZHEjX3DEHCzG6S', name: 'Samayra - Student Doubt Support Agent' }, // same narrator as Stage 1
   senior: { id: 'a9paacvZxTlkONiCPzfC', name: 'Dev Shah - Warm and Professional' },
   ananya: { id: '8GP6ihnH7Itwx8V1VRX4', name: 'Saavi - Young & Clear Teacher' },
 };

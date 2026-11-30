@@ -42,7 +42,7 @@ const TEMPLATE = `
 
 <div class="panel">
   <div class="panel__head">
-    <span class="crumb">Communication Skills · Stage 3</span>
+    <span class="crumb">Communication Skills · Stage 1</span>
     <span class="panel__dots" data-ref="progressSlot"></span>
     <span class="soft-chip">Not graded</span>
   </div>
@@ -224,7 +224,7 @@ export function createActivity(root, config = {}) {
   }
 
   function emitComplete() {
-    markDone('stage3'); // the learning path shows this stage as done
+    markDone('stage1'); // the learning path shows this stage as done
     window.dispatchEvent(
       new CustomEvent('activityComplete', {
         detail: { activityId: ACTIVITY_ID, completed: true, situationsCompleted: 3 },

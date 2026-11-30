@@ -1,4 +1,4 @@
-// Stage 4: The Senior's Directions. All words live here.
+// Stage 2: The Senior's Directions. All words live here.
 export const PHRASE = 'Sorry, could you say that again?';
 export const DIRECTIONS = 'Go straight, then take the second left, and first right.';
 

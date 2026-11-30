@@ -145,22 +145,22 @@ recordings of the exact intro/wrap scripts live in `public/audio/`. They now use
 clip-keyed `narratorCues` URLs when replacing recordings.
 See `public/NARRATOR.md` for replacement and integration details.
 
-## 5. Stage 4 (The Senior's Directions)
+## 5. Stage 2 (The Senior's Directions)
 
-**Pictures** (`src/assets/art/stage4/`, WebP):
+**Pictures** (`src/assets/art/stage2/`, WebP):
 
 - `talk`, `left`, `right`, `asks` (1672×941): supplied corridor scenes. `talk` is
   the senior speaking (also used for "go straight"), `left` is him pointing left,
   `right` is him gesturing right, `asks` is Ananya with her hand to her ear.
 - `wrong-way` (1920×1080): generated with Canva's AI image tool as a stand-in; it
-  is the only Stage 4 picture not supplied, and its style differs slightly. The
+  is the only Stage 2 picture not supplied, and its style differs slightly. The
   "Library" sign text is HTML over a blank sign in the picture.
 
-The narrator is the Stage 3 narrator. The pictures change in time with the
+The narrator is the Stage 1 narrator. The pictures change in time with the
 senior's words using `senior-fast.gestures.json` and `senior-clear.gestures.json`.
 
-**Voices** (`src/assets/audio/stage4/`, ElevenLabs, AI voices): narrator =
-"Samayra" (same as Stage 3), senior = "Dev Shah - Warm and Professional",
+**Voices** (`src/assets/audio/stage2/`, ElevenLabs, AI voices): narrator =
+"Samayra" (same as Stage 1), senior = "Dev Shah - Warm and Professional",
 Ananya = "Saavi - Young & Clear Teacher". `senior-fast.mp3` is a faster take
 mixed with generated corridor noise; `senior-fast.gestures.json` holds the times
 at which his three gestures appear. Narrator clips have Rhubarb lip-sync JSON.

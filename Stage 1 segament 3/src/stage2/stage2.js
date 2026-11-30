@@ -1,21 +1,21 @@
-// Stage 4: "The Senior's Directions" — a short story with one decision.
+// Stage 2: "The Senior's Directions" — a short story with one decision.
 // Scenes: intro → Part A (fast directions) → decision → guess (wrong way, try
 // again) or ask → Part B (Ananya asks, clear directions) → closing → next.
 import '@fontsource-variable/outfit';
-import '../styles/stage4.css';
+import '../styles/stage2.css';
 import { gsap } from 'gsap';
 import * as Motion from '../ui/motion.js';
 import { icons } from '../ui/icons.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { LINES, NARRATOR_CLIPS, PHRASE } from './content.js';
-import fastGestures from '../assets/audio/stage4/senior-fast.gestures.json';
-import clearGestures from '../assets/audio/stage4/senior-clear.gestures.json';
+import fastGestures from '../assets/audio/stage2/senior-fast.gestures.json';
+import clearGestures from '../assets/audio/stage2/senior-clear.gestures.json';
 import bgNarrator from '../assets/art/bg-narrator.webp';
 
 const byName = (files) => Object.fromEntries(Object.entries(files).map(([p, u]) => [p.split('/').pop().replace(/\.[^.]+$/, ''), u]));
-const AUDIO = byName(import.meta.glob('../assets/audio/stage4/*.mp3', { eager: true, query: '?url', import: 'default' }));
-const CUES = byName(import.meta.glob('../assets/audio/stage4/*.json', { eager: true, query: '?url', import: 'default' }));
-const ART = byName(import.meta.glob('../assets/art/stage4/*.webp', { eager: true, query: '?url', import: 'default' }));
+const AUDIO = byName(import.meta.glob('../assets/audio/stage2/*.mp3', { eager: true, query: '?url', import: 'default' }));
+const CUES = byName(import.meta.glob('../assets/audio/stage2/*.json', { eager: true, query: '?url', import: 'default' }));
+const ART = byName(import.meta.glob('../assets/art/stage2/*.webp', { eager: true, query: '?url', import: 'default' }));
 // Corridor pictures: the senior talking, pointing left, gesturing right, and Ananya asking again.
 const BG = { narrator: bgNarrator, corridor: ART.talk, left: ART.left, right: ART.right, asks: ART.asks, wrong: ART['wrong-way'] };
 Object.values(BG).forEach((src) => (new Image().src = src)); // preload so the gesture pictures swap instantly
@@ -108,7 +108,7 @@ function show(el, visible) {
   if (visible) Motion.appear(el);
 }
 
-// ---------- narrator (same lip-synced guide as Stage 3) ----------
+// ---------- narrator (same lip-synced guide as Stage 1) ----------
 let rig = null;
 try {
   rig = new window.Narrator(r.narratorHost, { assetBase: './assets/narrator/' });
@@ -430,7 +430,7 @@ r.primary.addEventListener('click', () => {
   else if (scene === 'partB') go('closing');
   else if (scene === 'closing') go('next');
   else if (scene === 'next') {
-    markDone('stage4');
+    markDone('stage2');
     stopAudio();
     window.location.href = './path.html';
   }
@@ -474,4 +474,4 @@ const begin = () => {
 };
 if (rig) rig.ready.then(begin, begin);
 else begin();
-window.stage4 = { go, getScene: () => scene };
+window.stage2 = { go, getScene: () => scene };
