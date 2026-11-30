@@ -2,7 +2,6 @@
 // three.js. One segment is open; the others are "Coming soon".
 import '@fontsource-variable/outfit';
 import '@fontsource/roboto-mono/700.css';
-import '../styles/design.css';
 import '../styles/segments.css';
 import * as THREE from 'three';
 import { gsap } from 'gsap';

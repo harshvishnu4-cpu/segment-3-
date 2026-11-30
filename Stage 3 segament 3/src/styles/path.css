@@ -1,3 +1,4 @@
+@import './design.css'; /* first, so this page's rules win in every build */
 /* Learning path (design.md 6.2). Loaded after design.css. */
 .path-page .tb-place {
   text-decoration: none;

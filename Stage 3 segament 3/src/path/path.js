@@ -2,7 +2,6 @@
 // number `p`, the stop in focus (fractional while the dial turns).
 import '@fontsource-variable/outfit';
 import '@fontsource/roboto-mono/700.css';
-import '../styles/design.css';
 import '../styles/path.css';
 import { gsap } from 'gsap';
 import { confetti, liftCover, reducedMotion } from '../ui/motion.js';

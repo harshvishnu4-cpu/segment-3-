@@ -1,0 +1,6 @@
+/* The activity's stylesheet, in one file so the order is fixed in every build:
+   the base layout first, then the design system on top of it.
+   (Imported separately, the build tool moved design.css into a shared file that
+   loaded BEFORE main.css, which broke the layout on the hosted site.) */
+@import './main.css';
+@import './design.css';
