@@ -1,0 +1,128 @@
+// Generates the narrator's lines with ElevenLabs and builds matching lip-sync
+// cue files with Rhubarb. Output: src/assets/audio/<clip-id>.mp3 + .json,
+// which the build picks up by name (and which override the bundled synthetic
+// stand-ins in public/audio).
+//
+//   RHUBARB=/path/to/rhubarb node scripts/make-narrator-audio.mjs [--force] [clip ids...]
+//
+// Needs ELEVENLABS_API_KEY in .env and ffmpeg. Without Rhubarb the audio is
+// still produced and the narrator falls back to volume-driven mouth movement.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CLIPS } from '../src/data/content.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const RAW = join(root, 'assets-source/audio');
+const OUT = join(root, 'src/assets/audio');
+mkdirSync(RAW, { recursive: true });
+mkdirSync(OUT, { recursive: true });
+
+const KEY = /^ELEVENLABS_API_KEY=(.+)$/m.exec(readFileSync(join(root, '.env'), 'utf8'))?.[1].trim();
+if (!KEY) throw new Error('ELEVENLABS_API_KEY is missing from .env');
+
+const VOICE = { id: 'ORVGo3ZHEjX3DEHCzG6S', name: 'Samayra - Student Doubt Support Agent' };
+const MODEL = 'eleven_multilingual_v2';
+const args = process.argv.slice(2);
+const force = args.includes('--force');
+const only = args.filter((a) => !a.startsWith('--'));
+const ids = Object.keys(CLIPS).filter((id) => CLIPS[id].speaker === 'Narrator' && (!only.length || only.includes(id)));
+const rhubarb = process.env.RHUBARB || 'rhubarb';
+const haveRhubarb = spawnSync(rhubarb, ['--version']).status === 0;
+
+const ff = (a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a]);
+const meanVolume = (file) =>
+  Number(/mean_volume: ([-0-9.]+) dB/.exec(spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString())[1]);
+
+// The intro is ONE spoken passage shown in two steps (the phrase bubble appears
+// when intro-2 starts). Record it as a single take and cut it at the pause, so
+// voice, pace and level do not change when the bubble appears.
+const JOINT = ['intro-1', 'intro-2'];
+const fixedGain = {};
+if (ids.some((id) => JOINT.includes(id))) {
+  const full = join(RAW, 'narrator-intro-full.mp3');
+  const timing = join(RAW, 'narrator-intro-full.json');
+  const first = CLIPS['intro-1'].text.replace(/[“”]/g, '"');
+  const second = CLIPS['intro-2'].text.replace(/[“”]/g, '"');
+  if (!existsSync(full) || !existsSync(timing) || force) {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE.id}/with-timestamps?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        text: `${first} ${second}`,
+        model_id: MODEL,
+        voice_settings: { stability: 0.5, similarity_boost: 0.8, style: 0.15, speed: 0.95 },
+      }),
+    });
+    if (!res.ok) throw new Error(`intro: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
+    const data = await res.json();
+    writeFileSync(full, Buffer.from(data.audio_base64, 'base64'));
+    writeFileSync(timing, JSON.stringify(data.alignment));
+  }
+  const a = JSON.parse(readFileSync(timing, 'utf8'));
+  // Cut in the middle of the pause between the end of part 1 and the first
+  // spoken letter of part 2.
+  let i = first.length - 1;
+  while (!/[a-z0-9]/i.test(a.characters[i])) i -= 1;
+  let j = first.length;
+  while (!/[a-z0-9]/i.test(a.characters[j])) j += 1;
+  const endFirst = a.character_end_times_seconds[i];
+  const startSecond = a.character_start_times_seconds[j];
+  const cut = ((endFirst + startSecond) / 2).toFixed(3);
+  ff(['-i', full, '-t', cut, join(RAW, 'narrator-intro-1.mp3')]);
+  ff(['-ss', cut, '-i', full, join(RAW, 'narrator-intro-2.mp3')]);
+  const wav = join(RAW, '_intro-full.wav');
+  ff(['-i', full, wav]);
+  const gain = (-18 - meanVolume(wav)).toFixed(1);
+  rmSync(wav, { force: true });
+  for (const id of JOINT) fixedGain[id] = gain; // one gain for both halves
+  console.log(`intro: single take, cut at ${cut}s (pause ${endFirst.toFixed(2)}-${startSecond.toFixed(2)}s), gain ${gain} dB`);
+}
+
+for (const id of ids) {
+  const text = CLIPS[id].text;
+  const raw = join(RAW, `narrator-${id}.mp3`);
+  if (!JOINT.includes(id) && (!existsSync(raw) || force)) {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE.id}?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+      body: JSON.stringify({
+        text: text.replace(/[“”]/g, '"'),
+        model_id: MODEL,
+        voice_settings: { stability: 0.5, similarity_boost: 0.8, style: 0.15, speed: 0.95 },
+      }),
+    });
+    if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
+    writeFileSync(raw, Buffer.from(await res.arrayBuffer()));
+  }
+  // Level every clip to the same loudness and add short pads.
+  const tmp = join(RAW, `_narrator-${id}.wav`);
+  ff(['-i', raw, tmp]);
+  const gain = fixedGain[id] ?? (-18 - meanVolume(tmp)).toFixed(1);
+  // No padding at the joint, so the two halves play back to back.
+  const lead = id === 'intro-2' ? 0 : 120;
+  const tail = id === 'intro-1' ? 0.02 : 0.2;
+  const mp3 = join(OUT, `${id}.mp3`);
+  ff(['-i', tmp, '-af', `volume=${gain}dB,alimiter=limit=0.89,adelay=${lead}:all=1,apad=pad_dur=${tail}`, '-ac', '1', '-ar', '44100', '-b:a', '128k', mp3]);
+  rmSync(tmp, { force: true });
+
+  let cues = 'no Rhubarb: volume-driven mouth';
+  if (haveRhubarb) {
+    // Cues are timed against the FINAL mp3 so they stay in sync with playback.
+    const wav = join(RAW, `_cue-${id}.wav`);
+    const dialog = join(RAW, `_cue-${id}.txt`);
+    const json = join(OUT, `${id}.json`);
+    ff(['-i', mp3, '-ac', '1', '-ar', '16000', wav]);
+    writeFileSync(dialog, text.replace(/[“”]/g, ''));
+    execFileSync(rhubarb, ['-f', 'json', '--extendedShapes', 'GHX', '-d', dialog, '-o', json, wav], { stdio: ['ignore', 'ignore', 'ignore'] });
+    const data = JSON.parse(readFileSync(json, 'utf8'));
+    data.metadata.soundFile = `${id}.mp3`;
+    data.metadata.generator = 'Rhubarb Lip Sync 1.14.0; pocketSphinx + supplied dialogue';
+    writeFileSync(json, `${JSON.stringify(data, null, 2)}\n`);
+    rmSync(wav, { force: true });
+    rmSync(dialog, { force: true });
+    cues = `${data.mouthCues.length} cues, ${data.metadata.duration}s`;
+  }
+  console.log(`${id}: ${VOICE.name} (${text.length} chars) -> ${cues}`);
+}

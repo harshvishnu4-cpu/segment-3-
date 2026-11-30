@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420"><!-- PLACEHOLDER: replace with production art (see ASSETS.md) --><rect x="52" y="262" width="196" height="150" rx="40" fill="#f2b632"/><rect x="52" y="262" width="196" height="150" rx="40" fill="none" stroke="#d99a1c" stroke-width="6"/>
+  
+  <path d="M48 150 Q48 44 150 44 Q252 44 252 150 L258 268 Q150 300 42 268 Z" fill="#5a3626"/>
+  <path d="M66 420 V318 Q66 262 150 262 Q234 262 234 318 V420 Z" fill="#9b62c4"/>
+  <path d="M126 264 h48 v156 h-48 Z" fill="#fbeef2"/>
+  <path d="M110 262 Q150 300 190 262 Q150 282 110 262Z" fill="#7d49a8"/>
+  <path d="M124 290 v52 M176 290 v52" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <rect x="96" y="262" width="16" height="120" rx="8" fill="#d99a1c"/><rect x="188" y="262" width="16" height="120" rx="8" fill="#d99a1c"/>
+  <rect x="132" y="226" width="36" height="46" rx="12" fill="#f6c19a"/>
+  <circle cx="66" cy="160" r="16" fill="#f6c19a"/><circle cx="234" cy="160" r="16" fill="#f6c19a"/>
+  <circle cx="150" cy="152" r="88" fill="#f6c19a"/>
+  <path d="M60 150 Q56 60 150 58 Q244 60 240 150 Q224 96 176 84 Q150 126 96 124 Q72 124 60 150Z" fill="#5a3626"/>
+  <path d="M70 106 Q150 22 230 106" stroke="#f7b731" stroke-width="15" fill="none" stroke-linecap="round"/>
+  <path d="M108 116 q15 -9 30 0 M170 116 q15 -9 30 0" stroke="#3b2a26" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="130" cy="150" rx="13" ry="16" fill="#3b2a26"/><circle cx="134" cy="144" r="5" fill="#fff"/>
+  <ellipse cx="190" cy="150" rx="13" ry="16" fill="#3b2a26"/><circle cx="194" cy="144" r="5" fill="#fff"/>
+  <circle cx="98" cy="178" r="12" fill="#f4a38c" opacity=".55"/><circle cx="208" cy="178" r="12" fill="#f4a38c" opacity=".55"/>
+  <path d="M156 164 q8 8 0 12" stroke="#e39a72" stroke-width="4" fill="none" stroke-linecap="round"/>
+  
+  <path d="M134 186 Q158 214 182 186 Z" fill="#8a3b3b"/><path d="M140 188 Q158 196 176 188 Z" fill="#fff"/>
+  <path d="M222 312 Q256 330 268 344" stroke="#9b62c4" stroke-width="40" fill="none" stroke-linecap="round"/><ellipse cx="278" cy="348" rx="22" ry="15" fill="#f6c19a" transform="rotate(-18 278 348)"/>
+         <path d="M78 312 Q46 336 40 366" stroke="#9b62c4" stroke-width="40" fill="none" stroke-linecap="round"/><circle cx="36" cy="372" r="19" fill="#f6c19a"/></svg>

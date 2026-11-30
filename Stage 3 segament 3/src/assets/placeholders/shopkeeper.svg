@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420"><!-- PLACEHOLDER: replace with production art (see ASSETS.md) -->
+  <path d="M52 420 V322 Q52 262 150 262 Q248 262 248 322 V420 Z" fill="#f6ecd9"/>
+  <path d="M112 262 L150 300 L188 262 Q150 276 112 262Z" fill="#dccdb0"/>
+  <path d="M96 300 h108 v120 h-108 Z" fill="#8a5a3c"/><path d="M96 300 L118 262 M204 300 L182 262" stroke="#8a5a3c" stroke-width="12"/>
+  
+  <rect x="130" y="226" width="40" height="46" rx="12" fill="#e39a72"/>
+  <circle cx="64" cy="160" r="16" fill="#e39a72"/><circle cx="236" cy="160" r="16" fill="#e39a72"/>
+  <circle cx="150" cy="152" r="88" fill="#eeb088"/>
+  <path d="M62 150 Q62 110 76 100 L76 150Z M238 150 Q238 110 224 100 L224 150Z" fill="#3b2a26"/>
+  <path d="M64 108 Q60 34 150 34 Q240 34 236 108 Z" fill="#f3e6c8"/><rect x="60" y="96" width="180" height="18" rx="9" fill="#e2d2ac"/>
+  <path d="M108 116 q15 -9 30 0 M170 116 q15 -9 30 0" stroke="#3b2a26" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="118" cy="150" rx="13" ry="16" fill="#3b2a26"/><circle cx="122" cy="144" r="5" fill="#fff"/>
+  <ellipse cx="178" cy="150" rx="13" ry="16" fill="#3b2a26"/><circle cx="182" cy="144" r="5" fill="#fff"/>
+  <circle cx="98" cy="178" r="12" fill="#f4a38c" opacity=".55"/><circle cx="208" cy="178" r="12" fill="#f4a38c" opacity=".55"/>
+  <path d="M144 164 q8 8 0 12" stroke="#e39a72" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M112 182 q18 -16 34 -2 q16 -14 34 2 q-18 12 -34 2 q-16 10 -34 -2Z" fill="#3b2a26"/>
+  <path d="M130 196 Q146 212 162 196 Z" fill="#8a3b3b"/>
+  <path d="M74 314 Q36 322 22 304" stroke="#f6ecd9" stroke-width="42" fill="none" stroke-linecap="round"/><ellipse cx="14" cy="298" rx="22" ry="15" fill="#eeb088" transform="rotate(24 14 298)"/>
+  <path d="M226 314 Q256 344 250 380" stroke="#f6ecd9" stroke-width="42" fill="none" stroke-linecap="round"/><circle cx="248" cy="388" r="19" fill="#eeb088"/></svg>

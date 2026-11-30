@@ -1,0 +1,1203 @@
+/* ==========================================================================
+   Design system from design.md, applied to the Ask Again activity.
+   Loaded after main.css, so these rules win. Sizes inside the 16:9 stage are
+   the design's pixel sizes (measured at 1440 x 900, where the stage is about
+   1370px wide) converted to cqw, so the whole stage still scales as one piece.
+   ========================================================================== */
+:root {
+  /* surfaces */
+  --frame: #000;
+  --bg: #f3f4f6;
+  --card: #fff;
+  --line: #e7e9ee;
+  --soft: #eef0f4;
+  --soft-2: #f7f8fa;
+  /* text */
+  --text: #16181d;
+  --muted: #6a7080;
+  --body-2: #3d4250;
+  --ink: #1e3a8a;
+  --accent: #3557c5;
+  /* pastels: each one carries a meaning */
+  --butter: #fde8b0;
+  --sky: #d3eefa;
+  --lilac: #f3d3f6;
+  --mint: #c6f1d5;
+  --tip: #8a4fb0;
+  /* feedback */
+  --good: #136c3e;
+  --good-soft: #dcf6e6;
+  --fix: #a3610c;
+  --fix-soft: #fdf2df;
+  --path: #2fae62;
+  /* shape */
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 14px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 10px -6px rgba(16, 24, 40, 0.08);
+  /* type */
+  --font: 'Outfit Variable', 'Outfit', 'Urbanist', 'Poppins', Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif;
+  --kw-display: 'Switzer', var(--font);
+  --gutter: 14px;
+}
+
+html,
+body {
+  background: var(--frame);
+  color: var(--text);
+  font-family: var(--font);
+  overflow: hidden; /* the body never scrolls */
+}
+
+#app {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  background: var(--frame);
+}
+
+/* ---------- focus ring on everything ---------- */
+#app :focus-visible,
+.stage :focus-visible,
+.stage .round-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---------- 5.1 top bar ---------- */
+.topbar {
+  flex: none;
+  height: 72px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 0 28px;
+  background: var(--frame);
+  color: #fff;
+  position: relative;
+  z-index: 20;
+}
+.topbar__side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topbar__side--end {
+  justify-content: flex-end;
+}
+.topbar .icon {
+  width: 20px;
+  height: 20px;
+}
+.tb-back,
+.tb-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px 0 10px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+.tb-icon {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.tb-back:hover:not(:disabled),
+.tb-icon:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.tb-back:disabled {
+  opacity: 0.38;
+}
+.tb-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tb-status {
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c9ccd3;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tb-status b {
+  color: #fff;
+  font-weight: 800;
+}
+.tb-primary {
+  height: 44px;
+  min-width: 112px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 99px;
+  background: #fff;
+  color: #16181d;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  box-shadow: 0 3px 0 #a9aeb8;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+}
+.tb-primary:hover:not(:disabled) {
+  background: #eef0f4;
+}
+.tb-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #a9aeb8;
+}
+.tb-primary:disabled {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* screens menu (opens from the top bar) */
+.menu {
+  position: relative;
+  left: auto;
+  top: auto;
+  z-index: 30;
+}
+.menu__panel {
+  top: calc(100% + 10px);
+  min-width: 210px;
+  gap: 2px;
+  padding: 8px;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 6px 16px -10px rgba(16, 24, 40, 0.25), 0 0 0 1px var(--line), 0 18px 40px -20px rgba(16, 24, 40, 0.4);
+}
+.menu__item {
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.menu__item:hover {
+  background: var(--soft);
+}
+.menu__item[aria-current] {
+  background: #1d1f25;
+  color: #fff;
+}
+
+/* ---------- 4. light panel ---------- */
+.panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 10px 10px;
+  border-radius: var(--r-xl);
+  background: var(--bg);
+  overflow: hidden;
+}
+.panel__head {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px 8px;
+}
+.crumb {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.soft-chip {
+  justify-self: end;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.panel__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 6px 8px 12px;
+  container-type: size;
+}
+
+/* 5.7 question dots: done black, current a 30px pill */
+.progress {
+  position: static;
+  transform: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.progress__dot {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 99px;
+  background: #d3d7df;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.progress__dot.is-filled {
+  background: var(--path);
+}
+.progress__dot.is-current {
+  width: 30px;
+  background: #1d1f25;
+}
+
+/* ---------- the 16:9 stage inside the panel ---------- */
+.stage {
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  border-radius: var(--r-lg);
+  background: var(--soft-2);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-family: var(--font);
+}
+.veil {
+  background: var(--bg);
+}
+/* old keyframe entrances are replaced by GSAP */
+.stage .bubble,
+.stage .choices,
+.stage .progress__dot.is-new {
+  animation: none;
+}
+
+/* ---------- 5.2 buttons: pills on a solid lip ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6cqw;
+  min-height: max(3.35cqw, 34px);
+  padding: 0.6cqw 1.5cqw;
+  border: 0;
+  border-radius: 99px;
+  font-size: max(1.17cqw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  --kw-lift: max(0.29cqw, 3px);
+  box-shadow: 0 var(--kw-lift) 0 var(--kw-edge, #000);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(var(--kw-lift));
+  box-shadow: 0 0 0 var(--kw-edge, #000);
+}
+.btn .icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+.btn.primary {
+  background: #1d1f25;
+  color: #fff;
+  --kw-edge: #000;
+}
+.btn.primary:hover:not(:disabled) {
+  background: #2a2d35;
+}
+.btn.secondary {
+  background: #e9ebef;
+  color: #16181d;
+  --kw-edge: #c9cdd5;
+}
+.btn.go {
+  background: var(--good);
+  color: #fff;
+  --kw-edge: #0b4126;
+}
+.btn.small {
+  min-height: max(2.6cqw, 28px);
+  padding: 0.35cqw 1.1cqw;
+  font-size: max(1.02cqw, 11px);
+}
+.btn:disabled {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  --kw-edge: #cfd3da;
+}
+
+/* round icon buttons (speaker, transcript, replay) */
+.stage .round-btn {
+  width: max(3.65cqw, 36px);
+  height: max(3.65cqw, 36px);
+  padding: max(0.95cqw, 9px);
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1d2433;
+  box-shadow: 0 max(0.22cqw, 3px) 0 #d5d9e0;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.stage .round-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.stage .round-btn:active:not(:disabled) {
+  transform: translateY(max(0.22cqw, 3px));
+  box-shadow: 0 0 0 #d5d9e0;
+}
+.stage .round-btn:disabled {
+  opacity: 0.5;
+}
+.stage.is-playing .round-btn[data-ref='speaker'] {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 max(0.22cqw, 3px) 0 #2c48a8;
+  animation: none;
+}
+.hud--top-right {
+  top: 2.4%;
+  right: 1.5%;
+  gap: 0.7cqw;
+}
+.round-btn--replay {
+  left: 1.5%;
+  bottom: 2.6%;
+}
+
+/* hero Start: black pill, white disc with a play icon, a ring pulsing out */
+.hero-start {
+  position: absolute;
+  left: 49%;
+  top: 60%;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.3cqw;
+  height: 6.35cqw;
+  padding: 0.85cqw 3cqw 0.85cqw 0.85cqw;
+  border: 0;
+  border-radius: 99px;
+  background: #1d1f25;
+  color: #fff;
+  font-size: 1.9cqw;
+  font-weight: 700;
+  box-shadow: 0 0.44cqw 0 #000;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+  z-index: 5;
+}
+.hero-start:hover:not(:disabled) {
+  background: #2a2d35;
+}
+.hero-start:active:not(:disabled) {
+  transform: translateY(0.44cqw);
+  box-shadow: 0 0 0 #000;
+}
+.hero-start__disc {
+  position: relative;
+  width: 4.6cqw;
+  height: 4.6cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+}
+.hero-start__disc .icon {
+  width: 46%;
+  height: 46%;
+  margin-left: 6%;
+}
+.hero-start__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.2cqw #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.hero-start:disabled {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  box-shadow: 0 0.44cqw 0 #cfd3da;
+}
+.hero-start:disabled .hero-start__disc {
+  color: #9aa0ab;
+}
+.gate-btn {
+  position: absolute;
+  left: 49%;
+  top: 44%;
+  min-height: 4.4cqw;
+  padding: 0.8cqw 2.2cqw;
+  font-size: 1.5cqw;
+  z-index: 5;
+}
+
+/* ---------- speech bubbles (pop from the speaker, 7.10) ---------- */
+.stage .bubble {
+  border: 0;
+  border-radius: 1.6cqw;
+  padding: 0.95cqw 1.4cqw;
+  background: #fff;
+  color: var(--text);
+  font-size: 1.5cqw;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 0.6cqw 1.2cqw -0.7cqw rgba(16, 24, 40, 0.3);
+  --tail-origin: 50% 100%;
+  text-wrap: balance;
+}
+.stage .bubble::after {
+  width: 1.5cqw;
+  height: 1.5cqw;
+  border: 0;
+  border-radius: 0.2cqw;
+  background: #fff;
+}
+.stage .bubble--narrator {
+  left: 49%;
+  top: 22%;
+  width: 34%;
+  min-height: 0;
+  padding: 1.7cqw 2.2cqw;
+  border-radius: 2cqw;
+  font-family: var(--kw-display);
+  font-size: 2.9cqw;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  --tail-origin: 0% 40%;
+}
+.stage .bubble--narrator::after,
+.stage[data-scene='bus'] .bubble--reply::after,
+.stage[data-scene='phone'] .bubble--learner::after {
+  left: -0.7cqw;
+}
+.stage[data-scene='bus'] .bubble--learner::after {
+  right: -0.7cqw;
+}
+.stage[data-scene='market'] .bubble::after {
+  bottom: -0.7cqw;
+}
+.stage[data-scene='phone'] .bubble--reply::after {
+  top: -0.7cqw;
+}
+.stage[data-scene='bus'] .bubble--learner {
+  --tail-origin: 100% 30%;
+}
+.stage[data-scene='bus'] .bubble--reply,
+.stage[data-scene='phone'] .bubble--learner {
+  --tail-origin: 0% 40%;
+}
+.stage[data-scene='phone'] .bubble--reply {
+  --tail-origin: 68% 0%;
+}
+
+/* ---------- instruction bar ("Listen…") ---------- */
+.stage .listen-chip,
+.stage[data-phase='context'].is-context-intro .listen-chip {
+  left: 50%;
+  top: auto;
+  bottom: 3%;
+  transform: none;
+  translate: -50% 0;
+  gap: 0.8cqw;
+  padding: 0.85cqw 1.5cqw;
+  border: 0;
+  border-radius: 1.6cqw;
+  background: #fff;
+  color: var(--text);
+  font-size: max(1.17cqw, 12px);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+.bars i {
+  background: var(--accent);
+}
+
+/* ---------- 5.3 question card + 5.5 options ---------- */
+.qcard {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  translate: -50% 0;
+  width: 40cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85cqw;
+  padding: 1.15cqw 1.3cqw 1.4cqw;
+  border-radius: 2cqw;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1.2cqw 2.4cqw -1.2cqw rgba(16, 24, 40, 0.35);
+  z-index: 5;
+}
+.qcard__head {
+  display: flex;
+  align-items: center;
+  gap: 0.7cqw;
+}
+.qcard__icon {
+  width: 2.35cqw;
+  height: 2.35cqw;
+  padding: 0.5cqw;
+  border-radius: 50%;
+  background: var(--lilac);
+  color: var(--tip);
+}
+.qcard__label {
+  font-size: max(1.02cqw, 11px);
+  font-weight: 650;
+}
+.qcard__count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: max(0.95cqw, 10px);
+  font-weight: 600;
+}
+.qcard__q {
+  font-family: var(--kw-display);
+  font-size: 1.5cqw;
+  line-height: 1.4;
+}
+.stage .choices {
+  position: static;
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* both choices are always the same size */
+  gap: 1cqw;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7cqw;
+  padding: 1cqw 0.6cqw;
+  border: max(0.15cqw, 2px) solid #e1e4ea;
+  border-radius: 1.17cqw;
+  background: #fff;
+  color: var(--text);
+  font-size: 1.3cqw;
+  font-weight: 600;
+  box-shadow: 0 max(0.29cqw, 3px) 0 #e1e4ea;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease, border-color 0.08s ease;
+}
+.choice__icon {
+  width: 1.5cqw;
+  height: 1.5cqw;
+  color: var(--muted);
+}
+.choice:hover:not(:disabled) {
+  border-color: #c4c9d4;
+  box-shadow: 0 max(0.29cqw, 3px) 0 #c4c9d4;
+  transform: translateY(-2px);
+}
+.choice:active:not(:disabled) {
+  transform: translateY(max(0.29cqw, 3px));
+  box-shadow: 0 0 0 #e1e4ea;
+}
+.choice:disabled {
+  cursor: default;
+}
+.choice.is-wrong {
+  /* "Not quite": amber, never red */
+  color: var(--fix);
+  background: var(--fix-soft);
+  border-color: var(--fix);
+  box-shadow: 0 max(0.29cqw, 3px) 0 var(--fix);
+}
+.choice.is-answer {
+  /* the right answer, shown after a miss */
+  color: var(--good);
+  background: #f2fbf5;
+  border-style: dashed;
+  border-color: var(--good);
+  box-shadow: 0 max(0.29cqw, 3px) 0 #bfe5cc;
+}
+.choice.is-right {
+  color: var(--good);
+  background: var(--good-soft);
+  border-color: var(--good);
+  box-shadow: 0 max(0.29cqw, 3px) 0 var(--good);
+}
+.choice.is-wrong .choice__icon,
+.choice.is-answer .choice__icon,
+.choice.is-right .choice__icon {
+  color: inherit;
+}
+
+/* ---------- 5.6 feedback: bottom sheet ---------- */
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1.3cqw 2cqw;
+  border-radius: 2cqw 2cqw 0 0;
+  background: var(--good-soft);
+  color: var(--text);
+  box-shadow: 0 -1px 0 #bfe5cc, 0 -1.3cqw 2.9cqw -1.5cqw rgba(16, 24, 40, 0.4);
+  z-index: 7;
+}
+.sheet[data-choice='guess'] {
+  background: var(--fix-soft);
+  box-shadow: 0 -1px 0 #f1cf9a, 0 -1.3cqw 2.9cqw -1.5cqw rgba(16, 24, 40, 0.4);
+}
+.sheet__inner {
+  display: flex;
+  align-items: center;
+  gap: 1.3cqw;
+  max-width: 80cqw;
+  margin: 0 auto;
+}
+.sheet__badge {
+  flex: none;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  padding: 0.9cqw;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--good);
+  box-shadow: 0 0.29cqw 0 #bfe5cc;
+}
+.sheet[data-choice='guess'] .sheet__badge {
+  color: var(--fix);
+  box-shadow: 0 0.29cqw 0 #f1cf9a;
+}
+.sheet__text {
+  flex: 1;
+  font-size: max(1.17cqw, 12px);
+  line-height: 1.4;
+}
+.sheet__title {
+  font-family: var(--kw-display);
+  font-size: 1.6cqw;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--good);
+}
+.sheet[data-choice='guess'] .sheet__title {
+  color: var(--fix);
+}
+.sheet .btn {
+  min-height: 3.8cqw;
+  padding: 0.6cqw 2cqw;
+  font-size: max(1.2cqw, 12px);
+}
+.sheet[data-choice='guess'] .btn.go {
+  background: var(--fix);
+  --kw-edge: #6e4108;
+}
+
+/* ---------- rehearsal: mic, hint, hear my try ---------- */
+.stage[data-scene] .rehearsal {
+  bottom: 3%;
+  height: 5.25cqw;
+}
+.mic-btn {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  width: 5.25cqw;
+  height: 5.25cqw;
+  padding: 1.35cqw;
+  border: 0;
+  border-radius: 50%;
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 0.37cqw 0 #000;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+}
+.mic-btn:active:not(:disabled) {
+  transform: translateY(0.37cqw);
+  box-shadow: 0 0 0 #000;
+}
+.mic-btn:disabled {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  box-shadow: 0 0.37cqw 0 #cfd3da;
+}
+.mic-btn.is-recording {
+  background: #e2262d;
+  box-shadow: 0 0.37cqw 0 #a3151b;
+}
+.mic-btn.is-recording::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.25cqw #e2262d;
+  animation: micRing 1.3s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes micRing {
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.stage .rehearsal__status {
+  transform: none;
+  translate: -50% 0;
+  bottom: calc(100% + 0.8cqw);
+  padding: 0.5cqw 1.2cqw;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--body-2);
+  font-size: max(1.02cqw, 11px);
+  font-weight: 500;
+  box-shadow: var(--shadow);
+}
+.stage .rehearsal__extra {
+  left: calc(50% + 4cqw);
+  transform: none;
+  translate: 0 -50%;
+}
+
+/* ---------- done card ---------- */
+.stage .done-card {
+  position: absolute;
+  left: 50%;
+  top: auto;
+  bottom: 6%;
+  transform: none;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7cqw;
+  padding: 1.6cqw 3cqw 1.9cqw;
+  border: 0;
+  border-radius: 2cqw;
+  background: #fff;
+  color: var(--body-2);
+  font-size: max(1.17cqw, 12px);
+  font-weight: 400;
+  white-space: nowrap;
+  box-shadow: 0 0.9cqw 2.2cqw -1.3cqw rgba(16, 24, 40, 0.35);
+  z-index: 5;
+}
+.done-card__title {
+  color: var(--text);
+  font-family: var(--kw-display);
+  font-size: 2.9cqw;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+/* ---------- notice (inline amber box) and transcript (popup card) ---------- */
+.stage .notice {
+  left: 1.5%;
+  top: 2.4%;
+  max-width: 26%;
+  gap: 0.6cqw;
+  padding: 0.75cqw 0.9cqw;
+  border: 0;
+  border-radius: 1.17cqw;
+  background: var(--fix-soft);
+  color: var(--text);
+  font-size: max(1cqw, 11px);
+  box-shadow: inset 0 0 0 2px #f1cf9a;
+}
+.stage .transcript {
+  left: 28%;
+  right: 6%;
+  top: 9%;
+  padding: 1cqw 1.2cqw 1.2cqw;
+  border: 0;
+  border-radius: 1.3cqw;
+  background: #fff;
+  color: var(--body-2);
+  font-size: max(1.17cqw, 12px);
+  box-shadow: 0 6px 16px -10px rgba(16, 24, 40, 0.25), 0 0 0 1px var(--line);
+}
+.stage .transcript strong {
+  color: var(--text);
+}
+
+/* ---------- 7.3 launch cover ---------- */
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #000;
+  color: #fff;
+  text-align: center;
+}
+.cover__kicker {
+  color: #a3a7b1;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cover__title {
+  font-family: var(--kw-display);
+  font-size: clamp(40px, 24px + 4.5vw, 80px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+.cover__dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.cover__dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #3a3d45;
+}
+.cover__dots .is-done {
+  background: var(--mint);
+}
+.cover__dots .is-current {
+  width: 28px;
+  background: #fff;
+}
+
+/* confetti pieces */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  display: block;
+}
+
+/* ---------- 9. small screens, reduced motion ---------- */
+@media (max-height: 560px) {
+  .topbar {
+    height: 52px;
+    padding: 0 14px;
+  }
+  .tb-back,
+  .tb-icon,
+  .tb-primary {
+    height: 36px;
+  }
+  .tb-icon {
+    width: 36px;
+  }
+  .tb-place {
+    height: 32px;
+  }
+  .panel__head {
+    padding: 6px 14px 2px;
+  }
+  .panel {
+    margin: 0 6px 6px;
+    border-radius: 18px;
+  }
+}
+@media (max-width: 700px) {
+  .tb-back span,
+  .tb-status,
+  .crumb {
+    display: none;
+  }
+  .tb-back {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .topbar {
+    padding: 0 12px;
+  }
+  .panel__head {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+.rotate-hint {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-btn.is-recording::after {
+    animation: none;
+  }
+  .tb-primary,
+  .btn,
+  .choice,
+  .progress__dot {
+    transition: none;
+  }
+}
+
+/* Switzer (titles). Local copy from the Segment 1 project, under the Fontshare
+   licence (see src/assets/fonts/switzer/FFL.txt). */
+@font-face {
+  font-family: 'Switzer';
+  src: url('../assets/fonts/switzer/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* While the feedback sheet is up, lift the question card so the marked
+   options (amber "not quite", dashed green answer, solid green right) stay visible. */
+.qcard {
+  transition: bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage[data-phase='feedback'] .qcard {
+  bottom: 14.5%;
+}
+
+/* place pill is a link one level up (the learning path) */
+a.tb-place {
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+a.tb-place:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+a.btn {
+  text-decoration: none;
+}
+.done-card__actions {
+  display: flex;
+  gap: 0.9cqw;
+  margin-top: 0.4cqw;
+}
+
+/* Pages that load only this file (the learning path) still need these basics. */
+[hidden] {
+  display: none !important;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+p {
+  margin: 0;
+}
+
+/* ---------- main action: bottom centre of the scene ---------- */
+.stage-primary {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  translate: -50% 0;
+  min-width: 13cqw;
+  min-height: max(3.9cqw, 38px);
+  padding: 0.7cqw 2.2cqw;
+  gap: 0.7cqw;
+  font-size: max(1.25cqw, 13px);
+  --kw-lift: max(0.33cqw, 4px);
+  z-index: 6;
+}
+.stage-primary .icon {
+  width: 0.85em;
+  height: 0.85em;
+}
+.stage-primary:disabled {
+  /* locked until the audio has finished */
+  background: #e3e6eb;
+  color: #9aa0ab;
+  --kw-edge: #cfd3da;
+}
+/* rehearsal: mic to the left of Done, "Hear my try" to the right, hint above */
+.stage[data-scene] .rehearsal {
+  height: max(3.9cqw, 38px);
+}
+.stage .mic-btn {
+  left: calc(50% - 6.5cqw - 1.2cqw);
+  top: 50%;
+  translate: -100% -50%;
+  width: 4.6cqw;
+  height: 4.6cqw;
+  padding: 1.15cqw;
+}
+.stage .rehearsal__extra {
+  left: calc(50% + 6.5cqw + 1.2cqw);
+}
+.stage .rehearsal__status {
+  bottom: calc(100% + 1cqw);
+}
+
+a.tb-back {
+  text-decoration: none;
+}
+
+/* Bus: the conductor's reply sits above his head, clear of his face. */
+.stage[data-scene='bus'] .bubble--reply {
+  left: 62%;
+  top: 2.2%;
+  width: 23%;
+  --tail-origin: 50% 100%;
+}
+.stage[data-scene='bus'] .bubble--reply::after {
+  left: 47%;
+  right: auto;
+  top: auto;
+  bottom: -0.7cqw;
+  transform: rotate(-45deg);
+}
+
+/* The strip above the scene (crumb, dots, "Not graded") is not shown. Progress
+   stays in the top bar's "X of 3 done" pill. */
+.panel__head {
+  display: none;
+}
+.panel__body {
+  padding: 10px;
+}
+
+/* Button movement: while GSAP is animating a button (it writes an inline
+   transform), the CSS transform transition must be off, or the two fight and
+   the motion stutters. The press-down transition still applies at rest. */
+.btn[style*='transform'],
+.choice[style*='transform'],
+.hero-start[style*='transform'],
+.mic-btn[style*='transform'],
+.round-btn[style*='transform'],
+.tb-back[style*='transform'],
+.stop__num[style*='transform'] {
+  transition-property: background-color, border-color, color, box-shadow !important;
+}
+/* Keep animated buttons on their own layer so text does not shimmer mid-move. */
+.btn,
+.choice,
+.hero-start,
+.mic-btn {
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================================================
+   Buttons stay exactly where they are. Hovering changes colour only, and
+   pressing darkens the button; nothing shifts, lifts or sinks.
+   ========================================================================== */
+.btn:hover:not(:disabled),
+.btn:active:not(:disabled),
+.choice:hover:not(:disabled),
+.choice:active:not(:disabled),
+.hero-start:hover:not(:disabled),
+.hero-start:active:not(:disabled),
+.mic-btn:hover:not(:disabled),
+.mic-btn:active:not(:disabled),
+.stage .round-btn:hover:not(:disabled),
+.stage .round-btn:active:not(:disabled),
+.tb-primary:active:not(:disabled) {
+  transform: none;
+}
+/* keep the lip under a pressed button so its height does not change */
+.btn:active:not(:disabled) {
+  box-shadow: 0 var(--kw-lift) 0 var(--kw-edge, #000);
+}
+.choice:active:not(:disabled) {
+  box-shadow: 0 max(0.29cqw, 3px) 0 #c4c9d4;
+}
+.hero-start:active:not(:disabled) {
+  box-shadow: 0 0.44cqw 0 #000;
+}
+.mic-btn:active:not(:disabled) {
+  box-shadow: 0 0.37cqw 0 #000;
+}
+.mic-btn.is-recording:active {
+  box-shadow: 0 0.37cqw 0 #a3151b;
+}
+.stage .round-btn:active:not(:disabled) {
+  box-shadow: 0 max(0.22cqw, 3px) 0 #d5d9e0;
+}
+.btn:active:not(:disabled),
+.choice:active:not(:disabled),
+.hero-start:active:not(:disabled),
+.mic-btn:active:not(:disabled),
+.stage .round-btn:active:not(:disabled),
+.tb-primary:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+.btn,
+.choice,
+.hero-start,
+.mic-btn,
+.stage .round-btn,
+.tb-primary {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, filter 0.1s ease;
+}
+
+/* ==========================================================================
+   Feedback: the narrator stands in the centre over the blurred scene, above
+   the question card, exactly like the situation intro.
+   ========================================================================== */
+.stage .actor--layered.actor--feedback {
+  left: 50%;
+  translate: -50% 0;
+  height: 60%;
+  bottom: 37%;
+  z-index: 2;
+  filter: drop-shadow(0 0.35cqw 0.6cqw rgb(31 27 107 / 0.16));
+  animation: context-guide-enter 450ms ease-out both;
+}
+
+/* A clean blur: the picture is scaled up a touch so its soft edges fall
+   outside the frame, and the small face overlays are hidden while blurred
+   (the picture underneath already shows those faces). */
+.stage .scene__bg {
+  transition: filter 0.7s ease, transform 0.7s ease;
+}
+.stage.is-context-intro .scene__bg {
+  filter: blur(1.1cqw) brightness(0.88) saturate(0.85);
+  transform: scale(1.06);
+}
+.stage .scene__actors > :not(.actor--layered) {
+  transition: opacity 0.35s ease;
+}
+.stage.is-context-intro .scene__actors > :not(.actor--context):not(.actor--feedback) {
+  filter: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .actor--layered.actor--feedback {
+    animation: none;
+  }
+}
+/* The narrator is never blurred or hidden, in the intro or during feedback. */
+.stage.is-context-intro .scene__actors > .actor--layered.actor--feedback,
+.stage.is-context-intro .scene__actors > .actor--layered.actor--context {
+  filter: drop-shadow(0 0.35cqw 0.6cqw rgb(31 27 107 / 0.16));
+  opacity: 1;
+}

@@ -1,0 +1,148 @@
+// All learner-facing content. The situation component and the state machine
+// are generic; adding or editing a situation only means editing this file.
+
+export const ACTIVITY_ID = 'ask-again';
+export const PHRASE = 'Sorry, could you say that again?';
+export const QUESTION = 'Do you guess, or ask?';
+
+export const FEEDBACK = {
+  ask: 'Good instinct — asking beats guessing.',
+  guess: 'Guessing is risky. Let’s try asking instead.',
+};
+
+export const NARRATOR_SCENE = {
+  background: 'bg-narrator',
+  description: 'A friendly narrator stands in a bright room.',
+  actors: [{ art: 'narrator', role: 'narrator' }],
+};
+
+// The phone address is a fictional placeholder (see STORYBOARD.md). It is the
+// same in the unclear and the clear version.
+const PHONE_ADDRESS = '12 Lake View Road, near the post office.';
+
+export const SITUATIONS = [
+  {
+    id: 'bus',
+    label: 'Bus',
+    background: 'bg-bus',
+    description: 'A crowded bus. You are standing near the conductor, who is by the door.',
+    actors: [
+      { art: 'learner-bus', role: 'learner' },
+      { art: 'conductor', role: 'other' },
+    ],
+    otherName: 'Conductor',
+    reply: 'Next stop Gandhi Chowk. Get down from the back door.',
+  },
+  {
+    id: 'market',
+    label: 'Market',
+    background: 'bg-market',
+    description: 'A busy market lane. A shopkeeper is at a fruit stall.',
+    actors: [
+      { art: 'learner-market', role: 'learner' },
+      { art: 'shopkeeper', role: 'other' },
+    ],
+    otherName: 'Shopkeeper',
+    reply: 'Go past the temple, turn right, third shop.',
+  },
+  {
+    id: 'phone',
+    label: 'Phone',
+    background: 'bg-room',
+    description: 'You are at home on the phone. Your friend is on the line and the signal is weak.',
+    actors: [
+      { art: 'learner-phone', role: 'learner' },
+      { art: 'friend', role: 'inset' },
+    ],
+    otherName: 'Friend',
+    reply: PHONE_ADDRESS,
+  },
+];
+
+// Audio clips. `text` is the script (also the optional transcript).
+// `unclear: true` lines stay hidden in the transcript until explicitly opened.
+// `tts` only tunes the DEVELOPMENT FALLBACK voice used while the recorded
+// file <id>.mp3 is missing from src/assets/audio.
+export const CLIPS = {
+  'intro-1': {
+    speaker: 'Narrator',
+    text: 'Every day, people give us information. Sometimes we miss information because they speak fast, sometimes it is noisy, sometimes we do not understand. When you do not catch it, guessing can take you to the wrong place. Asking takes just one line:',
+  },
+  'intro-2': {
+    speaker: 'Narrator',
+    text: '“Sorry, could you say that again?” Let’s practise it until it comes easily.',
+  },
+  'bus-context': {
+    speaker: 'Narrator',
+    text: 'You’re in a crowded bus. You ask the conductor where to get off for the city hospital.',
+  },
+  'bus-unclear': {
+    speaker: 'Conductor',
+    note: 'fast, engine noise',
+    unclear: true,
+    text: 'Next stop Gandhi Chowk, get down from the back door!',
+    tts: { rate: 1.9, noise: 'engine' },
+  },
+  'bus-clear': {
+    speaker: 'Conductor',
+    text: 'Next stop Gandhi Chowk. Get down from the back door.',
+    tts: { rate: 0.9 },
+  },
+  'market-context': {
+    speaker: 'Narrator',
+    text: 'You’re in a busy market looking for a chemist. You ask a shopkeeper.',
+  },
+  'market-unclear': {
+    speaker: 'Shopkeeper',
+    note: 'fast, crowd noise',
+    unclear: true,
+    text: 'Go past the temple, turn right, third shop.',
+    tts: { rate: 1.9, noise: 'crowd' },
+  },
+  'market-clear': {
+    speaker: 'Shopkeeper',
+    text: 'Go past the temple, turn right, third shop.',
+    tts: { rate: 0.9 },
+  },
+  'phone-context': {
+    speaker: 'Narrator',
+    text: 'Your friend has invited you home and is telling you her address on the phone. The line keeps breaking.',
+  },
+  'phone-unclear': {
+    speaker: 'Friend',
+    note: 'line breaking up',
+    unclear: true,
+    text: PHONE_ADDRESS,
+    // Same address; the fallback voice drops syllables to imitate dropouts.
+    tts: { text: 'Twelve La… … Road. Near the po… … fice.', rate: 1.25, noise: 'static' },
+  },
+  'phone-ask-again': { speaker: 'Learner', text: PHRASE },
+  'phone-clear': {
+    speaker: 'Friend',
+    text: PHONE_ADDRESS,
+    tts: { rate: 0.9 },
+  },
+  'feedback-ask': { speaker: 'Narrator', text: FEEDBACK.ask },
+  'feedback-guess': { speaker: 'Narrator', text: FEEDBACK.guess },
+  wrap: {
+    speaker: 'Narrator',
+    text: 'Three places, three fast or unclear messages, and the same simple fix each time: “Sorry, could you say that again?” The more you use it, the more naturally it comes. Now let’s see if Ananya remembers this on her first day.',
+  },
+};
+
+export const ART_NAMES = [
+  'bg-narrator',
+  'bg-room',
+  'bg-bus',
+  'bg-market',
+  'narrator',
+  'learner-bus',
+  'learner-market',
+  'learner-phone',
+  'conductor',
+  'shopkeeper',
+  'friend',
+];
+
+// Bundled local narration with paired lip-sync tracks.
+export const NARRATOR_AUDIO_IDS = ['intro-1', 'intro-2', 'bus-context', 'market-context', 'phone-context', 'wrap'];

@@ -1,0 +1,271 @@
+/* Learning path (design.md 6.2). Loaded after design.css. */
+.path-page .tb-place {
+  text-decoration: none;
+  color: #fff;
+}
+.path {
+  position: relative;
+}
+.path__head {
+  position: absolute;
+  left: clamp(20px, 16.500vw, 340px);
+  top: clamp(18px, 6.500vh, 68px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.path__title {
+  margin: 0;
+  font-family: var(--kw-display);
+  font-size: clamp(24px, 16px + 1.100vw, 32px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.path__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.path__bar {
+  width: 140px;
+  height: 6px;
+  border-radius: 99px;
+  background: #e1e4ea;
+  overflow: hidden;
+}
+.path__bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--path);
+  transition: width 0.9s ease;
+}
+.path__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ---- the dial ---- */
+.dial {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --fs: clamp(68px, 42px + 4.400vw, 120px);
+}
+.dial__arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dial__arc circle {
+  stroke: #cfd3da;
+  stroke-width: 1.500;
+  stroke-dasharray: 1;
+}
+.dial__nodes {
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.stop__dot {
+  position: absolute;
+  left: var(--R);
+  top: 0;
+  width: 14px;
+  height: 14px;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #b9bec8;
+}
+.stop__dot svg {
+  width: 70%;
+  height: 70%;
+}
+.stop.is-done .stop__dot {
+  width: 20px;
+  height: 20px;
+  background: var(--path);
+  box-shadow: none;
+}
+.stop.is-next .stop__dot {
+  width: 16px;
+  height: 16px;
+  background: #1d1f25;
+  box-shadow: 0 0 0 6px rgba(29, 31, 37, 0.08);
+}
+.stop.is-next .stop__dot::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--path);
+  animation: kwRing 2.2s ease-out infinite;
+}
+.stop.is-finish .stop__dot {
+  box-shadow: inset 0 0 0 2px #e2a53a;
+}
+@keyframes kwRing {
+  0% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: scale(1.14);
+    opacity: 0;
+  }
+}
+.stop__num {
+  position: absolute;
+  left: calc(var(--R) + 26px);
+  top: 0;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: #9aa0ab;
+  font-family: 'Roboto Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-feature-settings: 'zero' 1;
+  font-size: var(--fs);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  transform-origin: 0 50%;
+  cursor: pointer;
+}
+.stop.is-focus .stop__num {
+  color: #1d1f25;
+}
+.stop.is-done .stop__num {
+  color: #2e8b4e;
+}
+.stop.is-finish .stop__num {
+  color: #e2a53a;
+}
+
+/* ---- details beside the number in focus ---- */
+.dial__details {
+  position: absolute;
+  left: calc(var(--cx) + var(--R) + 26px + var(--fs) * 1.200 + 50px);
+  top: var(--cy);
+  translate: 0 -50%;
+  width: min(520px, 46vw);
+  z-index: 2;
+}
+.details__label {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.is-done .details__label {
+  color: var(--good);
+}
+.is-next .details__label {
+  color: var(--text);
+}
+.details__name {
+  margin: 2px 0 4px;
+  font-family: var(--kw-display);
+  font-size: clamp(20px, 14px + 0.700vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.details__desc {
+  color: #8a909c;
+  font-size: clamp(17px, 13px + 0.420vw, 19px);
+  line-height: 1.5;
+}
+.details__contents {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.details__contents .icon {
+  width: 16px;
+  height: 16px;
+}
+.details__actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 16px;
+}
+.path-btn {
+  min-height: 54px;
+  padding: 12px 24px;
+  gap: 10px;
+  font-size: 17px;
+  --kw-lift: 4px;
+}
+.path-btn .icon {
+  width: 18px;
+  height: 18px;
+}
+.path-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .path__head {
+    left: 18px;
+    top: 14px;
+  }
+  /* the details move under the big number */
+  .dial__details {
+    left: calc(var(--cx) + var(--R) + 26px);
+    top: calc(var(--cy) + var(--fs) * 0.750);
+    translate: 0 0;
+    width: calc(100vw - var(--cx) - var(--R) - 60px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stop.is-next .stop__dot::after {
+    animation: none;
+  }
+  .path__bar i {
+    transition: none;
+  }
+}

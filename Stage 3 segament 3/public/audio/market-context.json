@@ -1,0 +1,144 @@
+{
+  "metadata": {
+    "soundFile": "market-context.mp3",
+    "duration": 3.9,
+    "generator": "Rhubarb Lip Sync 1.14.0; pocketSphinx + supplied dialogue"
+  },
+  "mouthCues": [
+    {
+      "start": 0,
+      "end": 0.03,
+      "value": "X"
+    },
+    {
+      "start": 0.03,
+      "end": 0.1,
+      "value": "F"
+    },
+    {
+      "start": 0.1,
+      "end": 0.23,
+      "value": "B"
+    },
+    {
+      "start": 0.23,
+      "end": 0.3,
+      "value": "C"
+    },
+    {
+      "start": 0.3,
+      "end": 0.38,
+      "value": "A"
+    },
+    {
+      "start": 0.38,
+      "end": 0.66,
+      "value": "B"
+    },
+    {
+      "start": 0.66,
+      "end": 0.74,
+      "value": "A"
+    },
+    {
+      "start": 0.74,
+      "end": 0.81,
+      "value": "D"
+    },
+    {
+      "start": 0.81,
+      "end": 1.01,
+      "value": "B"
+    },
+    {
+      "start": 1.01,
+      "end": 1.15,
+      "value": "F"
+    },
+    {
+      "start": 1.15,
+      "end": 1.43,
+      "value": "B"
+    },
+    {
+      "start": 1.43,
+      "end": 1.5,
+      "value": "G"
+    },
+    {
+      "start": 1.5,
+      "end": 1.64,
+      "value": "E"
+    },
+    {
+      "start": 1.64,
+      "end": 1.85,
+      "value": "C"
+    },
+    {
+      "start": 1.85,
+      "end": 1.93,
+      "value": "A"
+    },
+    {
+      "start": 1.93,
+      "end": 2.49,
+      "value": "B"
+    },
+    {
+      "start": 2.49,
+      "end": 2.67,
+      "value": "F"
+    },
+    {
+      "start": 2.67,
+      "end": 2.74,
+      "value": "C"
+    },
+    {
+      "start": 2.74,
+      "end": 2.95,
+      "value": "B"
+    },
+    {
+      "start": 2.95,
+      "end": 3.02,
+      "value": "C"
+    },
+    {
+      "start": 3.02,
+      "end": 3.09,
+      "value": "B"
+    },
+    {
+      "start": 3.09,
+      "end": 3.16,
+      "value": "D"
+    },
+    {
+      "start": 3.16,
+      "end": 3.24,
+      "value": "A"
+    },
+    {
+      "start": 3.24,
+      "end": 3.36,
+      "value": "B"
+    },
+    {
+      "start": 3.36,
+      "end": 3.44,
+      "value": "A"
+    },
+    {
+      "start": 3.44,
+      "end": 3.7,
+      "value": "E"
+    },
+    {
+      "start": 3.7,
+      "end": 3.9,
+      "value": "X"
+    }
+  ]
+}
