@@ -74,14 +74,14 @@ function draw() {
 function fill(i) {
   const s = stops[i];
   const st = status(s, i);
-  const label = { next: `Up next · Stage ${s.stage}`, done: `Done · Stage ${s.stage}`, soon: `Coming soon · Stage ${s.stage}`, locked: `Locked · Stage ${s.stage}`, finish: 'Finish' }[st];
+  const label = { next: `Up next · Stage ${s.stage}`, done: `Done · Stage ${s.stage}`, soon: `Coming soon · Stage ${s.stage}`, locked: `Stage ${s.stage}`, finish: 'Finish' }[st];
   const desc = s.finish
     ? stops.every((x) => x.finish || x.done) ? 'You have finished every stage in this segment.' : 'Finish every stage to complete this segment.'
     : s.desc;
   let actions = '';
-  if (st === 'next') actions = `<button type="button" class="btn primary path-btn" data-act="open">${play}<span>Start</span></button>`;
+  if (st === 'next' || st === 'locked') actions = `<button type="button" class="btn primary path-btn" data-act="open">${play}<span>Start</span></button>`;
   if (st === 'done') actions = `<button type="button" class="btn primary path-btn" data-act="open">${play}<span>Practise again</span></button><button type="button" class="path-link" data-act="reset">Start over</button>`;
-  if (st === 'soon' || st === 'locked') actions = `<button type="button" class="btn primary path-btn" disabled><span>${st === 'soon' ? 'Coming soon' : 'Locked'}</span></button>`;
+  if (st === 'soon') actions = `<button type="button" class="btn primary path-btn" disabled><span>Coming soon</span></button>`;
   details.className = `dial__details is-${st}`;
   details.innerHTML = `<p class="details__label">${label}</p>
     <h2 class="details__name">${s.name}</h2>

@@ -62,7 +62,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     target: 'es2020',
     // two pages: the activity (index.html) and the learning path (path.html)
-    rollupOptions: { input: { main: 'index.html', path: 'path.html', segments: 'segments.html' } },
+    rollupOptions: { input: { main: 'index.html', path: 'path.html', segments: 'segments.html', stage4: 'stage4.html' } },
   },
   plugins: [serviceWorker()],
 });

@@ -1,0 +1,265 @@
+@import './design.css'; /* first, so this page's rules win in every build */
+
+/* Stage 4: The Senior's Directions. Uses the shared design system; only the
+   story-specific pieces are styled here. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.icon {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage .round-btn {
+  display: grid;
+  place-items: center;
+}
+.hud {
+  position: absolute;
+  display: flex;
+  z-index: 9;
+}
+
+/* ---- pictures ---- */
+.s4-scene,
+.s4-bg {
+  position: absolute;
+  inset: 0;
+}
+.s4-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.s4-bg--next {
+  opacity: 0;
+}
+.s4-narrator {
+  position: absolute;
+  left: 3%;
+  bottom: -1.500%;
+  height: 93%;
+  aspect-ratio: 1;
+}
+.s4-narrator .narrator {
+  width: 100%;
+  height: 100%;
+}
+/* the sign in the wrong corridor (the picture's sign is blank) */
+.s4-sign {
+  position: absolute;
+  left: 13.300%;
+  top: 4.300%;
+  width: 17.400%;
+  height: 11.200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.300cqw;
+  color: #1f6f78;
+  font-size: 2cqw;
+  font-weight: 700;
+}
+.s4-sign .icon {
+  width: 1.900cqw;
+  height: 1.900cqw;
+}
+
+/* the arrow that goes with the senior's gesture */
+.s4-arrow {
+  position: absolute;
+  left: 40.500%;
+  top: 5%;
+  width: 5.400cqw;
+  height: 5.400cqw;
+  padding: 1.050cqw;
+  border-radius: 50%;
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 0.350cqw 0 #000;
+  z-index: 3;
+}
+.s4-arrow svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---- speech bubbles ---- */
+.bubble {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  z-index: 3;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+}
+.stage .s4-bubble-narrator {
+  left: 48%;
+  top: 20%;
+  width: 40%;
+  font-size: 2.300cqw;
+  line-height: 1.200;
+}
+.stage .s4-bubble {
+  font-size: 1.550cqw;
+}
+.stage .s4-bubble--ananya {
+  left: 67%;
+  top: 6%;
+  width: 24%;
+  --tail-origin: 0% 100%;
+}
+.stage .s4-bubble--ananya::after,
+.stage .s4-bubble--asks::after {
+  left: 9%;
+  bottom: -0.700cqw;
+  transform: rotate(-45deg); /* points down, towards Ananya */
+}
+.stage .s4-bubble--senior {
+  left: 4%;
+  top: 4%;
+  width: 27%;
+  --tail-origin: 100% 100%;
+}
+.stage .s4-bubble--senior::after {
+  right: 9%;
+  bottom: -0.700cqw;
+  transform: rotate(-45deg); /* points down, towards the senior */
+}
+.stage .s4-bubble--asks {
+  left: 66%;
+  top: 5%;
+  width: 26%;
+  font-family: var(--kw-display);
+  font-size: 2.100cqw;
+  font-weight: 750;
+  letter-spacing: -0.020em;
+  --tail-origin: 0% 100%;
+}
+
+/* ---- start, next card ---- */
+.stage .s4-start {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+}
+.s4-next {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  translate: -50% -50%;
+  width: 56cqw;
+  display: flex;
+  align-items: center;
+  gap: 2.200cqw;
+  padding: 2.200cqw 2.600cqw;
+  border-radius: 2cqw;
+  background: #fff;
+  color: var(--body-2);
+  font-size: 1.450cqw;
+  line-height: 1.450;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1.200cqw 2.400cqw -1.200cqw rgba(16, 24, 40, 0.3);
+  z-index: 4;
+}
+.s4-map {
+  flex: none;
+  width: 13cqw;
+}
+.s4-next__title {
+  margin-bottom: 0.400cqw;
+  color: var(--text);
+  font-family: var(--kw-display);
+  font-size: 2.600cqw;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.100;
+}
+
+/* ---- captions, controls, progress ---- */
+.s4-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 12.500%;
+  translate: -50% 0;
+  max-width: 72%;
+  padding: 0.550cqw 1.300cqw;
+  border-radius: 0.900cqw;
+  background: rgb(22 24 29 / 0.800);
+  color: #fff;
+  font-size: max(1.250cqw, 12px);
+  font-weight: 500;
+  line-height: 1.350;
+  text-align: center;
+  z-index: 5;
+}
+.stage[data-scene='decision'] .s4-caption,
+.stage[data-scene='guess'] .s4-caption,
+.stage[data-scene='ask'] .s4-caption {
+  display: none; /* the card and the sheet already say it */
+}
+.s4-controls {
+  position: absolute;
+  left: 1.500%;
+  bottom: 2.600%;
+  display: flex;
+  gap: 0.700cqw;
+  z-index: 8;
+}
+.s4-controls .round-btn--replay,
+.s4-controls .round-btn {
+  position: static;
+}
+.s4-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: max(0.350cqw, 3px);
+  background: rgb(22 24 29 / 0.120);
+  z-index: 8;
+}
+.s4-progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--path);
+}
+.stage .round-btn[aria-pressed='false'] {
+  opacity: 0.550;
+}
+.stage .s4-bubble-narrator::after {
+  left: -0.700cqw;
+  top: 40%;
+  transform: rotate(45deg);
+}
+
+/* captions are for lines that have no speech bubble on screen */
+.stage:has(.bubble:not([hidden])) .s4-caption,
+.stage[data-scene='next'] .s4-caption {
+  display: none;
+}
+/* keep the replay / pause buttons clear of the feedback sheet's text */
+.s4 .sheet__inner {
+  padding-left: 9cqw;
+}
+/* the marked choice stays visible above the sheet */
+.s4[data-scene='ask'] .qcard {
+  bottom: 14.500%;
+}

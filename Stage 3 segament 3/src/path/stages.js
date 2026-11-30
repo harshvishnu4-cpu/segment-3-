@@ -15,7 +15,15 @@ export const STAGES = [
     contents: '3 situations · about 10 minutes',
     href: './index.html',
   },
-  { id: 'stage4', num: '04', stage: 4, name: 'Stage 4', desc: 'This stage is not ready yet.', contents: 'Coming soon', soon: true },
+  {
+    id: 'stage4',
+    num: '04',
+    stage: 4,
+    name: 'The Senior’s Directions',
+    desc: 'A short story: Ananya asks a senior the way to registration. Does she guess, or ask again?',
+    contents: 'Story · about 4 minutes',
+    href: './stage4.html',
+  },
   { id: 'stage5', num: '05', stage: 5, name: 'Stage 5', desc: 'This stage is not ready yet.', contents: 'Coming soon', soon: true },
 ];
 

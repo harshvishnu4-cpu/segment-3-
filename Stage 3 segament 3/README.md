@@ -86,7 +86,15 @@ drawn with three.js. Segment 3 is open and leads to the learning path; the other
 show "Coming soon". The segment list and the open one are at the top of
 `src/segments/segments.js`.
 
-Order of screens: `segments.html` → `path.html` → `index.html` (the activity).
+Order of screens: `segments.html` → `path.html` → `index.html` (Stage 3, Ask Again)
+or `stage4.html` (Stage 4, The Senior's Directions).
+
+## Stage 4: The Senior's Directions
+
+A short story with one decision, in `stage4.html`, `src/stage4/` and
+`src/styles/stage4.css`. Words are in `src/stage4/content.js`. Pictures are in
+`src/assets/art/stage4/` and voices in `src/assets/audio/stage4/`; regenerate the
+voices with `RHUBARB=/path/to/rhubarb node scripts/make-stage4-audio.mjs`.
 
 ## Learning path
 
