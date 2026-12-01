@@ -2,7 +2,7 @@
 // labels, the portrait marker, feedback toast, start and completion overlays.
 import { icons } from '../ui/icons.js';
 import { ROOMS, SIGNS } from './map.js';
-import face from '../assets/art/stage3/ananya-face.png';
+const face = new URL('../assets/art/stage3/ananya-face.png', import.meta.url).href;
 
 const arrow = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 38V11M13 22l11-11 11 11" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.500 6.100 20.600l1.200-6.500L2.500 9.500l6.600-.900z"/></svg>';

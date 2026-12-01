@@ -1,6 +1,6 @@
 // The persistent world: one indoor corridor map built from boxes on a grid.
 // x grows east (right), z grows south (down). Units are the brief's tile units.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 
 export const TILE = 0.8; // floor tile size; a corridor is 3 tiles = 2.4 units wide
 const WALL_H = 0.8;

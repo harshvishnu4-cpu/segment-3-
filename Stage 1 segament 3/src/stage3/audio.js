@@ -1,8 +1,9 @@
 // One voice at a time. Recorded clips first; if a clip cannot play, the
 // device's own speech voice reads the line; if that is missing too, the game
 // carries on with the on-screen text. play() always resolves (it never blocks).
-const byName = (files) => Object.fromEntries(Object.entries(files).map(([p, u]) => [p.split('/').pop().replace(/\.[^.]+$/, ''), u]));
-const FILES = byName(import.meta.glob('../assets/audio/stage3/*.mp3', { eager: true, query: '?url', import: 'default' }));
+import { urls } from '../core/manifest.js';
+
+const FILES = urls('stage3Audio', 'audio/stage3/');
 
 export function createAudio() {
   const el = new Audio();

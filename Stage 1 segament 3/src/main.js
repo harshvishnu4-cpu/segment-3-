@@ -1,5 +1,3 @@
-import '@fontsource-variable/outfit';
-import './styles/activity.css'; // main.css then design.css, in a fixed order
 import { NARRATOR_AUDIO_IDS } from './data/content.js';
 import { readConfig } from './config.js';
 import { audioSources, cueSources } from './core/assets.js';

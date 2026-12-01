@@ -2,17 +2,15 @@
 // Built to STAGE3-BUILD.md. One state object, guarded transitions, one
 // animation loop. Every awaited step checks the session id, so Reset can cancel
 // anything in flight without a stale callback moving the game on.
-import '@fontsource-variable/outfit';
 import '../offline.js';
-import '../styles/stage3.css';
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { buildMap, NODES, ROOMS, SIGNS, DOOR_Z } from './map.js';
 import { createCamera } from './camera.js';
 import { createAudio } from './audio.js';
 import { buildUi } from './ui.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import * as Motion from '../ui/motion.js';
-import completionArt from '../assets/art/stage3/registration-room.webp';
+const completionArt = new URL('../assets/art/stage3/registration-room.webp', import.meta.url).href;
 
 // ---------- the route (the curriculum's sequence and feedback, word for word) ----------
 const HEADINGS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };

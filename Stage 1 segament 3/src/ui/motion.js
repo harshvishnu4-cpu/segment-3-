@@ -1,6 +1,6 @@
 // Shared motion, following design.md section 7. GSAP drives everything that
 // answers the learner; CSS keyframes are kept only for small endless loops.
-import { gsap } from 'gsap';
+import { gsap } from '../../lib/gsap.min.js';
 
 const RM = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 if (RM()) gsap.globalTimeline.timeScale(5); // anything left runs five times faster

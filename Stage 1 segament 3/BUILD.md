@@ -1,5 +1,8 @@
 # Build notes — architecture and testing
 
+> **Note:** this document was written when the project was bundled with Vite. The project now has **no build step**: see README.md for how it runs. `vite.config.js`, `dist/` and `src/core/assets.js`'s build-time lookups described below no longer exist; media is listed in `src/core/manifest.js` and the offline cache is `sw.js`, both written by `tools/refresh-file-lists.mjs`.
+
+
 ## Layout of the source
 
 ```

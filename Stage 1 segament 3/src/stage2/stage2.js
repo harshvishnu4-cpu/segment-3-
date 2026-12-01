@@ -6,22 +6,20 @@
 //   closing: Continue -> host callback / URL, or the handoff screen `next` (S08)
 //   Replay: Part A restarts partA; Part B always restarts at Ananya's question.
 // Host integration (optional): window.lessonConfig = { nextActivityUrl: null, onComplete: null }
-import '@fontsource-variable/outfit';
 import '../offline.js';
-import '../styles/stage2.css';
-import { gsap } from 'gsap';
+import { gsap } from '../../lib/gsap.min.js';
 import * as Motion from '../ui/motion.js';
 import { icons } from '../ui/icons.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { LINES, NARRATOR_CLIPS, PHRASE, ON_SCREEN_INTRO, PROMPT, FEEDBACK, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS } from './content.js';
-import fastGestures from '../assets/audio/stage2/senior-fast.gestures.json';
-import clearGestures from '../assets/audio/stage2/senior-clear.gestures.json';
-import bgNarrator from '../assets/art/bg-narrator.webp';
+import { urls, STAGE2_GESTURES } from '../core/manifest.js';
 
-const byName = (files) => Object.fromEntries(Object.entries(files).map(([p, u]) => [p.split('/').pop().replace(/\.[^.]+$/, ''), u]));
-const AUDIO = byName(import.meta.glob('../assets/audio/stage2/*.mp3', { eager: true, query: '?url', import: 'default' }));
-const CUES = byName(import.meta.glob('../assets/audio/stage2/*.json', { eager: true, query: '?url', import: 'default' }));
-const ART = byName(import.meta.glob('../assets/art/stage2/*.webp', { eager: true, query: '?url', import: 'default' }));
+const fastGestures = STAGE2_GESTURES.fast;
+const clearGestures = STAGE2_GESTURES.clear;
+const AUDIO = urls('stage2Audio', 'audio/stage2/');
+const CUES = urls('stage2Cues', 'audio/stage2/');
+const ART = urls('stage2Art', 'art/stage2/');
+const bgNarrator = urls('art', 'art/')['bg-narrator'];
 // Corridor pictures: the senior talking, pointing left, gesturing right, and Ananya asking again.
 const BG = { narrator: bgNarrator, corridor: ART.talk, left: ART.left, right: ART.right, asks: ART.asks, wrong: ART['wrong-way'] };
 Object.values(BG).forEach((src) => (new Image().src = src)); // preload so the gesture pictures swap instantly

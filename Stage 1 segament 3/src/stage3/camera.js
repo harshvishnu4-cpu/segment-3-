@@ -1,6 +1,6 @@
 // Orthographic camera, fixed north-up, about 60 degrees above the ground.
 // It never rotates: it only slides after a target point and changes its framing.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 
 const ELEVATION = (60 * Math.PI) / 180;
 const DIST = 40;

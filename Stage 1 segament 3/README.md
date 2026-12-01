@@ -4,7 +4,7 @@ A playable 16:9 HTML activity in which the learner practises one repair phrase,
 **“Sorry, could you say that again?”**, in three everyday situations (bus,
 market, phone). No scoring, no penalties, nothing leaves the device.
 
-Built with Vite, semantic HTML, CSS and vanilla ES modules. No CDN, no backend.
+Plain HTML, CSS and JavaScript modules. No framework, no build step, no CDN, no backend.
 
 > **Status of media:** this build runs end to end. The illustrations are
 > **AI-generated stand-ins** in the reference style (not the artist's original
@@ -14,30 +14,58 @@ Built with Vite, semantic HTML, CSS and vanilla ES modules. No CDN, no backend.
 
 ## Run
 
-Requires Node 20.19+ (developed on Node 24).
+There is no build step and nothing to install. The pages are plain HTML, CSS and
+JavaScript and load the files in this folder as they are. They only need to be
+served over http (opening a file by double-click does not work, because
+browsers block JavaScript modules and audio on `file://` pages).
 
 ```bash
-npm install
-npm run dev        # http://localhost:5173
+cd "Stage 1 segament 3"
+python3 -m http.server 5173      # then open http://localhost:5173/segments.html
 ```
 
-## Build
+Any static server or host works the same way (Vercel, Netlify, GitHub Pages, an
+LMS file area): upload this folder and open `segments.html`.
+
+## What is where
+
+```
+segments.html  path.html  index.html  stage2.html  stage3.html   the pages
+src/           JavaScript modules, styles (src/styles) and media (src/assets)
+lib/           three.js and GSAP, as local files (no CDN)
+assets/ audio/ narrator.js   the lip-synced characters and their recordings
+sw.js          offline cache (generated)
+tools/         one helper script (below)
+```
+
+## After adding or removing media
+
+Pictures and audio are found by filename from a generated list. After adding,
+removing or renaming a picture or an audio file, refresh the lists:
 
 ```bash
-npm run build      # output in dist/ (relative paths, deploy the folder anywhere)
-npm run preview    # serves dist/ on http://localhost:4173
+node tools/refresh-file-lists.mjs
 ```
 
-The production build registers a versioned service worker (`dist/sw.js`), so
-the activity works offline after the first load. Serve it over HTTPS or
-localhost; both the service worker and the microphone need a secure context.
+It rewrites `src/core/manifest.js` (the media list) and `sw.js` (the offline
+cache's file list). Editing HTML, CSS or JavaScript needs nothing: just reload.
+It is also worth running before a release, so the offline cache picks up the
+latest files.
+
+## Offline
+
+Every page registers `sw.js`, which caches the whole site on the first visit.
+Online, pages always come from the network and refresh the cache; offline, the
+cached copy is used. It is switched off on `localhost` so edits show at once;
+add `?sw=on` to an address to test it locally.
 
 ## Test
 
 ```bash
-npm test           # unit tests: state machine + inactivity timer
-npm run test:e2e   # browser tests against dist/ (needs Google Chrome installed)
-npm run test:all   # unit tests, build, browser tests
+npm install                 # only for the tests (installs Playwright)
+npm test                    # unit tests
+npm run test:stage2         # needs the server above running, and Google Chrome
+npm run test:stage3
 ```
 
 ## Host integration
@@ -76,8 +104,8 @@ limit in seconds), `?sw=off` (no service worker).
 The interface and motion follow [design.md](design.md): black frame, 72px top bar,
 light panel, pill buttons on a solid lip, question card, amber/green feedback sheet,
 launch cover, GSAP entrances and confetti. The rules live in `src/styles/design.css`
-(loaded after `main.css`) and `src/ui/motion.js`. GSAP and the Outfit font are
-bundled from npm, so nothing loads from a CDN.
+(loaded after `main.css`) and `src/ui/motion.js`. GSAP, three.js and the fonts are
+local files in `lib/` and `src/assets/fonts/`, so nothing loads from a CDN.
 
 ## Segments
 
@@ -142,8 +170,7 @@ Host integration: `Continue` fires `window` event `game:complete` once. Set
 next; otherwise it returns to the learning path.
 
 Regenerate the voices: `node scripts/make-stage3-audio.mjs`.
-Acceptance check: `node tests/e2e/stage3-spec.mjs` (dev server running), or
-`node tests/e2e/stage3-spec.mjs http://localhost:4173` against `npm run preview`.
+Acceptance check: `npm run test:stage3` (server running).
 
 ## Learning path
 

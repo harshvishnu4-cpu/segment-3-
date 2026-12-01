@@ -1,10 +1,7 @@
 // Learning path (design.md 6.2 and 7.5): a dial of stages driven by one
 // number `p`, the stop in focus (fractional while the dial turns).
-import '@fontsource-variable/outfit';
 import '../offline.js';
-import '@fontsource/roboto-mono/700.css';
-import '../styles/path.css';
-import { gsap } from 'gsap';
+import { gsap } from '../../lib/gsap.min.js';
 import { confetti, liftCover, reducedMotion } from '../ui/motion.js';
 import { STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clearStage } from './stages.js';
 
