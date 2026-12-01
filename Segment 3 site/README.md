@@ -20,7 +20,7 @@ served over http (opening a file by double-click does not work, because
 browsers block JavaScript modules and audio on `file://` pages).
 
 ```bash
-cd "Stage 1 segament 3"
+cd "Segment 3 site"
 python3 -m http.server 5173      # then open http://localhost:5173/segments.html
 ```
 

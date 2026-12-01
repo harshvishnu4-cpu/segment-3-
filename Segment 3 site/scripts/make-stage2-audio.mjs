@@ -163,6 +163,7 @@ for (const [id, line] of Object.entries(LINES)) {
   ff(['-i', join(OUT, `${id}.mp3`), '-ac', '1', '-ar', '16000', wav]);
   writeFileSync(dialog, line.text);
   execFileSync(rhubarb, ['-f', 'json', '--extendedShapes', 'GHX', '-d', dialog, '-o', json, wav], { stdio: 'ignore' });
+  { const d = JSON.parse(readFileSync(json, 'utf8')); d.metadata.soundFile = `${id}.mp3`; writeFileSync(json, `${JSON.stringify(d, null, 2)}\n`); } // no local paths in published files
   rmSync(wav, { force: true });
   rmSync(dialog, { force: true });
 }
