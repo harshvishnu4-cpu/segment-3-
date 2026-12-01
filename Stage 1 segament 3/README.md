@@ -119,6 +119,32 @@ people; the senior and Ananya as separate layers; the senior's arm poses (straig
 ahead, two fingers left, one finger right); Ananya uncertain, asking and nodding;
 mouth shapes for both; a wrong-corridor scene in the same style.
 
+## Stage 3: Help Ananya Find Room 12
+
+A listening game on one continuous top-down 3D map, in `stage3.html`,
+`src/stage3/` and `src/styles/stage3.css`.
+
+- `map.js`: the corridor map (floor, low walls, doors) from boxes on a grid; node
+  coordinates, room doors and landmark positions.
+- `camera.js`: orthographic camera, fixed north-up, that follows the marker.
+- `audio.js`: one voice at a time; recorded clip, then the device voice, then text.
+- `ui.js`: the HTML over the map (goal, stars, Reset, Ask again, arrows, room
+  boards, landmark labels, the portrait marker, start and completion overlays).
+- `game.js`: the route, the state machine, movement and the animation loop.
+
+Route: START straight, J1 straight, J2 straight, J3 left (then on to J4 by
+itself), J4 straight, J5 right, then Room 12. Wrong choices change nothing and
+give the brief's exact feedback. Stars are milestones: entering the Classroom
+Wing, reaching the rooms, choosing Room 12.
+
+Host integration: `Continue` fires `window` event `game:complete` once. Set
+`window.lessonConfig = { onComplete, nextActivityUrl }` to take over what happens
+next; otherwise it returns to the learning path.
+
+Regenerate the voices: `node scripts/make-stage3-audio.mjs`.
+Acceptance check: `node tests/e2e/stage3-spec.mjs` (dev server running), or
+`node tests/e2e/stage3-spec.mjs http://localhost:4173` against `npm run preview`.
+
 ## Learning path
 
 `path.html` is the hub for moving between stages (design.md 6.2): a dial with one

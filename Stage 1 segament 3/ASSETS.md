@@ -167,3 +167,16 @@ STAGE2-BUILD.md, including the repeated first sentence in Part A.
 school bell, both kept well below the speech. `senior-fast.gestures.json` and
 `senior-clear.gestures.json` hold the times for the gestures and timed captions.
 Narrator clips have Rhubarb lip-sync JSON.
+
+## 6. Stage 3 (Help Ananya Find Room 12)
+
+| File | What it is | Status |
+| --- | --- | --- |
+| `src/assets/art/stage3/ananya-face.png` (320×320) | Ananya's portrait marker | **Temporary**: cropped from the Stage 2 corridor illustration, so bits of the clock and notice board show behind her. A clean portrait on a plain background is needed. |
+| `src/assets/art/stage3/registration-room.webp` (1920×1080) | Completion picture | **Generated stand-in** (Canva AI, styled on the corridor illustration). Needs art sign-off. |
+| `src/assets/audio/stage3/*.mp3` (20 clips, 64 kbps mono) | Intro, the Senior's directions, every correct and incorrect feedback line, the two completion lines | **AI voices** (ElevenLabs), not approved voiceover. Narrator "Samayra", Senior "Dev Shah", Ananya "Saavi". |
+
+The map, doors, arrows, stars, trail and labels are drawn in code; no other art is used.
+The Senior's directions ("Go straight. Take the second left. Then take the first
+right. Look for Room 12.") are the brief's proposed wording and still need
+confirming with the curriculum owner.

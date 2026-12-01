@@ -7,6 +7,7 @@
 //   Replay: Part A restarts partA; Part B always restarts at Ananya's question.
 // Host integration (optional): window.lessonConfig = { nextActivityUrl: null, onComplete: null }
 import '@fontsource-variable/outfit';
+import '../offline.js';
 import '../styles/stage2.css';
 import { gsap } from 'gsap';
 import * as Motion from '../ui/motion.js';
@@ -91,7 +92,7 @@ root.insertAdjacentHTML('beforeend', `
     <div>
       <p class="s4-next__title">${HANDOFF.title}</p><p>${HANDOFF.text}</p>
       <div class="s4-next__actions">
-        <a class="btn primary" href="./path.html" data-ref="toPath">Learning path</a>
+        <a class="btn primary" href="./stage3.html" data-ref="toNext">Start the activity</a>
         <button type="button" class="btn secondary" data-ref="replayAll">${icons.replay}<span>Replay the story</span></button>
       </div>
     </div>

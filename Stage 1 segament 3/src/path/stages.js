@@ -24,7 +24,15 @@ export const STAGES = [
     contents: 'Story · about 4 minutes',
     href: './stage2.html',
   },
-  { id: 'stage3', num: '03', stage: 3, name: 'Stage 3', desc: 'This stage is not ready yet.', contents: 'Coming soon', soon: true },
+  {
+    id: 'stage3',
+    num: '03',
+    stage: 3,
+    name: 'Find Room 12',
+    desc: 'A listening game: hear the Senior’s directions and guide Ananya through the corridors to Room 12.',
+    contents: 'Game · about 3 minutes',
+    href: './stage3.html',
+  },
 ];
 
 export function readProgress() {

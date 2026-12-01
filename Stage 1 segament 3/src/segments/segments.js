@@ -1,6 +1,7 @@
 // Segments (design.md 6.1 and 7.4): ten planets on five orbits, drawn with
 // three.js. One segment is open; the others are "Coming soon".
 import '@fontsource-variable/outfit';
+import '../offline.js';
 import '@fontsource/roboto-mono/700.css';
 import '../styles/segments.css';
 import * as THREE from 'three';

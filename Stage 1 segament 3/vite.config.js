@@ -6,14 +6,22 @@ import { defineConfig } from 'vite';
 // Emits sw.js with a precache list of every built file and a cache name
 // derived from their hashed filenames, so each build gets its own version.
 function serviceWorker() {
+  let resolved = null;
   return {
     name: 'ask-again-service-worker',
     apply: 'build',
+    configResolved(config) {
+      resolved = config;
+    },
     generateBundle(_, bundle) {
       const publicFiles = readdirSync('public', { recursive: true, withFileTypes: true })
         .filter(entry => entry.isFile())
         .map(entry => join(entry.parentPath || entry.path, entry.name).replace(/^public\//, ''));
-      const files = ['./', ...publicFiles, 'index.html', ...Object.keys(bundle).filter((f) => f !== 'index.html')];
+      // Every page of the site (segments, learning path, each stage) is cached, not
+      // just index.html: the HTML files are written after this hook, so they are
+      // taken from the build's list of pages instead of from the bundle.
+      const pages = Object.values(resolved?.build?.rollupOptions?.input || { main: 'index.html' }).map((f) => String(f).split('/').pop());
+      const files = [...new Set(['./', ...publicFiles, ...pages, ...Object.keys(bundle)])];
       const hash = createHash('sha256');
       for (const [name, chunk] of Object.entries(bundle)) {
         hash.update(name).update(chunk.code ?? chunk.source ?? '');
@@ -62,7 +70,7 @@ export default defineConfig({
     assetsInlineLimit: 0,
     target: 'es2020',
     // two pages: the activity (index.html) and the learning path (path.html)
-    rollupOptions: { input: { main: 'index.html', path: 'path.html', segments: 'segments.html', stage2: 'stage2.html' } },
+    rollupOptions: { input: { main: 'index.html', path: 'path.html', segments: 'segments.html', stage2: 'stage2.html', stage3: 'stage3.html' } },
   },
   plugins: [serviceWorker()],
 });
