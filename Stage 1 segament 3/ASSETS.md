@@ -173,7 +173,7 @@ Narrator clips have Rhubarb lip-sync JSON.
 | File | What it is | Status |
 | --- | --- | --- |
 | `src/assets/art/stage3/ananya-face.png` (320×320) | Ananya's portrait marker | **Temporary**: cropped from the Stage 2 corridor illustration, so bits of the clock and notice board show behind her. A clean portrait on a plain background is needed. |
-| `src/assets/art/stage3/registration-room.webp` (1920×1080) | Completion picture | **Generated stand-in** (Canva AI, styled on the corridor illustration). Needs art sign-off. |
+| `src/assets/art/stage3/registration-1-arrives.webp`, `registration-2-hands-over.webp` (1672×941) | The ending: Ananya arrives at the registration desk, then hands over her form | **Supplied** |
 | `src/assets/audio/stage3/*.mp3` (20 clips, 64 kbps mono) | Intro, the Senior's directions, every correct and incorrect feedback line, the two completion lines | **AI voices** (ElevenLabs), not approved voiceover. Narrator "Samayra", Senior "Dev Shah", Ananya "Saavi". |
 
 The map, doors, arrows, stars, trail and labels are drawn in code; no other art is used.

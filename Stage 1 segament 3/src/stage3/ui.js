@@ -44,7 +44,8 @@ export function buildUi(root, completionArt) {
   </div>
 
   <div class="g3-complete" data-ref="complete" hidden>
-    <img src="${completionArt}" alt="Ananya, smiling, in the registration room with a staff member and a few students." draggable="false">
+    <img src="${completionArt[0]}" alt="Ananya walks into the registration office, smiling, holding her folder. A staff member at the desk greets her." draggable="false">
+    <img class="g3-complete__next" src="${completionArt[1]}" alt="Ananya hands her registration form to the staff member at the desk." draggable="false">
     <div class="g3-complete__card">
       <div class="g3-stars g3-stars--big">${[0, 1, 2].map(() => `<i class="is-on">${star}</i>`).join('')}</div>
       <p class="g3-complete__title">Registration Room Found!</p>

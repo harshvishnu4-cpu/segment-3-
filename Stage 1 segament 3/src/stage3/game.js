@@ -10,7 +10,8 @@ import { createAudio } from './audio.js';
 import { buildUi } from './ui.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import * as Motion from '../ui/motion.js';
-const completionArt = new URL('../assets/art/stage3/registration-room.webp', import.meta.url).href;
+// The ending: Ananya arrives at the registration desk, then hands over her form.
+const completionArt = ['registration-1-arrives.webp', 'registration-2-hands-over.webp'].map((f) => new URL(`../assets/art/stage3/${f}`, import.meta.url).href);
 
 // ---------- the route (the curriculum's sequence and feedback, word for word) ----------
 const HEADINGS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
@@ -268,7 +269,10 @@ async function chooseRoom(id) {
   requestAnimationFrame(() => ui.complete.classList.add('is-on'));
   await sleep(350);
   if (stale(s)) return;
-  await audio.play('done-ananya', LINES['done-ananya']);
+  await audio.play('done-ananya', LINES['done-ananya']); // picture 1: she arrives
+  if (stale(s)) return;
+  ui.complete.classList.add('is-step2'); // picture 2: she hands over her form
+  await sleep(450);
   if (stale(s)) return;
   await audio.play('done-narrator', LINES['done-narrator']);
   if (stale(s)) return;
@@ -305,7 +309,7 @@ function reset() {
   ui.toast.hidden = true;
   ui.transcript.hidden = true;
   ui.complete.hidden = true;
-  ui.complete.classList.remove('is-on');
+  ui.complete.classList.remove('is-on', 'is-step2');
   ui.continue.hidden = true;
   opening();
 }

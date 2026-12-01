@@ -400,3 +400,21 @@
     transition: none;
   }
 }
+
+/* the ending is two pictures: the second fades in over the first */
+.g3-complete img {
+  position: absolute;
+  inset: 0;
+}
+.g3-complete__next {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.g3-complete.is-step2 .g3-complete__next {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .g3-complete__next {
+    transition: none;
+  }
+}
