@@ -1,0 +1,12 @@
+{
+  "name": "meet-meera",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 5177",
+    "assets": "node tools/refresh-assets.mjs",
+    "test": "node --test tests/state-machine.test.js",
+    "test:browser": "node tests/browser.mjs"
+  }
+}
