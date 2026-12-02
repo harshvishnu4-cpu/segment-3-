@@ -17,7 +17,7 @@ All in `stage-2/assets/backgrounds/`, 16:9, with no captions, buttons, dots or a
 | `bus.webp` | City bus: conductor with ticket machine | **Supplied** (1672 x 941) |
 | `bank.webp` | Bank: clerk with slip, counter marked 4 | **Supplied** (1672 x 941) |
 | `chemist.webp` | Chemist: pharmacist across a glass counter, generic medicine strip | **Supplied** (1672 x 941) |
-| `railway` | Railway enquiry window, board behind, clerk behind glass | **Missing.** A prototype drawing made in code is shown. |
+| `railway.webp` | Railway enquiry window, board behind, clerk behind glass | **Supplied** (1672 x 941). Its board reads "PLATFORM 2" while the spoken answer is platform three. |
 | `corridor` | Opening and closing recap: Ananya and Meera in the corridor | **Missing.** The Stage 1 placeholder corridor and figures are shown. |
 
 To replace a prototype, drop the picture in with the name above and refresh the list. No code change is needed.

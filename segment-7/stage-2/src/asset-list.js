@@ -32,4 +32,5 @@ export const FILES = [
   "assets/backgrounds/bank.webp",
   "assets/backgrounds/bus.webp",
   "assets/backgrounds/chemist.webp",
+  "assets/backgrounds/railway.webp",
 ];
