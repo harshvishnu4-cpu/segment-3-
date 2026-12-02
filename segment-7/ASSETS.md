@@ -48,6 +48,8 @@ Stage 4 uses image (7), the bank queue, on its teaching card, and all ten pictur
 
 Stage 5 uses image (8), the delivery person; image (9), the shopkeeper; image (10), the auto driver; and the six face portraits, images (21) to (26). See `stage-5/ASSETS.md`.
 
+Stages 6 and 7 use Sana's picture, cropped from image (11); Stage 7 also uses image (13), the Room 12 picture, for its end card. See `stage-6/ASSETS.md` and `stage-7/ASSETS.md`.
+
 | Drive file | Shows |
 |---|---|
 | image (11) | Chat with Sana ("Yes, but I can only go after 5.") |

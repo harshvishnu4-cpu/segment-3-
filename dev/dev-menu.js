@@ -156,6 +156,27 @@
         ['done', 'End'],
       ],
     },
+    {
+      title: 'Segment 7 · Stage 6 · Join Your Ideas',
+      page: 'segment-7/stage-6/index.html',
+      key: 's7-6',
+      items: [
+        ['teach', 'Three words'],
+        ['listen', 'Sana’s voice message'],
+        ['highlight', 'Find the four words'],
+        ['found', 'Four words found'],
+        ['classify', 'Classify: first word'],
+        ['classify:3', 'Classify: third word'],
+        ...[1, 2, 3, 4].flatMap((n) => [[`card:${n}`, `Speaking card ${n}`], [`card:${n}:model`, `Card ${n}: model and self-check`]]),
+        ['done', 'End'],
+      ],
+    },
+    {
+      title: 'Segment 7 · Stage 7 · Write It Joined',
+      page: 'segment-7/stage-7/index.html',
+      key: 's7-7',
+      items: [['turn:1', 'Reply 1 (but)'], ['turn:2', 'Reply 2 (and)'], ['turn:3', 'Reply 3 (because)'], ['turn:4', 'Reply 4 (and / but)'], ['sent', 'All four sent'], ['compare', 'Compare'], ['end', 'Room 12 end card']],
+    },
   ];
 
   // ---------- how each stage jumps, and says where it is ----------
@@ -172,6 +193,8 @@
     's7-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },
     's7-4': { ready: () => !!window.stage4?.jump, go: (id) => window.stage4.jump(id), at: () => window.stage4?.screen?.() },
     's7-5': { ready: () => !!window.stage5?.jump, go: (id) => window.stage5.jump(id), at: () => window.stage5?.screen?.() },
+    's7-6': { ready: () => !!window.stage6?.jump, go: (id) => window.stage6.jump(id), at: () => window.stage6?.screen?.() },
+    's7-7': { ready: () => !!window.stage7?.jump, go: (id) => window.stage7.jump(id), at: () => window.stage7?.screen?.() },
   };
 
   const norm = (path) => path.replace(/index\.html$/, '').replace(/\/+$/, '/');

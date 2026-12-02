@@ -61,8 +61,24 @@ export const STAGES = [
     contents: '2 conversations and your turn · about 9 minutes',
     href: './stage-5/index.html',
   },
-  soon(6),
-  soon(7),
+  {
+    id: 'stage6',
+    num: '06',
+    stage: 6,
+    name: 'Join Your Ideas',
+    desc: 'and, but, because: three small words. Listen to Sana’s voice message, find the four joining words and what each one does, then say two ideas as one sentence.',
+    contents: 'Listening and speaking · about 8 minutes',
+    href: './stage-6/index.html',
+  },
+  {
+    id: 'stage7',
+    num: '07',
+    stage: 7,
+    name: 'Write It Joined',
+    desc: 'Chat with Sana in writing. Reply in one sentence each time, joining your ideas with the word shown, then compare your four replies with examples.',
+    contents: '4 written replies · about 10 minutes',
+    href: './stage-7/index.html',
+  },
 ];
 
 export function readProgress() {

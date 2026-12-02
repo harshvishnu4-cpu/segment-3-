@@ -1,0 +1,648 @@
+@import '../src/styles.css'; /* the shared shell: top bar, panel, buttons, cards */
+/* Stage 7, "Write It Joined". Only what this stage adds, all under .s7.
+   Mobile first: a messaging screen. Sana's messages are grey and on the left
+   with her picture; the learner's are green and on the right. The text box
+   stays at the bottom, with the word to use and three live checks above it.
+   Nothing is marked right or wrong: no red, no crosses, no points. */
+
+@font-face {
+  font-family: 'Outfit Variable';
+  src: url('../assets/fonts/outfit-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Switzer';
+  src: url('../assets/fonts/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.s7 {
+  --s7-cream: #f8f1e1;
+  --s7-lip: #dccfb2;
+  --s7-teal: #0b4f57;
+  --s7-me: #d6f0dd;
+  --s7-me-edge: #a9d8b6;
+  --s7-sana: #eceef2;
+  --s7-ok: #1b6b3c;
+  background: var(--s7-cream);
+}
+.s7-view {
+  position: absolute;
+  inset: 0;
+}
+.s7 .card {
+  box-shadow: 0 3px 0 var(--s7-lip);
+}
+.s7 .s7-small {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 1.1em;
+  font-size: max(14px, calc(var(--u) * 1.55));
+}
+.s7-avatar {
+  flex: none;
+  width: max(40px, calc(var(--u) * 4.4));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f6e3bf;
+}
+.s7-avatar--small {
+  width: max(30px, calc(var(--u) * 3));
+}
+.s7-avatar--initial {
+  display: grid;
+  place-items: center;
+  color: var(--s7-teal);
+  font-weight: 800;
+}
+
+/* ---------- the chat ---------- */
+.s7-phone {
+  position: absolute;
+  inset: calc(var(--u) * 1.6) 0;
+  width: min(100% - calc(var(--u) * 4), max(340px, calc(var(--u) * 58)));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: max(18px, calc(var(--u) * 2.4));
+  background: #fff;
+  box-shadow: 0 3px 0 var(--s7-lip);
+  overflow: hidden;
+}
+.s7-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 1.8);
+  background: var(--s7-teal);
+  color: #fff;
+}
+.s7-head .s7-avatar {
+  border: 2px solid rgb(255 255 255 / 0.9);
+}
+.s7-head__name {
+  margin: 0;
+  font-family: var(--display);
+  font-size: max(18px, calc(var(--u) * 2.2));
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.s7-rule {
+  flex: none;
+  padding: calc(var(--u) * 0.7) calc(var(--u) * 1.8);
+  background: #e7f0ef;
+  color: #17454b;
+  font-size: max(13px, calc(var(--u) * 1.5));
+  font-weight: 600;
+  line-height: 1.3;
+}
+.s7-storage {
+  flex: none;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.8);
+  background: #e9ecf1;
+  font-size: max(12px, calc(var(--u) * 1.3));
+  color: var(--text);
+}
+.s7-thread {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.8);
+  margin: 0;
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 1.8);
+  list-style: none;
+  overflow: auto;
+  background: #f6f4ee;
+}
+.s7-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 0.8);
+  max-width: 86%;
+}
+.s7-msg--sana {
+  align-self: flex-start;
+}
+.s7-msg--me {
+  align-self: flex-end;
+}
+.s7-msg--note {
+  align-self: center;
+  max-width: none;
+  padding: 0.3em 1em;
+  border-radius: 99px;
+  background: #e9ecf1;
+  color: var(--body-2);
+  font-size: max(12px, calc(var(--u) * 1.3));
+}
+.s7-msg.is-new {
+  animation: s7-in 0.18s ease-out both;
+}
+@keyframes s7-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.s7-bubble {
+  margin: 0;
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.3);
+  border-radius: max(14px, calc(var(--u) * 1.7));
+  font-size: max(16px, calc(var(--u) * 1.85));
+  line-height: 1.35;
+  color: var(--text);
+  white-space: pre-wrap; /* exactly as typed, spaces included */
+  overflow-wrap: anywhere;
+}
+.s7-msg--sana .s7-bubble {
+  background: var(--s7-sana);
+  border-bottom-left-radius: 4px;
+}
+.s7-msg--me .s7-bubble {
+  background: var(--s7-me);
+  border-bottom-right-radius: 4px;
+  box-shadow: 0 2px 0 var(--s7-me-edge);
+}
+
+/* the composer */
+.s7-composer {
+  flex: none;
+  display: grid;
+  gap: calc(var(--u) * 0.7);
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.4) max(calc(var(--u) * 1.2), env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 2px solid #ece6d6;
+}
+.s7-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 0.6) calc(var(--u) * 1.2);
+}
+.s7-chip {
+  flex: none;
+  padding: 0.25em 0.9em;
+  border-radius: 99px;
+  background: #1d1f25;
+  color: #fff;
+  font-family: var(--display);
+  font-size: max(14px, calc(var(--u) * 1.6));
+  font-weight: 700;
+  white-space: nowrap;
+}
+.s7-chip--small {
+  font-size: max(12px, calc(var(--u) * 1.25));
+}
+.s7-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.3) calc(var(--u) * 1.2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: max(12px, calc(var(--u) * 1.35));
+  color: #5d6472;
+}
+.s7-checks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.s7-checks__icon {
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+}
+.s7-checks__icon .icon {
+  width: 100%;
+  height: 100%;
+}
+.s7-checks li[data-ok='true'] {
+  color: var(--s7-ok);
+  font-weight: 700;
+}
+.s7-checks li[data-ok='true'] .s7-checks__icon {
+  background: var(--s7-ok);
+  color: #fff;
+  padding: 0.18em;
+}
+.s7-notes {
+  font-size: max(13px, calc(var(--u) * 1.4));
+  color: var(--body-2);
+}
+.s7-write {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 0.9);
+}
+.s7-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 120px;
+  padding: 0.55em 0.9em;
+  border: 2.5px solid #1d1f25;
+  border-radius: max(14px, calc(var(--u) * 1.6));
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, calc(var(--u) * 1.85)); /* 16px or more: phones do not zoom in */
+  line-height: 1.35;
+  resize: none;
+}
+.s7-input::placeholder {
+  color: #7b8190;
+}
+.s7-input:read-only {
+  background: #f3f4f6;
+  border-color: #c9cdd5;
+}
+/* Send looks off until the joining word is there, but can still be tapped so it can say why */
+.s7-send {
+  flex: none;
+  width: max(48px, calc(var(--u) * 4.8));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #e3e6eb;
+  color: #9aa0ab;
+  font-size: max(20px, calc(var(--u) * 2.1));
+  box-shadow: 0 3px 0 #cfd3da;
+}
+.s7-send.is-ready {
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 3px 0 #000;
+}
+.s7-send.is-ready:hover {
+  filter: brightness(0.92);
+}
+.s7-help__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  padding: 0.5em 0.9em;
+  border-radius: max(10px, calc(var(--u) * 1.2));
+  background: #e9ecf1;
+  color: var(--text);
+  font-size: max(14px, calc(var(--u) * 1.6));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.s7-help__box {
+  display: grid;
+  gap: 0.35em;
+  padding: 0.7em 0.9em;
+  border-radius: max(10px, calc(var(--u) * 1.2));
+  background: #e9ecf1;
+  color: var(--text);
+  font-size: max(14px, calc(var(--u) * 1.6));
+  line-height: 1.35;
+}
+.s7-help__why {
+  color: var(--body-2);
+}
+.s7-help__go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.8);
+  margin-top: 0.3em;
+}
+.s7-join {
+  padding: 0 0.15em;
+  border-radius: 0.25em;
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+  box-shadow: inset 0 -0.16em 0 #1d1f25; /* bold and underlined: a mark, not a grade */
+}
+.s7-compose-done {
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--u) * 0.6) 0;
+}
+
+/* ---------- compare ---------- */
+.s7-compare {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 2.2) calc(var(--u) * 3.4);
+  overflow: auto;
+}
+.s7-compare__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: max(22px, calc(var(--u) * 2.9));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text);
+  outline: none;
+}
+.s7-compare__line {
+  margin-top: 0.3em;
+  font-size: max(14px, calc(var(--u) * 1.65));
+  line-height: 1.35;
+  color: var(--body-2);
+}
+.s7-pairs {
+  display: grid;
+  gap: calc(var(--u) * 0.9);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s7-pair {
+  display: grid;
+  gap: calc(var(--u) * 0.6);
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.4);
+  border-radius: max(14px, calc(var(--u) * 1.7));
+  background: #fff;
+  box-shadow: 0 3px 0 var(--s7-lip);
+}
+.s7-pair__ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  font-size: max(14px, calc(var(--u) * 1.6));
+  font-weight: 600;
+  color: var(--text);
+}
+.s7-pair__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 1.2);
+}
+.s7-pair__label {
+  margin-bottom: 0.25em;
+  font-size: max(12px, calc(var(--u) * 1.25));
+  font-weight: 700;
+  color: var(--body-2);
+}
+.s7-pair__flag:not(:empty) {
+  margin-left: 0.6em;
+  padding: 0.1em 0.6em;
+  border-radius: 99px;
+  background: #e9ecf1;
+  color: var(--text);
+  font-weight: 600;
+}
+.s7-pair__text {
+  padding: 0.5em 0.85em;
+  border-radius: max(12px, calc(var(--u) * 1.4));
+  font-size: max(15px, calc(var(--u) * 1.75));
+  line-height: 1.35;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.s7-pair__text--me {
+  background: var(--s7-me);
+}
+.s7-pair__text--me.is-empty {
+  background: #f3f4f6;
+  color: #5d6472;
+  font-style: normal;
+}
+.s7-pair__text--model {
+  background: var(--s7-sana);
+}
+.s7-compare__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 2px;
+}
+
+/* ---------- the Room 12 end card ---------- */
+.s7-end {
+  position: absolute;
+  inset: 0;
+  animation: s7-fade 0.25s ease both;
+}
+@keyframes s7-fade {
+  from {
+    opacity: 0;
+  }
+}
+.s7-end__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 30% 40%; /* the two friends at the door stay in view */
+}
+.s7-end__img--none {
+  display: grid;
+  place-items: center;
+  background: #dfe7d6;
+}
+.s7-end__img--none span {
+  padding: 0.3em 1em;
+  border-radius: 8px;
+  background: var(--s7-teal);
+  color: #fff;
+  font-family: var(--display);
+  font-size: max(24px, calc(var(--u) * 4));
+  font-weight: 800;
+}
+.s7-end__card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 2.4);
+  transform: translateX(-50%);
+  width: min(100% - calc(var(--u) * 5), calc(var(--u) * 84));
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 2) calc(var(--u) * 1.6) calc(var(--u) * 2.4);
+  border-radius: max(16px, calc(var(--u) * 2.2));
+  background: #fff;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+}
+.s7-end__text {
+  flex: 1;
+}
+.s7-end__say {
+  font-size: max(15px, calc(var(--u) * 1.8));
+  line-height: 1.35;
+  color: var(--body-2);
+}
+.s7-end__next {
+  margin: 0.15em 0 0;
+  font-family: var(--display);
+  font-size: max(22px, calc(var(--u) * 3));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text);
+}
+.s7-end__go {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+}
+.s7-end__replay {
+  width: max(44px, calc(var(--u) * 4.4));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #e9ebef;
+  color: #16181d;
+  font-size: max(18px, calc(var(--u) * 1.9));
+  box-shadow: 0 3px 0 #c9cdd5;
+}
+.s7-end__replay.is-playing {
+  background: var(--s7-teal);
+  color: #fff;
+  box-shadow: 0 3px 0 #06343a;
+}
+
+/* wide screens: question, your reply and the example side by side, so all four fit without scrolling */
+@media (min-aspect-ratio: 1/1) {
+  .s7-pair {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.4fr);
+    align-items: center;
+    column-gap: calc(var(--u) * 1.6);
+  }
+  .s7-pair__ask {
+    align-items: flex-start;
+  }
+  .s7-pair__ask .s7-avatar {
+    display: none; /* the question is enough here; it keeps all four pairs on one screen */
+  }
+}
+
+/* ---------- short landscape screens ---------- */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .s7-phone {
+    inset: 4px 0;
+    width: calc(100% - 8px);
+    border-radius: 12px;
+  }
+  .s7-head {
+    padding: 3px 12px;
+  }
+  .s7-head .s7-avatar {
+    width: 30px;
+  }
+  .s7-rule {
+    padding: 3px 12px;
+    font-size: 12px;
+  }
+  .s7-thread {
+    padding: 6px 12px;
+    gap: 5px;
+  }
+  .s7-bubble {
+    padding: 4px 10px;
+    font-size: 15px;
+  }
+  .s7-composer {
+    padding: 5px 10px 6px;
+    gap: 4px;
+  }
+  .s7-compare {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .s7-end__card {
+    bottom: 8px;
+    padding: 8px 12px;
+    gap: 10px;
+  }
+  .s7-end__say {
+    font-size: 13px;
+  }
+  .s7-end__next {
+    font-size: 18px;
+  }
+}
+
+/* ---------- portrait: the chat is the screen ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .s7-phone {
+    inset: 0;
+    width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .s7-head {
+    padding: 8px 14px;
+  }
+  .s7-rule {
+    padding: 8px 14px;
+  }
+  .s7-thread {
+    padding: 12px;
+    gap: 8px;
+  }
+  .s7-composer {
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .s7-compare {
+    padding: 16px 12px;
+    gap: 12px;
+  }
+  .s7-pair {
+    padding: 12px;
+    gap: 8px;
+  }
+  .s7-pair__cols {
+    grid-template-columns: 1fr; /* stacked pairs on narrow screens */
+    gap: 8px;
+  }
+  .s7-compare__foot .btn {
+    flex: 1;
+  }
+  .s7-end__img {
+    bottom: auto;
+    height: 46%;
+  }
+  .s7-end__card {
+    position: absolute;
+    top: 46%;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 20px 16px;
+    gap: 16px;
+  }
+  .s7-end__go {
+    justify-content: space-between;
+  }
+  .s7-end__go .btn {
+    flex: 1;
+  }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .s7-msg.is-new,
+  .s7-end {
+    animation: none;
+  }
+}
