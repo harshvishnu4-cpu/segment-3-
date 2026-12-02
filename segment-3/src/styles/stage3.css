@@ -305,13 +305,67 @@
   margin-top: 6px;
 }
 
-/* completion: the registration room */
+/* ---- the ending's camera shots: letterbox bars, then a cut to black ---- */
+.g3-bars::before,
+.g3-bars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #000;
+  transition: height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+  z-index: 5; /* over the map, under the stars and the feedback line */
+}
+.g3-bars::before {
+  top: 0;
+}
+.g3-bars::after {
+  bottom: 0;
+}
+.g3.is-cinema .g3-bars::before,
+.g3.is-cinema .g3-bars::after {
+  height: 9%;
+}
+.g3-goal,
+.g3-reset,
+.g3-ask {
+  transition: opacity 0.3s ease;
+}
+.g3.is-cinema .g3-goal,
+.g3.is-cinema .g3-reset,
+.g3.is-cinema .g3-ask {
+  opacity: 0;
+  pointer-events: none;
+}
+.g3-marker {
+  transition: opacity 0.7s ease, scale 0.7s ease;
+}
+.g3-marker.is-leaving {
+  opacity: 0;
+  scale: 0.55; /* she goes in through the door */
+}
+.g3-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+  z-index: 8;
+}
+.g3-black.is-on {
+  opacity: 1;
+}
+
+/* completion: the registration room comes up out of the black */
 .g3-complete {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.35s ease;
-  background: #f3e6d6;
+  transition: opacity 0.7s ease;
+  background: #000;
   z-index: 10;
 }
 .g3-complete.is-on {
@@ -396,7 +450,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .g3-complete {
+  .g3-complete,
+  .g3-black,
+  .g3-marker,
+  .g3-bars::before,
+  .g3-bars::after {
     transition: none;
   }
 }

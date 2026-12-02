@@ -128,8 +128,14 @@ Page: `stage2.html`. Code: `src/stage2/` and `src/styles/stage2.css`. Words:
 `src/assets/audio/stage2/`.
 
 Flow: narrator intro → Part A (fast directions, fragment captions) → Guess / Ask
-again → Part B (Ananya asks, clear directions with full captions) → narrator
-closing → Continue. Guess shows a wrong corridor and returns to the choice.
+again → "Practise it" → practice (Ananya says the phrase, the learner says it,
+Done) → Part B (clear directions with full captions) → narrator closing →
+Continue. Guess shows a wrong corridor and returns to the choice.
+
+The practice step is a change from STAGE2-BUILD.md, which sends Ask again
+straight into Part B. It uses the same controls as Stage 1: the microphone is
+optional, the recording stays on the device and is discarded on Done, and
+nothing is scored. Replay Part B still starts at Ananya's question.
 
 Host integration (optional), set before the page's script loads:
 
@@ -167,6 +173,14 @@ Route: START straight, J1 straight, J2 straight, J3 left (then on to J4 by
 itself), J4 straight, J5 right, then Room 12. Wrong choices change nothing and
 give the brief's exact feedback. Stars are milestones: entering the Classroom
 Wing, reaching the rooms, choosing Room 12.
+
+Ending: when Room 12 is chosen the camera closes in and follows Ananya to the
+door (tracking), pans back along the dotted route to the whole building, comes
+back in on the door as she walks through, and the screen goes black. The two
+registration pictures then come up out of the black. Letterbox bars are on for
+these shots and the controls are hidden. With reduced motion the pan is left
+out: the screen goes black and the pictures follow. The timed camera move is
+`glide()` in `camera.js`.
 
 Host integration: `Continue` fires `window` event `game:complete` once. Set
 `window.lessonConfig = { onComplete, nextActivityUrl }` to take over what happens

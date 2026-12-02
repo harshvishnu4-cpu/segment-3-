@@ -1,6 +1,6 @@
 # Assets: Meet Meera
 
-**Status: no production artwork, video or voice has been supplied yet.** The stage is fully playable as a functional animatic that uses placeholder drawings and timed subtitles. Nothing below is final art.
+**Status: six scene pictures are supplied; no voice or video yet.** The stage is fully playable as an image-based animatic with timed subtitles.
 
 ## How supplied files are picked up
 
@@ -15,7 +15,49 @@ The player only requests files that are in that list, so a missing file never ca
 | Path | What it is | Status |
 |---|---|---|
 | `assets/fonts/outfit-latin-wght-normal.woff2` | Outfit variable font (SIL Open Font Licence, `OFL.txt`) | Present |
+| `assets/scenes/*.webp` | Six full-frame scene pictures, 1672 x 941 (see "Scene pictures") | Present |
 | everything else | see below | **Missing** |
+
+## Scene pictures
+
+Full-frame 16:9 pictures in `assets/scenes/`, taken from the project's Drive folder. A scene uses them when every picture it names is there; otherwise it falls back to the drawn corridor. Which scene shows which picture, and where each face is, is set in `src/content.js` (`STILLS` and each scene's `still`).
+
+| File | Drive file | Shows | Used in |
+|---|---|---|---|
+| `out-1`, `out-2` | image (14), image (15) | Ananya steps out of Room 2 into the corridor | S01, intro screen |
+| `meets` | image (16) | Meera walks up; Ananya looks at her | S02, and whenever Meera speaks or Ananya listens |
+| `waves` | image (17) | Ananya raises her hand | Ananya's lines and the "ask" stops |
+| `together` | image (18) | The two walk together; "Meera" tag is in the picture | S13 |
+| `room-12` | image (13) | They arrive at Room 12, queue at the desk | End of S13, end screens |
+
+To replace one, save the new picture under the same name and run `node tools/refresh-assets.mjs`.
+
+Things to know about these pictures:
+
+- They are flat, so characters do not move or lip-sync. The only motion is the change of picture and a slow camera lean.
+- There is no separate picture for Meera speaking fast, Meera pointing, or Ananya confused, so those scenes reuse `meets` and `waves`.
+- A door numbered **12** is visible right beside Ananya in `out-1`, `out-2`, `meets`, `waves` and `together`, while the story has her asking the way to Room 12. That needs an art decision.
+
+### In the Drive folder, not used yet
+
+These look like art for later stages; no stage uses them until its brief arrives.
+
+| Drive file | Shows |
+|---|---|
+| image (4) | An older woman in a sari at her garden gate |
+| image (5) | Clinic receptionist with a headset |
+| image (6) | Shop supervisor with a clipboard |
+| image (7) | A long queue at a bank |
+| image (8) | Delivery person on the phone in a market |
+| image (9) | Shop assistant holding a power bank and cable |
+| image (10) | Auto-rickshaw driver |
+| image (11) | Chat with Sana ("Yes, but I can only go after 5.") |
+| image (12) | "and / but / because" card |
+| image (19) | Vocabulary card (excuse me, repeat, slowly, corridor, queue, landmark, just past, behind, in front of, across from) |
+| image (20) | Checklist card (short simple words, key word, place or detail, show or point, check) |
+| image (21) to image (26) | Six face portraits: the delivery person and the shop assistant, each annoyed, surprised and smiling |
+
+`image.png`, `image (1)` and `image (2)` are the bus, bank and chemist pictures already in Stage 2.
 
 ## What is needed
 

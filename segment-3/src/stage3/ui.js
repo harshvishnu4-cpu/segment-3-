@@ -43,6 +43,8 @@ export function buildUi(root, completionArt) {
     </div>
   </div>
 
+  <div class="g3-bars" aria-hidden="true"></div>
+  <div class="g3-black" data-ref="black" aria-hidden="true"></div>
   <div class="g3-complete" data-ref="complete" hidden>
     <img src="${completionArt[0]}" alt="Ananya walks into the registration office, smiling, holding her folder. A staff member at the desk greets her." draggable="false">
     <img class="g3-complete__next" src="${completionArt[1]}" alt="Ananya hands her registration form to the staff member at the desk." draggable="false">

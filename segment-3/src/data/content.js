@@ -74,7 +74,7 @@ export const CLIPS = {
   },
   'bus-context': {
     speaker: 'Narrator',
-    text: 'You’re in a crowded bus. You ask the conductor where to get off for the city hospital.',
+    text: 'You’re in a crowded bus. You ask the conductor, “Which is the next station?”',
   },
   'bus-unclear': {
     speaker: 'Conductor',

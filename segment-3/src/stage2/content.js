@@ -8,6 +8,16 @@ export const FEEDBACK = {
   guess: 'That didn’t work. Try asking.',
   ask: 'Just like you practised. Asking works.',
 };
+// Practice screen: one line under the mic for each microphone state.
+export const MIC_TEXT = {
+  idle: 'Tap the mic and say it. No mic? Say it aloud, then tap Done.',
+  requesting: 'Allow the microphone to record…',
+  recording: 'Recording… tap to stop.',
+  recorded: 'Nice! Kept on this device only. Tap the mic to try again.',
+  denied: 'The microphone is off. Say it out loud, then tap Done.',
+  unsupported: 'No microphone here. Say it out loud, then tap Done.',
+  error: 'The microphone did not work. Say it out loud, then tap Done.',
+};
 export const HANDOFF = {
   title: 'Directions Activity',
   text: 'Now, help Ananya follow the directions to reach Registration (Room 12).',

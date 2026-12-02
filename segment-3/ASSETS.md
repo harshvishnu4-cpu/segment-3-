@@ -71,7 +71,7 @@ Accepted formats: `.mp3` (preferred), `.m4a`, `.ogg`, `.wav`. Suggested: mono,
 | --- | --- | --- | --- |
 | `intro-1.mp3` | Narrator | Every day, people give us information. Sometimes we miss information because they speak fast, sometimes it is noisy, sometimes we do not understand. When you do not catch it, guessing can take you to the wrong place. Asking takes just one line: | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `intro-2.mp3` | Narrator | “Sorry, could you say that again?” Let’s practise it until it comes easily. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
-| `bus-context.mp3` | Narrator | You’re in a crowded bus. You ask the conductor where to get off for the city hospital. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `bus-context.mp3` | Narrator | You’re in a crowded bus. You ask the conductor, “Which is the next station?” | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `bus-unclear.mp3` | Conductor, fast, engine noise mixed in | Next stop Gandhi Chowk, get down from the back door! | **Generated** (ElevenLabs, AI voice) |
 | `bus-clear.mp3` | Conductor, clear | Next stop Gandhi Chowk. Get down from the back door. | **Generated** (ElevenLabs, AI voice) |
 | `market-context.mp3` | Narrator | You’re in a busy market looking for a chemist. You ask a shopkeeper. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |

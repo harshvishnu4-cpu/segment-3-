@@ -1,5 +1,7 @@
 // Orthographic camera, fixed north-up, about 60 degrees above the ground.
 // It never rotates: it only slides after a target point and changes its framing.
+// frame() is the everyday follow (quick, springy). glide() is a timed, eased
+// move for the ending's camera shots (push in, pan across the route).
 import * as THREE from '../../lib/three.module.min.js';
 
 const ELEVATION = (60 * Math.PI) / 180;
@@ -14,6 +16,8 @@ export function createCamera() {
   let wantHalf = 12;
   let aspect = 16 / 9;
   const v = new THREE.Vector3();
+  let shot = null; // a glide in progress: { from, fromHalf, to, toHalf, t, dur, resolve }
+  const from = new THREE.Vector3();
 
   function apply() {
     // on narrow screens keep at least the same width in view as a 4:3 screen would
@@ -45,7 +49,33 @@ export function createCamera() {
       half = wantHalf;
       apply();
     },
+    // Move to a framing over a set time, easing in and out. Resolves on arrival
+    // (or at once if it is cancelled).
+    glide(x, z, size, seconds) {
+      this.cancel();
+      want.set(x, 0, z);
+      wantHalf = size;
+      return new Promise((resolve) => {
+        from.copy(target);
+        shot = { fromHalf: half, t: 0, dur: Math.max(0.01, seconds), resolve };
+      });
+    },
+    cancel() {
+      if (!shot) return;
+      const done = shot.resolve;
+      shot = null;
+      done();
+    },
     update(dt, instant) {
+      if (shot) {
+        shot.t = instant ? 1 : Math.min(1, shot.t + dt / shot.dur);
+        const e = shot.t < 0.5 ? 4 * shot.t ** 3 : 1 - (-2 * shot.t + 2) ** 3 / 2; // ease in and out
+        target.lerpVectors(from, want, e);
+        half = shot.fromHalf + (wantHalf - shot.fromHalf) * e;
+        apply();
+        if (shot.t >= 1) this.cancel();
+        return;
+      }
       const alpha = instant ? 1 : 1 - Math.exp(-6 * dt);
       target.lerp(want, alpha);
       half += (wantHalf - half) * alpha;

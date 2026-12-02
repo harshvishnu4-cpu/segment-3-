@@ -127,9 +127,19 @@ console.log('\n# Full route, every incorrect branch, desktop');
   await page.evaluate(() => { const r = document.querySelector('.g3-room[data-room="12"]'); r.click(); r.click(); r.click(); }); // rapid taps
   await page.waitForTimeout(260);
   check('ROOMS: Room 12 gives the exact feedback', (await toast(page)) === 'Excellent! You found Room 12.');
+  // the ending: tracking shot, pan across the route, black, then the pictures
+  check('ending: letterbox on and the controls are out of the way', await page.evaluate(() => document.querySelector('.g3').classList.contains('is-cinema') && getComputedStyle(document.querySelector('[data-ref="reset"]')).pointerEvents === 'none'));
+  await page.waitForFunction(() => window.stage3.getState().phase === 'cinema', null, { timeout: 20000 });
+  const size = () => page.evaluate(() => { const m = document.querySelector('[data-ref="marker"]').getBoundingClientRect(); const d = document.querySelector('.g3').getBoundingClientRect(); return [(m.x - d.x) / d.width, (m.y - d.y) / d.height]; });
+  const close = await size(); await page.screenshot({ path: `${out}/s3-04a-track.png` });
+  await page.waitForTimeout(2700); const wide = await size(); await page.screenshot({ path: `${out}/s3-04b-pan.png` });
+  check('ending: the camera pans away from the door to show the route', Math.hypot(close[0] - wide[0], close[1] - wide[1]) > 0.15 && (await st(page)).phase === 'cinema', `${close} -> ${wide}`);
+  await page.waitForFunction(() => +getComputedStyle(document.querySelector('[data-ref="black"]')).opacity > 0.98, null, { timeout: 10000 });
+  check('ending: the screen is black before any picture shows', await page.evaluate(() => document.querySelector('[data-ref="complete"]').hidden) && (await st(page)).phase === 'cinema');
   await page.waitForFunction(() => window.stage3.getState().phase === 'complete', null, { timeout: 20000 });
   await page.waitForFunction(() => !document.querySelector('[data-ref="continue"]').hidden, null, { timeout: 30000 });
   await page.waitForTimeout(500);
+  check('ending: the black screen has gone once the picture is up', await page.evaluate(() => +getComputedStyle(document.querySelector('[data-ref="black"]')).opacity === 0));
   await page.screenshot({ path: `${out}/s3-05-complete.png` });
   check('completion: registration room shown, 3 stars, title and Continue', (await st(page)).stars === 3 && (await page.locator('.g3-complete__title').textContent()) === 'Registration Room Found!' && await page.locator('[data-ref="continue"]').isVisible());
   await page.evaluate(() => { const c = document.querySelector('[data-ref="continue"]'); c.click(); c.click(); });

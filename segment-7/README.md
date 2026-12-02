@@ -4,7 +4,7 @@ An interactive learning stage. Ananya leaves Room 2, asks a stranger the way to 
 
 The brief is `BUILD.md`. Asset status is in `ASSETS.md`.
 
-**Current state:** the whole flow is playable, but as a functional animatic. No production artwork, video or voice has been supplied, so it uses placeholder drawings and timed subtitles. There is no voiceover and no lip sync yet.
+**Current state:** the whole flow is playable as an image-based animatic. Six supplied full-frame pictures (from the project's Drive folder) show the corridor scenes; each scene changes picture and leans the camera towards whoever is speaking. No voice has been supplied, so lines are timed subtitles, and the pictures are flat, so nobody gestures or lip-syncs.
 
 ## Run it
 
@@ -30,7 +30,7 @@ Current Chrome, Edge, Safari and Firefox on desktop and mobile. Recording needs 
 | `src/content.js` | All words, the four stops, the two checks and the scene timeline. The only place content lives. |
 | `src/state-machine.js` | The single source of truth. A pure function: `transition(session, event)`. No timers, DOM or audio. |
 | `src/main.js` | The controller. One frame loop; sends events, then tells the other parts what to do. |
-| `src/scene-player.js` | Plays a scene on a clock it is handed, so it can freeze and resume at the same pose. Three media modes behind one interface: supplied video, supplied layers, placeholder drawings. |
+| `src/scene-player.js` | Plays a scene on a clock it is handed, so it can freeze and resume at the same pose. Four media modes behind one interface: supplied video, supplied full-frame pictures, supplied layers, placeholder drawings. |
 | `src/recorder.js` | Microphone permission, capture and cleanup. Clips stay in memory. |
 | `src/review-player.js` | Plays the learner's clips in order with Meera's replies. |
 | `src/ui.js`, `src/styles.css` | Prompt, bubble, microphone ring, hints, subtitles, cards. |
@@ -100,7 +100,7 @@ node tests/browser.mjs                    # needs the server running, Google Chr
 
 ## Known limitations
 
-- Placeholder drawings, not the approved characters or the original corridor illustration.
+- The corridor scenes are six flat pictures. Several scenes share one picture (there is no separate art for Meera speaking fast, pointing, or Ananya looking confused), and a door numbered 12 is visible beside Ananya while she asks the way to Room 12.
 - No voiceover or lip sync. Lines are timed subtitles.
 - The final walk is a side-on tracking shot. A rear view needs supplied art or video.
 - The title screen shows the empty corridor; Ananya steps out of Room 2 when the story starts.

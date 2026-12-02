@@ -17,8 +17,8 @@ All in `stage-2/assets/backgrounds/`, 16:9, with no captions, buttons, dots or a
 | `bus.webp` | City bus: conductor with ticket machine | **Supplied** (1672 x 941) |
 | `bank.webp` | Bank: clerk with slip, counter marked 4 | **Supplied** (1672 x 941) |
 | `chemist.webp` | Chemist: pharmacist across a glass counter, generic medicine strip | **Supplied** (1672 x 941) |
-| `railway.webp` | Railway enquiry window, board behind, clerk behind glass | **Supplied** (1672 x 941). Its board reads "PLATFORM 2" while the spoken answer is platform three. |
-| `corridor` | Opening and closing recap: Ananya and Meera in the corridor | **Missing.** The Stage 1 placeholder corridor and figures are shown. |
+| `railway.webp` | Railway enquiry window, "Train times" board behind, clerk behind glass | **Supplied** (1672 x 941), from the Drive folder. The board no longer names a platform. It lists 10:15, 11:40 and 12:25; the spoken time is four-forty. |
+| `corridor.webp` | Opening and closing recap: Ananya and Meera walking together | **Supplied** (1672 x 941), Drive file image (18), the same picture as Stage 1's `together`. |
 
 To replace a prototype, drop the picture in with the name above and refresh the list. No code change is needed.
 

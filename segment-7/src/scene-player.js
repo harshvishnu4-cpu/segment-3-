@@ -1,12 +1,13 @@
 // Plays one scene at a time on a clock it is handed (update(dt)), so a scene
-// can be frozen and resumed at exactly the same pose. Three media modes share
+// can be frozen and resumed at exactly the same pose. Four media modes share
 // this one interface:
 //   1. video    assets/video/<scene id>.mp4, when supplied
-//   2. layers   supplied corridor plate and character pose images
-//   3. fallback the drawings in art.js
+//   2. stills   supplied full-frame pictures, assets/scenes/<name> (see STILLS)
+//   3. layers   supplied corridor plate and character pose images
+//   4. fallback the drawings in art.js
 // The player never decides what comes next: it reports onHold / onEnd / onLine.
 
-import { WORLD, LINES, SCENES, lineFallbackMs } from './content.js';
+import { WORLD, LINES, SCENES, STILLS, lineFallbackMs } from './content.js';
 import { corridorSVG, figureSVG } from './art.js';
 import { findAsset, AUDIO_EXT, IMAGE_EXT, VIDEO_EXT } from './assets.js';
 
@@ -53,6 +54,7 @@ export function createScenePlayer({ root, onHold, onEnd, onLine, reducedMotion =
       <div class="world__bg"></div>
       ${WHO.map((w) => `<div class="fig fig--${w}" data-who="${w}" data-pose="idle"><div class="fig__flip"></div><span class="fig__mark" aria-hidden="true">?</span><span class="fig__tag" aria-hidden="true"></span></div>`).join('')}
     </div></div>
+    <div class="stills" hidden><div class="stills__cam"><img class="still" alt="" draggable="false"><img class="still" alt="" draggable="false"></div></div>
     <video class="scene-video" playsinline preload="auto" hidden></video>`;
   const camEl = root.querySelector('.world-cam');
   const worldEl = root.querySelector('.world');
@@ -78,6 +80,67 @@ export function createScenePlayer({ root, onHold, onEnd, onLine, reducedMotion =
     figs[who] = { el, flip, poseImages, supplied, img: flip.querySelector('img'), x: 0, pose: '', face: '', show: -1, speaking: false };
   }
   figs.meera.el.querySelector('.fig__tag').textContent = 'Meera';
+
+  // ---------- supplied full-frame pictures ----------
+  const stillsEl = root.querySelector('.stills');
+  const stillCamEl = root.querySelector('.stills__cam');
+  const stillImgs = [...root.querySelectorAll('.still')];
+  const stillUrls = {};
+  for (const name of Object.keys(STILLS)) {
+    const url = findAsset(`assets/scenes/${name}`, IMAGE_EXT);
+    if (url) {
+      stillUrls[name] = url;
+      new Image().src = url; // loaded ahead, so a change of picture never flashes
+    }
+  }
+  const hasStills = (sc) => !!sc.still && sc.still.every(([, name]) => stillUrls[name]);
+  let useStills = false;
+  let stillName = null;
+  let stillTop = 0; // which of the two <img> is showing
+  let stillZ = 1;
+  let stillCam = [0.5, 0.5, 1]; // centre x, centre y (fractions of the picture) and zoom
+  let stillFrom = null;
+
+  function showStill(name) {
+    stillName = name;
+    stillTop = 1 - stillTop;
+    const img = stillImgs[stillTop];
+    // the new picture fades in over the old one, which stays put underneath
+    img.style.transition = 'none';
+    img.classList.remove('is-on');
+    img.src = stillUrls[name];
+    img.style.zIndex = ++stillZ;
+    void img.offsetWidth;
+    img.style.transition = '';
+    img.classList.add('is-on');
+  }
+  function setStillMode(on) {
+    if (on === useStills) return;
+    useStills = on;
+    stillsEl.hidden = !on;
+    root.classList.toggle('is-stills', on);
+    if (!on) stillName = null;
+  }
+  function renderStills() {
+    const reduced = reducedMotion();
+    const name = word(scene.still, t);
+    if (name !== stillName) showStill(name);
+    const who = scene.follow ? null : scene.line ? LINES[scene.line].speaker : scene.kind === 'stop' ? 'ananya' : null;
+    const head = who && STILLS[name].heads[who];
+    let target;
+    if (head) {
+      // lean towards whoever is speaking (or the learner's own character at a stop)
+      const s = 1.15;
+      const half = 0.5 / s;
+      target = [Math.min(1 - half, Math.max(half, head[0])), Math.min(1 - half, Math.max(half, head[1])), s];
+    } else {
+      target = [0.5, 0.5, reduced ? 1 : 1 + 0.05 * Math.min(1, t / Math.max(scene.ms, 4000))]; // slow push-in
+    }
+    const p = reduced || !stillFrom ? 1 : ease(Math.min(1, t / 700));
+    stillCam = target.map((v, i) => lerp(stillFrom ? stillFrom[i] : v, v, p));
+    const [cx, cy, s] = stillCam;
+    stillCamEl.style.transform = `translate(${((0.5 - cx * s) * 100).toFixed(3)}%, ${((0.5 - cy * s) * 100).toFixed(3)}%) scale(${s.toFixed(4)})`;
+  }
 
   const ambienceUrl = findAsset('assets/audio/ui/ambience', AUDIO_EXT);
   const ambience = ambienceUrl ? Object.assign(new Audio(ambienceUrl), { loop: true, volume: 0.12 }) : null;
@@ -110,6 +173,7 @@ export function createScenePlayer({ root, onHold, onEnd, onLine, reducedMotion =
 
   function render() {
     if (!scene) return;
+    if (useStills) return renderStills();
     const reduced = reducedMotion();
     const track = reduced && !scene.follow ? [scene.cam[0]] : scene.cam;
     cam = clampCam(numbers(track, t, { from: reduced ? null : camFrom, eased: true }));
@@ -219,6 +283,8 @@ export function createScenePlayer({ root, onHold, onEnd, onLine, reducedMotion =
     } else if (scene.kind !== 'stop') {
       videoEl.hidden = true;
     }
+    stillFrom = useStills ? stillCam.slice() : null;
+    setStillMode(!useVideo && hasStills(scene));
     applyStill();
     render();
   }
@@ -307,10 +373,12 @@ export function createScenePlayer({ root, onHold, onEnd, onLine, reducedMotion =
       held = false;
       ended = true;
       useVideo = false;
+      stillFrom = null;
+      setStillMode(hasStills(scene));
       applyStill();
       render();
     },
-    /** The opening frame: an empty corridor outside Room 2. */
+    /** The opening frame: the corridor outside Room 2. */
     showOpening() {
       token++;
       stopLineAudio();
@@ -324,6 +392,8 @@ export function createScenePlayer({ root, onHold, onEnd, onLine, reducedMotion =
       held = false;
       ended = true;
       useVideo = false;
+      stillFrom = null;
+      setStillMode(hasStills(scene));
       applyStill();
       render();
     },
@@ -337,12 +407,17 @@ export function createScenePlayer({ root, onHold, onEnd, onLine, reducedMotion =
     },
     /** Where a character's head is on screen, as fractions of the stage. */
     headOf(who) {
+      if (useStills) {
+        const [hx, hy] = STILLS[stillName]?.heads[who] || [0.5, 0.3];
+        const [px, py, z] = stillCam;
+        return { x: (hx - px) * z + 0.5, y: (hy - py) * z + 0.5, zoom: z };
+      }
       const [cx, cy, s] = cam;
       const wx = figs[who].x;
       const wy = WORLD.floorY - WORLD.figureH + WORLD.headY;
       return { x: (VIEW.w / 2 + (wx - cx) * s) / VIEW.w, y: (VIEW.h / 2 + (wy - cy) * s) / VIEW.h, zoom: s };
     },
-    mode: () => (useVideo ? 'video' : plate || figs.ananya.supplied ? 'layers' : 'fallback'),
+    mode: () => (useVideo ? 'video' : useStills ? 'stills' : plate || figs.ananya.supplied ? 'layers' : 'fallback'),
     time: () => t,
   };
 }

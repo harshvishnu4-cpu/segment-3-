@@ -2,7 +2,9 @@
 // Built to STAGE2-BUILD.md. State machine:
 //   intro (S01) -> partA (S02) -> decision (S03)
 //                                   | Guess     -> guess (S04A) -> decision
-//                                   | Ask again -> ask (S04B) -> partB (S05, S06) -> closing (S07)
+//                                   | Ask again -> ask (S04B) -> Practise it -> practise
+//                                                   -> Done -> partB (S06) -> closing (S07)
+//   practise: Ananya says the phrase, then the learner says it (mic is optional).
 //   closing: Continue -> host callback / URL, or the handoff screen `next` (S08)
 //   Replay: Part A restarts partA; Part B always restarts at Ananya's question.
 // Host integration (optional): window.lessonConfig = { nextActivityUrl: null, onComplete: null }
@@ -11,7 +13,8 @@ import { gsap } from '../../lib/gsap.min.js';
 import * as Motion from '../ui/motion.js';
 import { icons } from '../ui/icons.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
-import { LINES, NARRATOR_CLIPS, PHRASE, ON_SCREEN_INTRO, PROMPT, FEEDBACK, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS } from './content.js';
+import { MicManager } from '../core/micManager.js';
+import { LINES, NARRATOR_CLIPS, PHRASE, ON_SCREEN_INTRO, PROMPT, FEEDBACK, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
 import { urls, STAGE2_GESTURES } from '../core/manifest.js';
 
 const fastGestures = STAGE2_GESTURES.fast;
@@ -96,6 +99,15 @@ root.insertAdjacentHTML('beforeend', `
     </div>
   </div>
   <p class="s4-note" data-ref="note" hidden>10:00</p>
+
+  <div class="rehearsal" data-ref="rehearsal" data-anim="rise" hidden>
+    <button type="button" class="mic-btn" data-ref="mic">${icons.mic}</button>
+    <p class="rehearsal__status" data-ref="micStatus"></p>
+    <div class="rehearsal__extra">
+      <button type="button" class="btn secondary small" data-ref="playback" data-anim="pop" hidden>${icons.play}<span>Hear my try</span></button>
+    </div>
+  </div>
+  <button type="button" class="btn primary stage-primary" data-ref="done" hidden><span>Done</span>${icons.play}</button>
 
   <p class="s4-caption" data-ref="caption" hidden></p>
   <div class="s4-controls">
@@ -330,7 +342,9 @@ function clearScene() {
   show(r.start, false);
   dock(false);
   show(r.note, false);
-  r.sheetBtn.hidden = false;
+  show(r.rehearsal, false);
+  show(r.done, false);
+  mic.discard(); // a recording never outlives the practice screen
   r.ask.className = r.guess.className = 'choice tile';
   r.ask.disabled = r.guess.disabled = false;
 }
@@ -349,6 +363,23 @@ function needGesture() {
 
 let guessAttempts = 0; // internal only; never shown
 let completed = false;
+let afterPractice = false; // Done on the practice screen: Part B starts at the senior's reply
+
+// ---------- practice: say the phrase (local only, same as Stage 1) ----------
+const mic = new MicManager({ onChange: renderMic });
+function renderMic() {
+  if (scene !== 'practise') return;
+  const recording = mic.status === 'recording';
+  r.mic.classList.toggle('is-recording', recording);
+  r.mic.disabled = mic.status === 'requesting' || mic.status === 'unsupported';
+  const label = recording ? 'Stop recording' : 'Record yourself saying the phrase';
+  if (r.mic.getAttribute('aria-label') !== label) {
+    r.mic.setAttribute('aria-label', label);
+    r.mic.innerHTML = recording ? icons.stop : icons.mic;
+  }
+  r.micStatus.textContent = MIC_TEXT[mic.status] || MIC_TEXT.idle;
+  show(r.playback, mic.status === 'recorded' && Boolean(mic.url));
+}
 
 const SCENES = {
   // S01: narrator intro, then straight into Part A (no Continue here)
@@ -402,33 +433,48 @@ const SCENES = {
     if (my !== run) return;
     go('decision'); // never replays Part A automatically
   },
-  // S04B: calm positive feedback, then Part B by itself
-  async ask(my) {
+  // S04B: calm positive feedback; the learner goes on with "Practise it"
+  async ask() {
     setBg('corridor');
+    r.narratorHost.hidden = true;
     show(r.qcard, true);
     r.ask.classList.add('is-right');
     r.ask.disabled = r.guess.disabled = true;
     r.status.textContent = 'Asking';
-    sheet('ask', 'Asking works.', 'Just like you practised.', '');
-    r.sheetBtn.hidden = true;
+    sheet('ask', 'Asking works.', 'Just like you practised.', 'Practise it');
     await play('ask', { captionId: null });
-    if (my !== run) return;
-    await wait(900);
-    if (my !== run) return;
-    cover(r.sheet, 'Part B', 'Ananya asks again', 'partB');
   },
-  // S05 + S06: Ananya asks; the senior repeats slowly with gestures and full captions
-  async partB(my) {
+  // S05: Ananya says the phrase once, then it is the learner's turn. Nothing is
+  // timed: the mic is optional and Done is always open.
+  async practise(my) {
     setBg('asks');
     r.narratorHost.hidden = true;
-    r.status.textContent = 'Part B';
-    await wait(550);
-    if (my !== run) return;
+    r.status.textContent = 'Your turn';
     bubble('asks', PHRASE);
-    if (!(await play('ananya-ask')) || my !== run) return;
-    await wait(500);
-    if (my !== run) return;
-    bubble(null);
+    show(r.rehearsal, true);
+    show(r.done, true);
+    renderMic();
+    await wait(550);
+    if (my !== run || mic.busy) return;
+    await play('ananya-ask');
+  },
+  // S05 + S06: Ananya asks; the senior repeats slowly with gestures and full captions.
+  // Straight after the practice Ananya's question is not said a second time.
+  async partB(my) {
+    const practised = afterPractice;
+    afterPractice = false;
+    r.narratorHost.hidden = true;
+    r.status.textContent = 'Part B';
+    if (!practised) {
+      setBg('asks');
+      await wait(550);
+      if (my !== run) return;
+      bubble('asks', PHRASE);
+      if (!(await play('ananya-ask')) || my !== run) return;
+      await wait(500);
+      if (my !== run) return;
+      bubble(null);
+    } else captionText(''); // her line from the practice screen must not linger
     setBg('corridor');
     await wait(650);
     if (my !== run) return;
@@ -483,7 +529,7 @@ function cover(from, kicker, title, name) {
     setTimeout(() => go(name), 1100); // the scene's audio starts once the cover has lifted
     stage.dataset.scene = name;
     captionText('');
-    setBg(name === 'partA' ? 'corridor' : name === 'partB' ? 'asks' : 'narrator');
+    setBg(name === 'partA' ? 'corridor' : name === 'partB' || name === 'practise' ? 'asks' : 'narrator');
     r.narratorHost.hidden = true;
   });
   setTimeout(() => (coverBusy = false), total);
@@ -519,9 +565,40 @@ root.querySelector('.choices').addEventListener('click', (e) => {
 });
 r.sheetBtn.addEventListener('click', () => {
   if (scene === 'guess') go('decision'); // go() cancels the automatic return, so this happens once
+  else if (scene === 'ask') cover(r.sheetBtn, 'Part B', 'Ananya asks again', 'practise');
+});
+r.mic.addEventListener('click', () => {
+  if (scene !== 'practise') return;
+  if (mic.status === 'recording') mic.stop();
+  else if (mic.status !== 'requesting') {
+    stopAudio(); // never record over our own audio
+    mic.start();
+  }
+});
+r.playback.addEventListener('click', () => {
+  if (scene !== 'practise' || !mic.url || mic.busy) return;
+  stopAudio();
+  setPaused(false);
+  current = own;
+  own.muted = muted;
+  own.src = mic.url;
+  own.play().catch(() => {});
+});
+r.done.addEventListener('click', () => {
+  if (scene !== 'practise') return;
+  afterPractice = true;
+  go('partB');
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mic.status === 'recording') mic.stop();
 });
 r.replay.addEventListener('click', () => {
   if (coverBusy) return;
+  if (scene === 'practise') {
+    // hear Ananya's question again; a take the learner has recorded is kept
+    if (!mic.busy) play('ananya-ask');
+    return;
+  }
   // Part A replay restarts the fast directions; Part B replay always restarts
   // at Ananya's question, never part-way through the directions.
   const target = { intro: 'intro', partA: 'partA', decision: 'partA', guess: 'partA', ask: 'partA', partB: 'partB', closing: 'partB', next: 'intro' }[scene];
@@ -529,7 +606,10 @@ r.replay.addEventListener('click', () => {
   go(target);
 });
 r.start.addEventListener('click', () => go(pending || 'intro'));
-window.addEventListener('pagehide', stopAudio);
+window.addEventListener('pagehide', () => {
+  stopAudio();
+  mic.discard();
+});
 
 // ---------- arrive ----------
 try {
@@ -550,4 +630,4 @@ const begin = () => {
 };
 if (rig) rig.ready.then(begin, begin);
 else begin();
-window.stage2 = { go, isReady: () => begun, getScene: () => scene, getState: () => ({ sceneId: scene, paused, muted, captionsEnabled: captionsOn, guessAttempts, completed }) };
+window.stage2 = { go, isReady: () => begun, getScene: () => scene, getState: () => ({ sceneId: scene, paused, muted, captionsEnabled: captionsOn, guessAttempts, completed, mic: mic.status }) };

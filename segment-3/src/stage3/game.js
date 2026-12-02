@@ -82,7 +82,7 @@ const dotMat = new THREE.MeshBasicMaterial({ color: 0x8a4fb0 });
 const state = {
   node: 'START',
   heading: 'N',
-  phase: 'boot', // boot | intro | ready | feedback | moving | replay | complete
+  phase: 'boot', // boot | intro | ready | feedback | moving | replay | cinema | complete
   revealedSigns: [],
   stars: 0,
   session: 0,
@@ -90,6 +90,7 @@ const state = {
   completeFired: false,
 };
 let move = null; // { fx, fz, tx, tz, t, dur, resolve }
+let leaving = false; // the ending: she walks in through the door, so no more trail dots
 let lastDot = { x: state.pos.x, z: state.pos.z };
 let bobTime = 0;
 let toastTimer = null;
@@ -149,10 +150,11 @@ function addDot(x, z) {
 }
 
 // Moves the marker along the corridor centre line to a point; resolves on arrival.
-function moveTo(x, z) {
+// `seconds` sets the time for a slow, staged walk (the ending).
+function moveTo(x, z, seconds) {
   return new Promise((resolve) => {
     const dist = Math.hypot(x - state.pos.x, z - state.pos.z);
-    move = { fx: state.pos.x, fz: state.pos.z, tx: x, tz: z, t: 0, dur: (dist / 3 + 0.25) * (reduced ? 0.45 : 1), resolve };
+    move = { fx: state.pos.x, fz: state.pos.z, tx: x, tz: z, t: 0, dur: (seconds ?? dist / 3 + 0.25) * (reduced ? 0.45 : 1), resolve };
   });
 }
 async function waitCamera(s) {
@@ -255,20 +257,49 @@ async function chooseRoom(id) {
   toast(text, 'ok');
   const spoken = audio.play(clip, text);
   const room = ROOMS.find((r) => r.id === id);
-  await moveTo(room.x, DOOR_Z + 0.9);
+  const atDoor = DOOR_Z + 0.9;
+  // The ending is filmed in three shots, then cuts to black and the pictures.
+  // Shot 1, tracking: the camera closes in and follows her to the door.
+  ui.stage.classList.add('is-cinema'); // letterbox bars in, controls out
+  await Promise.all([moveTo(room.x, atDoor, 1.7), cam.glide(room.x, atDoor - 0.6, 2.9, 1.7)]);
   if (stale(s)) return;
   map.glowDoor(id);
   setStars(3);
   await Promise.all([spoken, sleep(500)]);
   if (stale(s)) return;
   btn.classList.remove('is-right');
-  // completion: crossfade to the registration room
-  setPhase('complete');
+  setPhase('cinema');
   ui.toast.hidden = true;
+  if (!reduced) {
+    // Shot 2, pan: back along the dotted route she walked, out to the whole building.
+    await cam.glide(-3, 3.5, 12.5, 2.6);
+    if (stale(s)) return;
+    await sleep(450);
+    if (stale(s)) return;
+    // Shot 3: back in on Room 12; she walks through the door as the screen goes black.
+    const pushIn = cam.glide(room.x, DOOR_Z + 0.2, 2.3, 1.8);
+    await sleep(900);
+    if (stale(s)) return;
+    leaving = true;
+    ui.marker.classList.add('is-leaving');
+    const walkIn = moveTo(room.x, DOOR_Z - 0.4, 1);
+    await sleep(250);
+    if (stale(s)) return;
+    ui.black.classList.add('is-on');
+    await Promise.all([pushIn, walkIn, sleep(750)]);
+  } else {
+    ui.black.classList.add('is-on');
+  }
+  if (stale(s)) return;
+  await sleep(400); // a beat of black before the pictures
+  if (stale(s)) return;
+  // completion: the registration room comes up out of the black
+  setPhase('complete');
   ui.complete.hidden = false;
   requestAnimationFrame(() => ui.complete.classList.add('is-on'));
-  await sleep(350);
+  await sleep(750);
   if (stale(s)) return;
+  ui.black.classList.remove('is-on'); // the picture covers the map now
   await audio.play('done-ananya', LINES['done-ananya']); // picture 1: she arrives
   if (stale(s)) return;
   ui.complete.classList.add('is-step2'); // picture 2: she hands over her form
@@ -304,6 +335,11 @@ function reset() {
   trail.clear();
   lastDot = { x: state.pos.x, z: state.pos.z };
   map?.resetDoors();
+  cam.cancel();
+  leaving = false;
+  ui.stage.classList.remove('is-cinema');
+  ui.black.classList.remove('is-on');
+  ui.marker.classList.remove('is-leaving');
   for (const sign of Object.values(ui.signs)) sign.hidden = true;
   for (const btn of [...Object.values(ui.arrows), ...Object.values(ui.rooms)]) btn.classList.remove('is-wrong', 'is-right');
   ui.toast.hidden = true;
@@ -361,7 +397,7 @@ function frame(now) {
     const e = move.t * move.t * (3 - 2 * move.t); // gentle start and stop
     state.pos.x = move.fx + (move.tx - move.fx) * e;
     state.pos.z = move.fz + (move.tz - move.fz) * e;
-    if (Math.hypot(state.pos.x - lastDot.x, state.pos.z - lastDot.z) >= 0.55) addDot(state.pos.x, state.pos.z);
+    if (!leaving && Math.hypot(state.pos.x - lastDot.x, state.pos.z - lastDot.z) >= 0.55) addDot(state.pos.x, state.pos.z);
     if (move.t >= 1) {
       state.pos.x = move.tx; // land exactly on the destination
       state.pos.z = move.tz;

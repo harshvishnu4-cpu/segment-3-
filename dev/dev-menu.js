@@ -55,7 +55,7 @@
       title: 'Segment 3 · Stage 2 · The Senior’s Directions',
       page: 'segment-3/stage2.html',
       key: 's3-2',
-      items: [['intro', 'Narrator intro'], ['partA', 'Senior speaks fast'], ['guess', 'Choice: guess'], ['ask', 'Choice: ask again'], ['partB', 'Senior says it clearly'], ['closing', 'Closing']],
+      items: [['intro', 'Narrator intro'], ['partA', 'Senior speaks fast'], ['guess', 'Choice: guess'], ['ask', 'Choice: ask again'], ['practise', 'Practise asking'], ['partB', 'Senior says it clearly'], ['closing', 'Closing']],
     },
     {
       title: 'Segment 3 · Stage 3 · Find Room 12',

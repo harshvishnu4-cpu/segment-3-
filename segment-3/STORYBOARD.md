@@ -24,7 +24,7 @@ For each situation: play context narration, then unclear audio; keep choices hid
 ![Bus — listen and choose](references/02-bus-choice.png)
 
 - **Visual:** Crowded bus, conductor near door, speaker button, two choice buttons.
-- **Audio / VO:** You’re in a crowded bus. You ask the conductor where to get off for the city hospital. Conductor (fast, engine noise): “Next stop Gandhi Chowk, get down from the back door!”
+- **Audio / VO:** You’re in a crowded bus. You ask the conductor, “Which is the next station?” Conductor (fast, engine noise): “Next stop Gandhi Chowk, get down from the back door!”
 - **Interaction:** Initially hide question and choices; after audio ends reveal “Do you guess, or ask?” and Ask again / Guess. Keep all dots empty.
 - **Next:** Branch feedback, then rehearsal.
 

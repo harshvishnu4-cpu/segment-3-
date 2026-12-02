@@ -31,6 +31,36 @@ const ids = Object.keys(CLIPS).filter((id) => CLIPS[id].speaker === 'Narrator' &
 const rhubarb = process.env.RHUBARB || 'rhubarb';
 const haveRhubarb = spawnSync(rhubarb, ['--version']).status === 0;
 
+// Rhubarb's mouth shapes, chosen from the letter being spoken.
+const SHAPE = { a: 'D', e: 'C', i: 'B', o: 'E', u: 'F', w: 'F', q: 'F', m: 'A', b: 'A', p: 'A', f: 'G', v: 'G', l: 'H' };
+function cuesFromLetters(a, offset, mp3, id) {
+  const duration = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
+  const cues = [];
+  const push = (start, end, value) => {
+    const last = cues[cues.length - 1];
+    if (end - start < 0.001) return;
+    if (last && last.value === value) last.end = end;
+    else if (last && last.value !== 'X' && value !== 'X' && last.end - last.start < 0.07) last.end = end; // let each shape show for a moment before changing
+    else cues.push({ start, end, value });
+  };
+  let t = 0;
+  a.characters.forEach((ch, k) => {
+    if (!/[a-z]/i.test(ch)) return;
+    const start = a.character_start_times_seconds[k] + offset;
+    const end = a.character_end_times_seconds[k] + offset;
+    if (start - t >= 0.15 || !cues.length) push(t, start, 'X'); // a real pause, or before the first word: mouth closed
+    else if (cues.length) cues[cues.length - 1].end = start;
+    push(Math.max(t, start), end, SHAPE[ch.toLowerCase()] || 'B');
+    t = end;
+  });
+  push(t, duration, 'X');
+  const round = (n) => Math.round(n * 100) / 100;
+  return {
+    metadata: { soundFile: `${id}.mp3`, duration: round(duration), generator: 'letter timings from ElevenLabs (Rhubarb not installed)' },
+    mouthCues: cues.map((c) => ({ start: round(c.start), end: round(c.end), value: c.value })),
+  };
+}
+
 const ff = (a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a]);
 const meanVolume = (file) =>
   Number(/mean_volume: ([-0-9.]+) dB/.exec(spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString())[1]);
@@ -84,9 +114,11 @@ for (const id of ids) {
   const text = CLIPS[id].text;
   const raw = join(RAW, `narrator-${id}.mp3`);
   if (!JOINT.includes(id) && (!existsSync(raw) || force)) {
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE.id}?output_format=mp3_44100_128`, {
+    // "with-timestamps" also returns when each letter is spoken; that is the
+    // fallback for lip-sync when Rhubarb is not installed.
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE.id}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
-      headers: { 'xi-api-key': KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+      headers: { 'xi-api-key': KEY, 'content-type': 'application/json' },
       body: JSON.stringify({
         text: text.replace(/[“”]/g, '"'),
         model_id: MODEL,
@@ -94,7 +126,9 @@ for (const id of ids) {
       }),
     });
     if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
-    writeFileSync(raw, Buffer.from(await res.arrayBuffer()));
+    const data = await res.json();
+    writeFileSync(raw, Buffer.from(data.audio_base64, 'base64'));
+    writeFileSync(join(RAW, `narrator-${id}.timing.json`), JSON.stringify(data.alignment));
   }
   // Level every clip to the same loudness and add short pads.
   const tmp = join(RAW, `_narrator-${id}.wav`);
@@ -123,6 +157,14 @@ for (const id of ids) {
     rmSync(wav, { force: true });
     rmSync(dialog, { force: true });
     cues = `${data.mouthCues.length} cues, ${data.metadata.duration}s`;
+  }
+  const timing = join(RAW, `narrator-${id}.timing.json`);
+  if (!haveRhubarb && existsSync(timing)) {
+    // No Rhubarb: build the mouth cues from the letter timings instead. Less
+    // exact than Rhubarb's sound analysis, but in step with the words.
+    const data = cuesFromLetters(JSON.parse(readFileSync(timing, 'utf8')), lead / 1000, mp3, id);
+    writeFileSync(join(OUT, `${id}.json`), `${JSON.stringify(data, null, 2)}\n`);
+    cues = `${data.mouthCues.length} cues from letter timings, ${data.metadata.duration}s`;
   }
   console.log(`${id}: ${VOICE.name} (${text.length} chars) -> ${cues}`);
 }

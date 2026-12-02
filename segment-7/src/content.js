@@ -65,6 +65,21 @@ const ON_ANANYA = [1470, 600, 1.9];
 const ON_MEERA = [1180, 545, 1.7];
 const WALK_TO = 850; // how far they walk together at the end
 
+// ---------- supplied pictures ----------
+// Full-frame 16:9 pictures in assets/scenes/. A scene names its pictures in
+// `still` ([[time in ms, name], ...]); when every one of them has been supplied
+// the scene is shown with them, otherwise with the drawn corridor.
+// heads: where each face is, as fractions of the picture [x, y]. The camera
+// leans towards whoever is speaking, and the learner's bubble sits by Ananya.
+export const STILLS = {
+  'out-1': { heads: { ananya: [0.83, 0.38] } }, // Ananya steps out of Room 2
+  'out-2': { heads: { ananya: [0.84, 0.38] } }, // one step further
+  meets: { heads: { ananya: [0.74, 0.21], meera: [0.27, 0.22] } }, // Meera walks up
+  waves: { heads: { ananya: [0.74, 0.2], meera: [0.27, 0.22] } }, // Ananya raises her hand
+  together: { heads: { ananya: [0.53, 0.19], meera: [0.36, 0.19] } }, // walking together, "Meera" tag in the picture
+  'room-12': { heads: { ananya: [0.19, 0.31], meera: [0.28, 0.33] } }, // they arrive at Room 12
+};
+
 // ---------- scenes ----------
 // kind 'stop'  : a frozen frame that waits for the learner.
 // stopBefore   : independent round only, freeze before this scene's line.
@@ -74,78 +89,91 @@ const WALK_TO = 850; // how far they walk together at the end
 export const SCENES = [
   {
     id: 'S01', ms: 4000,
+    still: [[0, 'out-1'], [1700, 'out-2']],
     cam: [[0, 1340, 560, 1], [4000, 1400, 575, 1.15]],
     ananya: { x: [[0, 1300], [2000, A]], pose: [[0, 'walk'], [2000, 'look']], face: [[0, 'right'], [2000, 'left']], show: [[0, 0], [500, 1]] },
     meera: { x: [[0, 380]], pose: [[0, 'idle']], face: [[0, 'right']], show: [[0, 0]] },
   },
   {
     id: 'S02', ms: 4000,
+    still: [[0, 'meets'], [2400, 'waves']],
     cam: [[900, ...TWO]],
     ananya: { x: [[0, A]], pose: [[0, 'idle'], [2400, 'wave']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, 420], [2900, M]], pose: [[0, 'walk'], [2900, 'idle']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S03', kind: 'stop', stop: 'stop1', ms: 500,
+    still: [[0, 'waves']],
     cam: [[450, ...TWO]],
     ananya: { x: [[0, A]], pose: [[0, 'idle']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'idle']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S04', line: 'a1', slot: 'stop1', ms: 900,
+    still: [[0, 'waves']],
     cam: [[300, ...TWO]],
     ananya: { x: [[0, A]], pose: [[0, 'polite']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'idle']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S05', line: 'm1', ms: 1200,
+    still: [[0, 'meets']],
     cam: [[500, 1230, 545, 1.6]],
     ananya: { x: [[0, A]], pose: [[0, 'idle'], [1500, 'confused']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'vague']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S06', kind: 'stop', stop: 'stop2', ms: 500,
+    still: [[0, 'meets']],
     cam: [[450, ...ON_ANANYA]],
     ananya: { x: [[0, A]], pose: [[0, 'confused']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'idle']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S07', line: 'a2', slot: 'stop2', ms: 900,
+    still: [[0, 'waves']],
     cam: [[300, ...ON_ANANYA]],
     ananya: { x: [[0, A]], pose: [[0, 'polite']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'idle']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S08', line: 'm2', ms: 1200,
+    still: [[0, 'meets']],
     cam: [[500, 1260, 545, 1.45], [5200, 1520, 510, 1.3]],
     ananya: { x: [[0, A]], pose: [[0, 'idle']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'point']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S09', kind: 'stop', stop: 'stop3', ms: 500,
+    still: [[0, 'meets']],
     cam: [[450, ...ON_ANANYA]],
     ananya: { x: [[0, A]], pose: [[0, 'smile']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'idle']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S10', line: 'a3', slot: 'stop3', ms: 900,
+    still: [[0, 'waves']],
     cam: [[400, ...TWO]],
     ananya: { x: [[0, A]], pose: [[0, 'nod']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'idle']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S11', line: 'm3', ms: 1200,
+    still: [[0, 'meets']],
     cam: [[450, ...ON_MEERA]],
     ananya: { x: [[0, A]], pose: [[0, 'smile']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'smile']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S12', line: 'a4', slot: 'stop4', stopBefore: 'stop4', holdAt: 500, lineAt: 650, ms: 1100,
+    still: [[0, 'waves']],
     cam: [[450, 1440, 585, 1.6]],
     ananya: { x: [[0, A]], pose: [[0, 'smile']], face: [[0, 'left']], show: [[0, 1]] },
     meera: { x: [[0, M]], pose: [[0, 'smile']], face: [[0, 'right']], show: [[0, 1]] },
   },
   {
     id: 'S13', line: 'm4', ms: 7200, nameTagAt: 3000, follow: true,
+    still: [[0, 'meets'], [2600, 'together'], [5600, 'room-12']],
     cam: [[450, ...TWO], [2600, ...TWO], [7200, 1300 + WALK_TO, 580, 1.25]],
     ananya: { x: [[0, A], [2600, A], [7200, A + WALK_TO]], pose: [[0, 'smile'], [2600, 'walk']], face: [[0, 'left'], [2400, 'right']], show: [[0, 1]] },
     meera: { x: [[0, M], [2600, M], [7200, M + WALK_TO]], pose: [[0, 'smile'], [2600, 'walk']], face: [[0, 'right']], show: [[0, 1]] },
