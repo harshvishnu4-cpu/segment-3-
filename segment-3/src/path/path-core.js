@@ -34,7 +34,7 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     li.innerHTML = `<div class="node__row">
         ${st === 'next' ? '<span class="node__flag" aria-hidden="true">Start</span>' : ''}
         <button type="button" class="node__btn" aria-expanded="false" aria-label="${label}">${face(s, st)}</button>
-        <span class="node__name" aria-hidden="true">${s.finish ? '<strong>Finish line</strong>' : `<small>Stage ${s.stage}${st === 'done' ? ' · Done' : ''}</small><strong>${s.soon ? 'Coming soon' : s.name}</strong>${s.contents ? `<small>${s.contents.split(' · ').at(-1)}</small>` : ''}`}</span>
+        <span class="node__name" aria-hidden="true">${s.finish ? '<strong>Finish</strong>' : s.soon ? `<small>Stage ${s.stage}</small>` : `<small>Stage ${s.stage}</small><strong>${s.name}</strong>${s.contents ? `<small>${s.contents.split(' · ').at(-1)}</small>` : ''}`}</span>
       </div>
       <section class="node__card" hidden></section>`;
     li.querySelector('.node__btn').addEventListener('click', () => select(i === chosen ? -1 : i));
@@ -46,21 +46,21 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
   function card(i) {
     const s = stops[i];
     const st = status(s, i);
-    const label = { next: `Up next · Stage ${s.stage}`, done: `Done · Stage ${s.stage}`, soon: `Coming soon · Stage ${s.stage}`, open: `Stage ${s.stage}`, finish: 'Finish' }[st];
+    const state = { next: 'Up next', done: 'Done', soon: 'Not open yet' }[st] || '';
     const desc = s.finish ? (allDone ? 'You have finished every stage in this segment.' : 'Finish every stage to complete this segment.') : s.desc;
     let actions = '';
     if (st === 'next' || st === 'open') actions = `<button type="button" class="btn primary path-btn" data-act="open"><span>Start</span></button>`;
     if (st === 'done') actions = `<button type="button" class="btn primary path-btn" data-act="open"><span>Practise again</span></button><button type="button" class="path-link" data-act="reset">Start over</button>`;
-    if (st === 'soon') actions = '<button type="button" class="btn primary path-btn" disabled><span>Coming soon</span></button>';
     return `
-      <p class="details__label">${label}</p>
-      <h2 class="details__name">${s.name}</h2>
+      <p class="details__label">${s.finish ? 'The end of this segment' : `Stage ${s.stage}`}${state ? `<b>${state}</b>` : ''}</p>
+      <h2 class="details__name">${s.finish ? 'Finish' : s.name}</h2>
       <p class="details__desc">${desc}</p>
-      ${s.contents ? `<p class="details__contents"><span>${s.contents}</span></p>` : ''}
+      ${s.contents ? `<ul class="details__facts">${s.contents.split(' · ').map((f) => `<li>${f[0].toUpperCase()}${f.slice(1)}</li>`).join('')}</ul>` : ''}
       ${actions ? `<div class="details__actions">${actions}</div>` : ''}`;
   }
 
-  $('practice').innerHTML = `<h2>In this segment</h2><div class="practice__tags">${STAGES.filter(s => !s.soon).map(s => `<span>${s.name}</span>`).join('')}</div><p>Select a numbered stage to see what you’ll practise.</p>`;
+  // one pip per stage: how far along, at a glance
+  $('pips').innerHTML = stops.filter((x) => !x.finish).map((x, k) => `<li class="${x.done ? 'is-done' : k === firstOpen ? 'is-next' : ''}"></li>`).join('');
 
   // ---- the curved trail that joins the stops ----
   const trail = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -176,8 +176,7 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
 
   // ---- progress ----
   const doneCount = stops.filter((s) => s.done).length;
-  $('bar-label').textContent = `${doneCount} of ${STAGES.length} done`;
-  requestAnimationFrame(() => ($('bar').style.width = `${(doneCount / STAGES.length) * 100}%`));
+  $('bar-label').textContent = `${doneCount} of ${STAGES.length} stages done`;
 
   // ---- arrive ----
   let justDone = null;
@@ -194,7 +193,8 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
   const doneIndex = stops.findIndex((s) => s.id === justDone && s.done);
   const start = doneIndex >= 0 ? doneIndex : firstOpen >= 0 ? firstOpen : stops.length - 1;
   select(start, { scroll: false });
-  if (start > 0) items[start].scrollIntoView({ block: 'center' });
+  // only scroll on arrival if the stage to do next is below the first screenful
+  if (items[start].querySelector('.node__btn').getBoundingClientRect().bottom > map.getBoundingClientRect().bottom - 40) items[start].scrollIntoView({ block: 'center' });
 
   if (!RM) {
     gsap.from('.path__head', { y: -12, opacity: 0, duration: 0.45, ease: 'power3.out', clearProps: 'transform,opacity' });

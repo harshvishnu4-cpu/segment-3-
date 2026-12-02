@@ -311,7 +311,34 @@ function reset() {
   ui.complete.hidden = true;
   ui.complete.classList.remove('is-on', 'is-step2');
   ui.continue.hidden = true;
-  opening();
+  if (!devNode) opening();
+}
+
+// For the dev menu only: stand at a junction as if the route so far had been
+// walked correctly (signs shown, stars earned), ready for the next choice.
+let devNode = null;
+const DEV_ORDER = ['START', 'J1', 'J2', 'J3', 'J4', 'J5', 'ROOMS'];
+function devJump(target) {
+  const node = target === 'done' ? 'ROOMS' : target;
+  if (!DEV_ORDER.includes(node)) return;
+  devNode = node;
+  ui.startOverlay.hidden = true;
+  reset(); // clears everything, without the opening voiceover
+  devNode = null;
+  for (const name of DEV_ORDER.slice(0, DEV_ORDER.indexOf(node))) {
+    const step = ROUTE[name];
+    if (step.heading) state.heading = step.heading;
+    reveal(step.reveal);
+    if (step.starAt) setStars(state.stars + 1);
+  }
+  state.node = node;
+  state.pos = { x: NODES[node].x, z: NODES[node].z };
+  lastDot = { x: state.pos.x, z: state.pos.z };
+  if (node === 'ROOMS') cam.frame(NODES.ROOMS.x, NODES.ROOMS.z - 0.9, 4.7);
+  else cam.frame(state.pos.x, state.pos.z - 0.8, 6.2);
+  cam.snap();
+  setPhase('ready');
+  if (target === 'done') chooseRoom('12');
 }
 
 // ---------- the single animation loop: movement, camera, overlays, render ----------
@@ -433,6 +460,8 @@ requestAnimationFrame(frame);
 window.stage3 = {
   getState: () => ({ node: state.node, heading: state.heading, phase: state.phase, stars: state.stars, revealedSigns: [...state.revealedSigns], pos: { x: +state.pos.x.toFixed(2), z: +state.pos.z.toFixed(2) }, trail: trail.children.length, session: state.session }),
   hasFloor: (x, z) => map?.hasFloor(x, z),
+  jump: devJump, // dev menu
+  screen: () => (state.phase === 'complete' ? 'done' : state.node),
   teardown() {
     state.session += 1;
     audio.dispose();

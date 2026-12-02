@@ -203,6 +203,58 @@ async function cancelAsk() {
   dispatch({ type: 'CANCEL', attemptId: id });
 }
 
+// ---------- dev menu: jump straight to a screen ----------
+// The session for any screen is worked out by feeding the (pure) state machine
+// the events a learner would cause on the way there.
+let devJumping = false;
+function devJump(id) {
+  let s = initialSession({ micStatus: session.micStatus });
+  const send = (...types) => types.forEach((t) => (s = transition(s, typeof t === 'string' ? { type: t } : t)));
+  const [place, part] = id.split(':');
+  const index = SCENES.findIndex((x) => x.id === place);
+  if (id !== 'intro') send('LISTEN', 'NARRATION_END', 'START');
+  if (index >= 0 || id === 'done') {
+    send('CONTINUE');
+    const upTo = id === 'done' ? SCENES.length : index;
+    for (let k = 0; k < upTo; k++) send('PLAY_FAST', 'FAST_END', 'SKIP', 'FEEDBACK_END', 'SLOW_END', 'CONTINUE', { type: 'ANSWER', choice: SCENES[k].correct }, 'FEEDBACK_END', 'NEXT');
+    if (part === 'ask' || part === 'slow' || part === 'check') send('PLAY_FAST', 'FAST_END');
+    if (part === 'slow' || part === 'check') send('SKIP', 'FEEDBACK_END', 'SLOW_END');
+    if (part === 'check') send('CONTINUE');
+  } else if (id !== 'intro' && id !== 'teach') return;
+
+  audio.stop();
+  recorder.cancel();
+  recBusy = false;
+  if (paused) setPaused(false);
+  ui.subtitle(null);
+  ui.timeWarn(null);
+  remaining = limitMs;
+  warned = false;
+  autoFast = 0;
+  session = s;
+  if (inScene(s)) {
+    scene.show(SCENES[s.sceneIndex].id);
+    scene.setMood('idle');
+  }
+  devJumping = true;
+  react({ ...initialSession(), phase: 'DEV', attemptId: -1 }, s);
+  devJumping = false;
+}
+function devScreen() {
+  const s = session;
+  if (s.phase === P.INTRO) return 'intro';
+  if (s.phase === P.TEACH) return 'teach';
+  if (s.phase === P.COMPLETE) return 'done';
+  const part = [P.FAST_READY, P.FAST_PLAYING, P.TIMEOUT].includes(s.phase)
+    ? 'fast'
+    : [P.ASK_READY, P.MIC_PERMISSION, P.RECORDING, P.MIC_FALLBACK].includes(s.phase)
+      ? 'ask'
+      : [P.ASK_FEEDBACK, P.SKIP_FEEDBACK, P.SLOW_PLAYING, P.SLOW_READY].includes(s.phase)
+        ? 'slow'
+        : 'check';
+  return `${sc().id}:${part}`;
+}
+
 // ---------- end of the stage ----------
 function finish() {
   audio.stop();
@@ -214,6 +266,7 @@ function finish() {
   ui.timeWarn(null);
   ui.announce(SHARED.complete.text);
   audio.play(SHARED.complete);
+  if (devJumping) return; // looking at the last screen is not finishing the stage
   markDone('stage2'); // the learning path shows this stage as done
   if (completeSent) return;
   completeSent = true;
@@ -377,6 +430,8 @@ requestAnimationFrame(frame);
 
 // For the host page and for tests. Read-only; holds no audio.
 window.stage2 = {
+  jump: devJump, // dev menu
+  screen: devScreen,
   getState: () => ({
     phase: session.phase,
     intro: session.intro,

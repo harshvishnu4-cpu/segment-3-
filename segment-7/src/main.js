@@ -264,6 +264,86 @@ function renderCheck(announce) {
   if (announce && text) ui.announce(text);
 }
 
+// ---------- dev menu: jump straight to a screen ----------
+// The state machine is pure, so the session for any screen is worked out by
+// feeding it the events a learner would cause on the way there. No sound plays
+// and nothing is recorded while doing so.
+const DEV_SCREENS = {
+  intro: {},
+  'g-start': { run: 'guided', sceneId: 'S01' },
+  'g-stop1': { run: 'guided', sceneId: 'S03' },
+  'g-stop2': { run: 'guided', sceneId: 'S06' },
+  'g-stop3': { run: 'guided', sceneId: 'S09' },
+  'g-end': { phase: PHASE.GUIDED_END },
+  'i-start': { run: 'independent', sceneId: 'S01' },
+  'i-stop1': { run: 'independent', sceneId: 'S03' },
+  'i-stop2': { run: 'independent', sceneId: 'S06' },
+  'i-stop3': { run: 'independent', sceneId: 'S09' },
+  'i-stop4': { run: 'independent', sceneId: 'S12' },
+  review: { phase: PHASE.REVIEW },
+  check1: { phase: PHASE.CHECK_1 },
+  check2: { phase: PHASE.CHECK_2 },
+  done: { phase: PHASE.COMPLETE },
+};
+let devJumping = false;
+
+function devSession(want) {
+  let s = initialSession({ permission: session.permission, muted: session.muted });
+  if (!want.run && !want.phase) return s;
+  const send = (ev) => (s = transition(s, ev));
+  send({ type: 'START', permission: session.permission, micOptIn: session.micOptIn });
+  for (let guard = 0; guard < 300; guard++) {
+    if (want.phase ? s.phase === want.phase : isPlay(s) && s.run === want.run && s.sceneId === want.sceneId) return s;
+    if (isPlay(s)) {
+      const stop = pendingStop(s);
+      if (stop) {
+        send({ type: 'STOP_REACHED', stop });
+        send({ type: 'SKIP', stop });
+      } else send({ type: 'SCENE_END', sceneId: s.sceneId });
+    } else if (s.phase === PHASE.GUIDED_END) send({ type: 'START' });
+    else if (s.phase === PHASE.REVIEW) send({ type: 'CONTINUE' });
+    else if (checkKey(s)) {
+      send({ type: 'ANSWER', choice: 'B' });
+      send({ type: 'CONTINUE' });
+    } else break;
+  }
+  return s;
+}
+
+function devJump(id) {
+  const want = DEV_SCREENS[id];
+  if (!want) return;
+  const next = devSession(want);
+  stopCtl = null;
+  recorder.cancel();
+  review.stop();
+  player.stop();
+  ui.hideStop();
+  ui.closeSheet();
+  ui.subtitle(null);
+  ui.timeWarn(null);
+  if (paused) setPaused(false);
+  elapsed = 0; // hopping about must not trip the time limit
+  warned = false;
+  busy = false;
+  session = next;
+  devJumping = true;
+  react({ ...initialSession(), phase: 'DEV' }, next, { type: 'DEV_JUMP' });
+  devJumping = false;
+}
+
+function devScreen() {
+  const s = session;
+  const stopOf = { S03: 'stop1', S04: 'stop1', S05: 'stop1', S06: 'stop2', S07: 'stop2', S08: 'stop2', S09: 'stop3', S10: 'stop3', S11: 'stop3', S12: 'stop4', S13: 'stop4' };
+  if (isPlay(s) || isStop(s)) {
+    const k = s.run === 'guided' ? 'g' : 'i';
+    const at = stopOf[s.sceneId];
+    if (!at) return `${k}-start`;
+    return s.run === 'guided' && at === 'stop4' ? 'g-stop3' : `${k}-${at}`;
+  }
+  return { INTRO: 'intro', GUIDED_END: 'g-end', REVIEW: 'review', CHECK_1: 'check1', CHECK_2: 'check2', COMPLETE: 'done' }[s.phase] || 'intro';
+}
+
 function finish() {
   player.showEndFrame();
   ui.subtitle(null);
@@ -272,6 +352,7 @@ function finish() {
   ui.announce(`${COPY.completeTitle}. ${COPY.completeBody}`);
   const cue = findAsset(SOUNDS.complete, AUDIO_EXT);
   if (cue && !session.muted) new Audio(cue).play().catch(() => {});
+  if (devJumping) return; // looking at the last screen is not finishing the stage
   markDone('stage1'); // the learning path shows this stage as done
   if (completeSent) return;
   completeSent = true;
@@ -409,6 +490,8 @@ requestAnimationFrame(frame);
 
 // For the host page and for tests. Read-only; holds no audio.
 window.meetMeera = {
+  jump: devJump, // dev menu
+  screen: devScreen,
   getState: () => ({
     phase: session.phase,
     run: session.run,

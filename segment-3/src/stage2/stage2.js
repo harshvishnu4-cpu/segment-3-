@@ -541,11 +541,13 @@ try {
 }
 r.bg.src = BG.narrator;
 bgKey = 'narrator';
+let begun = false; // the dev menu waits for this before jumping to a scene
 const begin = () => {
+  begun = true;
   // browsers only allow sound after a tap on this page; otherwise show Start
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) needGesture();
   else go('intro');
 };
 if (rig) rig.ready.then(begin, begin);
 else begin();
-window.stage2 = { go, getScene: () => scene, getState: () => ({ sceneId: scene, paused, muted, captionsEnabled: captionsOn, guessAttempts, completed }) };
+window.stage2 = { go, isReady: () => begun, getScene: () => scene, getState: () => ({ sceneId: scene, paused, muted, captionsEnabled: captionsOn, guessAttempts, completed }) };

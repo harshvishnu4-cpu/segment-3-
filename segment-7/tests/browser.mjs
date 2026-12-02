@@ -202,7 +202,7 @@ try {
     check('replay returns to the title screen', s.phase === 'INTRO' && s.sceneId === 'S00');
     check('replay clears recordings and attempts', s.clips === 0 && s.attempts.check1 === 0 && s.visitedStops.length === 0);
 
-    const foreign = log.requests.filter((r) => !r.url.startsWith(BASE) && !r.url.startsWith('blob:') && !r.url.startsWith('data:'));
+    const foreign = log.requests.filter((r) => !r.url.startsWith(new URL(BASE).origin) && !r.url.startsWith('blob:') && !r.url.startsWith('data:'));
     check('no request leaves localhost', foreign.length === 0, foreign.map((r) => r.url).join());
     check('nothing is uploaded (GET only)', log.requests.every((r) => r.method === 'GET'));
     check('no console errors or broken requests', log.errors.length === 0, log.errors.join(' | '));

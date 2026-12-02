@@ -21,16 +21,14 @@
       <div class="panel path">
         <div class="map" id="map">
           <div class="map__col">
-            <div class="map__sidebar"><header class="path__head">
-              <div>
-                <p class="crumb">Communication Skills · Segment 7</p>
-                <h1 class="path__title">Your learning path</h1><p class="path__intro">Build your confidence, one stage at a time.</p>
-              </div>
-              <div class="path__progress"><span id="bar-label"></span><span class="path__bar"><i id="bar"></i></span></div>
-            </header>
-            
-            <aside class="map__aside" id="aside" aria-live="polite"></aside>
-            <section class="path__practice" id="practice" aria-label="In this segment"></section></div>
+            <div class="map__sidebar">
+              <header class="path__head">
+                <p class="crumb">Segment 7</p>
+                <h1 class="path__title">Your learning path</h1>
+                <div class="path__progress"><ol class="path__pips" id="pips" aria-hidden="true"></ol><span id="bar-label"></span></div>
+              </header>
+              <aside class="map__aside" id="aside" aria-live="polite"></aside>
+            </div>
             <ol class="map__nodes" id="nodes"></ol>
           </div>
         </div>
@@ -43,5 +41,6 @@
       <noscript>This page needs JavaScript.</noscript>
     </main>
     <script type="module" src="./src/path.js"></script>
+    <script src="../dev/dev-menu.js" defer></script><!-- DEV MENU -->
   </body>
 </html>
