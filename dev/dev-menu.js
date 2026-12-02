@@ -119,6 +119,22 @@
         ['done', 'Well done (end)'],
       ],
     },
+    {
+      title: 'Segment 7 · Stage 4 · Words Around the Word',
+      page: 'segment-7/stage-4/index.html',
+      key: 's7-4',
+      items: [
+        ['teach', 'Teaching card'],
+        ...[['corridor', 'Corridor'], ['queue', 'Queue'], ['landmark', 'Landmark'], ['mild', 'Mild'], ['urgent', 'Urgent']].flatMap(([id, name]) => [
+          [`${id}:ask`, `${name}: sentence`],
+          [`${id}:hint`, `${name}: first wrong`],
+          [`${id}:done`, `${name}: correct`],
+          [`${id}:shown`, `${name}: meaning given`],
+        ]),
+        ['library', 'Word library'],
+        ['done', 'Well done (end)'],
+      ],
+    },
   ];
 
   // ---------- how each stage jumps, and says where it is ----------
@@ -133,6 +149,7 @@
     's7-1': { ready: () => !!window.meetMeera?.jump, go: (id) => window.meetMeera.jump(id), at: () => window.meetMeera?.screen?.() },
     's7-2': { ready: () => !!window.stage2?.jump, go: (id) => window.stage2.jump(id), at: () => window.stage2?.screen?.() },
     's7-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },
+    's7-4': { ready: () => !!window.stage4?.jump, go: (id) => window.stage4.jump(id), at: () => window.stage4?.screen?.() },
   };
 
   const norm = (path) => path.replace(/index\.html$/, '').replace(/\/+$/, '/');

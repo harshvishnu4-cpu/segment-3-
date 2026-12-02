@@ -44,15 +44,15 @@ These look like art for later stages; no stage uses them until its brief arrives
 
 Stage 3 now uses image (4), the neighbour at her gate; image (5), the clinic receptionist; image (6), the shop supervisor; and four pictures cropped from image (19), the Vocabulary card. See `stage-3/ASSETS.md`.
 
+Stage 4 uses image (7), the bank queue, on its teaching card, and all ten pictures of image (19) in its word library. See `stage-4/ASSETS.md`.
+
 | Drive file | Shows |
 |---|---|
-| image (7) | A long queue at a bank |
 | image (8) | Delivery person on the phone in a market |
 | image (9) | Shop assistant holding a power bank and cable |
 | image (10) | Auto-rickshaw driver |
 | image (11) | Chat with Sana ("Yes, but I can only go after 5.") |
 | image (12) | "and / but / because" card |
-| image (19) | Vocabulary card: the six pictures Stage 3 does not use (excuse me, repeat, slowly, corridor, queue, landmark) |
 | image (20) | Checklist card (short simple words, key word, place or detail, show or point, check) |
 | image (21) to image (26) | Six face portraits: the delivery person and the shop assistant, each annoyed, surprised and smiling |
 

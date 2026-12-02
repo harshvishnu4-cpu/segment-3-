@@ -102,6 +102,29 @@
 .path__pips .is-next {
   background: #fff;
 }
+/* an extra that belongs to the whole segment, not to one stage (Segment 7: the word library) */
+.path__extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 16px 0 14px;
+  border-radius: 99px;
+  background: #2b2e36;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 3px 0 #000;
+}
+.path__extra:hover {
+  background: #353943;
+}
+.path__extra svg {
+  width: 18px;
+  height: 18px;
+}
 
 .map__aside,
 .node__card {
