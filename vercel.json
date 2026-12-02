@@ -3,7 +3,7 @@
   "framework": null,
   "installCommand": "echo \"nothing to install\"",
   "buildCommand": "echo \"no build step: the files are served as they are\"",
-  "outputDirectory": "Segment 3 site",
-  "redirects": [{ "source": "/", "destination": "/segments.html", "permanent": false }],
-  "headers": [{ "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+  "outputDirectory": ".",
+  "redirects": [{ "source": "/", "destination": "/Segment%203%20site/segments.html", "permanent": false }],
+  "headers": [{ "source": "/Segment 3 site/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
 }

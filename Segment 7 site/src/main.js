@@ -256,6 +256,11 @@ function finish() {
   ui.announce(`${COPY.completeTitle}. ${COPY.completeBody}`);
   const cue = findAsset(SOUNDS.complete, AUDIO_EXT);
   if (cue && !session.muted) new Audio(cue).play().catch(() => {});
+  try {
+    localStorage.setItem('segment7.done', '1'); // lets the segments screen show this one as done
+  } catch {
+    /* private mode: the stage still works */
+  }
   if (completeSent) return;
   completeSent = true;
   // The host is told the stage is finished. No audio or speech data is ever included.

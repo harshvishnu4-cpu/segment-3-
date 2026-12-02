@@ -10,13 +10,26 @@ const RM = reducedMotion();
 const $ = (id) => document.getElementById(id);
 
 // ---- the segments ----
-const OPEN = 2; // index of the segment that can be opened (Segment 3)
+const OPEN = 2; // the segment chosen when the page loads (Segment 3)
+// Segments that can be opened, by index. Segment 7 is its own site in the next folder.
+const READY = {
+  2: { name: 'Ask Again', href: './path.html' },
+  6: { name: 'Meet Meera', href: '../Segment%207%20site/index.html', external: true, doneKey: 'segment7.done' },
+};
 const SEGMENTS = Array.from({ length: 10 }, (_, i) => ({
   num: String(i + 1).padStart(2, '0'),
-  name: i === OPEN ? 'Ask Again' : `Segment ${i + 1}`,
-  href: i === OPEN ? './path.html' : null,
+  name: `Segment ${i + 1}`,
+  href: null,
+  ...READY[i],
 }));
 const doneCount = STAGES.filter((s) => readProgress()[s.id] === 'done').length;
+function externalDone(s) {
+  try {
+    return localStorage.getItem(s.doneKey) === '1';
+  } catch {
+    return false;
+  }
+}
 
 // ---- scene settings (design.md 6.1) ----
 const PAGE = 0xf3f4f6;
@@ -65,7 +78,7 @@ RADII.forEach((r, o) => {
 const labels = $('labels');
 const page = new THREE.Color(PAGE);
 const planets = PLANETS.map(([orbit, size], i) => {
-  const open = i === OPEN;
+  const open = !!SEGMENTS[i].href;
   const mat = new THREE.MeshLambertMaterial({ color: open ? 0x1d1f25 : PALE[i % 4] });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(size, 40, 28), mat);
   scene.add(mesh);
@@ -112,9 +125,15 @@ function fillCentre(i) {
   const s = SEGMENTS[i];
   $('c-label').textContent = `Segment ${i + 1}`;
   $('c-name').textContent = s.name;
-  $('c-count').textContent = s.href ? `${doneCount} of ${STAGES.length} stages done` : 'Coming soon';
   const go = $('go');
   go.disabled = !s.href;
+  if (s.external) {
+    const done = externalDone(s);
+    $('c-count').textContent = done ? '1 of 1 stage done' : '0 of 1 stage done';
+    $('go-text').textContent = done ? 'Open' : 'Start';
+    return;
+  }
+  $('c-count').textContent = s.href ? `${doneCount} of ${STAGES.length} stages done` : 'Coming soon';
   $('go-text').textContent = !s.href ? 'Coming soon' : doneCount === 0 ? 'Start' : doneCount >= STAGES.length ? 'Open' : 'Continue';
 }
 
@@ -175,7 +194,8 @@ function openSegment() {
   leaving = true;
   const payload = { kicker: `Segment ${chosen + 1}`, title: s.name };
   try {
-    sessionStorage.setItem(COVER_KEY, JSON.stringify(payload));
+    // the launch cover is finished by the learning-path page; another site has none
+    if (!s.external) sessionStorage.setItem(COVER_KEY, JSON.stringify(payload));
   } catch {
     /* ignore */
   }

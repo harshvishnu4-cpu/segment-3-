@@ -332,9 +332,9 @@ try {
       await page.waitForFunction(() => document.querySelector('.mic')?.dataset.state === 'rec');
       await page.waitForTimeout(300);
       const b = {};
-      for (const sel of ['.prompt', '.bubble', '.mic-row', '.hints', '.mic-status', '.hud-btn']) b[sel] = await page.locator(sel).boundingBox();
+      for (const sel of ['.prompt', '.bubble', '.mic-row', '.hints', '.mic-status', '.hud .hud-btn', '.hud-back']) b[sel] = await page.locator(sel).boundingBox();
       const face = await page.locator('.fig--ananya .f-head').boundingBox();
-      const pairs = [['.prompt', '.bubble'], ['.prompt', '.mic-row'], ['.bubble', '.mic-row'], ['.bubble', '.hints'], ['.mic-row', '.hints'], ['.prompt', '.hud-btn'], ['.mic-status', '.hints'], ['.mic-status', '.mic-row']];
+      const pairs = [['.prompt', '.bubble'], ['.prompt', '.mic-row'], ['.bubble', '.mic-row'], ['.bubble', '.hints'], ['.mic-row', '.hints'], ['.prompt', '.hud .hud-btn'], ['.prompt', '.hud-back'], ['.mic-status', '.hints'], ['.mic-status', '.mic-row']];
       const clash = pairs.filter(([x, y]) => boxesOverlap(b[x], b[y])).map((p) => p.join(' x '));
       check(`${name}: stop ${i + 1} controls do not overlap`, clash.length === 0, clash.join(', '));
       const faceHit = ['.prompt', '.bubble', '.mic-row', '.hints', '.mic-status'].filter((sel) => boxesOverlap(b[sel], face));

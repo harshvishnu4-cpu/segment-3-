@@ -15,16 +15,20 @@ const ICON = {
   check: svg(`<path ${S} stroke-width="3" d="M5 12.500l4.500 4.500L19 7.500"/>`),
   retry: svg(`<path ${S} d="M19 12a7 7 0 1 1-2.600-5.400"/><path fill="currentColor" d="M20.500 3.200v6h-6z"/>`),
   dash: svg(`<path ${S} d="M7 12h10"/>`),
+  back: svg(`<path ${S} stroke-width="2.800" d="M14.500 5.500L8 12l6.500 6.500"/>`),
 };
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const RING = 2 * Math.PI * 46;
+// Where the back arrow goes: the segments screen, unless the host page says otherwise.
+const BACK_URL = esc(window.lessonConfig?.backUrl || '../Segment%203%20site/segments.html');
 
 export function createUI(app, { onAction }) {
   app.innerHTML = `
     <div class="frame" data-phase="INTRO">
       <div class="stage">
         <div class="scene" aria-hidden="true"></div>
+        <a class="hud-btn hud-back" href="${BACK_URL}" aria-label="Back to all segments">${ICON.back}</a>
         <div class="hud">
           <button class="hud-btn" type="button" data-act="mute" aria-pressed="false" aria-label="Sound on. Turn sound off">${ICON.sound}</button>
         </div>

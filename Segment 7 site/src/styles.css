@@ -366,9 +366,16 @@ img.fig__art {
   color: #fff;
   font-size: max(18px, calc(var(--u) * 1.6));
 }
-.timewarn {
+.hud-back {
   position: absolute;
   top: calc(var(--u) * 1.4);
+  left: calc(var(--u) * 1.4);
+  z-index: 12;
+  text-decoration: none;
+}
+.timewarn {
+  position: absolute;
+  top: calc(var(--u) * 1.4 + max(44px, calc(var(--u) * 3.6)) + 8px);
   left: calc(var(--u) * 1.4);
   z-index: 12;
   padding: 0.35em 0.9em;
