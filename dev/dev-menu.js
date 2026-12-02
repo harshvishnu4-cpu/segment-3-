@@ -102,6 +102,23 @@
         ['done', 'Great! (end)'],
       ],
     },
+    {
+      title: 'Segment 7 · Stage 3 · Speak in the Gap',
+      page: 'segment-7/stage-3/index.html',
+      key: 's7-3',
+      items: [
+        ['intro', 'Title'],
+        ['teach', 'Take turns'],
+        ...[['clinic', 'Clinic'], ['shop', 'Shop'], ['neighbour', 'Neighbour']].flatMap(([id, name]) => [
+          [`${id}:setup`, `${name}: start call`],
+          [`${id}:gap1`, `${name}: gap 1`],
+          [`${id}:gap2`, `${name}: gap 2`],
+          [`${id}:review`, `${name}: review`],
+          [`${id}:check`, `${name}: self-check`],
+        ]),
+        ['done', 'Well done (end)'],
+      ],
+    },
   ];
 
   // ---------- how each stage jumps, and says where it is ----------
@@ -115,6 +132,7 @@
     's3-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },
     's7-1': { ready: () => !!window.meetMeera?.jump, go: (id) => window.meetMeera.jump(id), at: () => window.meetMeera?.screen?.() },
     's7-2': { ready: () => !!window.stage2?.jump, go: (id) => window.stage2.jump(id), at: () => window.stage2?.screen?.() },
+    's7-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },
   };
 
   const norm = (path) => path.replace(/index\.html$/, '').replace(/\/+$/, '/');

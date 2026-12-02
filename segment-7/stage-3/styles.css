@@ -1,0 +1,855 @@
+@import '../src/styles.css'; /* the shared shell: top bar, panel, buttons, cards */
+/* Stage 3, "Speak in the Gap". Only what this stage adds.
+   One call screen: a round portrait, the name, and one thing underneath
+   (waveform, microphone, review or self-check). Sizes use --u (1% of the frame
+   width) with pixel minimums, as in Stages 1 and 2. */
+
+/* fonts are one folder further up from here */
+@font-face {
+  font-family: 'Outfit Variable';
+  src: url('../assets/fonts/outfit-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Switzer';
+  src: url('../assets/fonts/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.s3 {
+  --s3-cream: #f8f1e1;
+  --s3-teal: #0f6b66;
+  --s3-teal-soft: #b9ddd6;
+  --s3-you: #8a4fb0;
+  --s3-you-soft: #e4cff1;
+  --s3-lip: #dccfb2;
+  background: var(--s3-cream);
+}
+
+/* ---------- backdrop: the place, blurred and washed out, so it stays quiet ---------- */
+.s3-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.s3-backdrop img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.s3-backdrop img.is-on {
+  opacity: 1;
+}
+.s3-backdrop img[data-mode='call'] {
+  transform: scale(1.08); /* keeps the soft edge of the blur off screen */
+}
+.s3[data-backdrop='call'] .s3-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(250 244 230 / 0.74);
+}
+
+/* ---------- three dots: one per call ---------- */
+.s3-dots {
+  position: absolute;
+  top: calc(var(--u) * 1.6);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: max(7px, calc(var(--u) * 0.8));
+  margin: 0;
+  padding: max(7px, calc(var(--u) * 0.7)) max(10px, calc(var(--u) * 1.1));
+  list-style: none;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 3px 0 var(--s3-lip);
+}
+.s3-dots li {
+  width: max(10px, calc(var(--u) * 1.05));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #cfd3da; /* a call still to come */
+}
+.s3-dots li.is-current {
+  background: #fff;
+  box-shadow: inset 0 0 0 max(3px, calc(var(--u) * 0.28)) #1d1f25; /* a ring: the call in progress */
+}
+.s3-dots li.is-done {
+  background: #2fae62;
+}
+.s3-dots--card {
+  position: static;
+  transform: none;
+  align-self: center;
+  box-shadow: none;
+  background: #f3f4f6;
+}
+
+/* ---------- the call ---------- */
+.s3-call {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: center; /* portrait, name and the part underneath sit together in the middle */
+  justify-items: center;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 5.6) calc(var(--u) * 4) calc(var(--u) * 2.4);
+  text-align: center;
+}
+.s3 .hud {
+  display: flex;
+  gap: max(8px, calc(var(--u) * 0.7));
+}
+.s3-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.9);
+}
+.s3-who.is-in {
+  animation: s3-in 0.26s ease-out both;
+}
+@keyframes s3-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.s3-portrait {
+  width: max(96px, calc(var(--u) * 17));
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  border: max(4px, calc(var(--u) * 0.45)) solid #fff;
+  background: #e9dfc8;
+  box-shadow: 0 max(4px, calc(var(--u) * 0.45)) 0 var(--s3-lip);
+  transition: width 0.3s ease;
+}
+.s3-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.s3-name {
+  margin: 0;
+  font-family: var(--display);
+  font-size: max(20px, calc(var(--u) * 2.5));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text);
+}
+.s3-role {
+  margin-top: 0.25em;
+  font-size: max(13px, calc(var(--u) * 1.45));
+  color: var(--body-2);
+}
+.s3-mid {
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.s3-caption {
+  max-width: min(100%, calc(var(--u) * 70));
+  padding: 0.45em 1.1em;
+  border-radius: max(12px, calc(var(--u) * 1.2));
+  background: rgb(22 24 29 / 0.88);
+  color: #fff;
+  font-size: max(14px, calc(var(--u) * 1.6));
+  line-height: 1.35;
+}
+.s3-caption b {
+  font-weight: 700;
+  margin-right: 0.35em;
+}
+.s3-caption b::after {
+  content: ':';
+}
+.s3-caption em {
+  opacity: 0.7;
+  font-style: normal;
+}
+
+/* setup */
+.s3-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+}
+.s3-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  max-width: max(280px, calc(var(--u) * 52));
+  font-size: max(14px, calc(var(--u) * 1.6));
+  line-height: 1.35;
+  color: var(--body-2);
+}
+.s3-note .icon {
+  color: var(--s3-teal);
+}
+.s3-note--busy {
+  color: var(--s3-teal);
+  font-weight: 600;
+}
+.s3 .btn .icon {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+/* someone is speaking: the waveform */
+.s3-speak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+}
+.s3-wave {
+  display: flex;
+  align-items: center;
+  gap: max(3px, calc(var(--u) * 0.45));
+  height: max(64px, calc(var(--u) * 9.5));
+}
+.s3-wave i {
+  width: max(4px, calc(var(--u) * 0.6));
+  height: 100%;
+  border-radius: 99px;
+  background: var(--s3-teal);
+  transform: scaleY(0.08);
+  transition: transform 0.09s linear;
+}
+.s3-state {
+  font-size: max(13px, calc(var(--u) * 1.45));
+  color: var(--body-2);
+}
+.s3-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.9em;
+  margin-right: 0.5em;
+  vertical-align: -0.05em;
+}
+.s3-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: s3-bar 0.9s ease-in-out infinite;
+}
+.s3-bars i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.s3-bars i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.s3-bars i:nth-child(4) {
+  animation-delay: 0.45s;
+}
+@keyframes s3-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.s3-narration.is-waiting {
+  color: var(--muted);
+}
+
+/* the learner's turn: prompt, microphone with the countdown ring, Done */
+.s3-gap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.3);
+  width: 100%;
+  animation: s3-slide 0.22s ease-out both;
+}
+@keyframes s3-slide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.s3-prompt {
+  font-family: var(--display);
+  font-size: max(22px, calc(var(--u) * 3));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--text);
+}
+.s3-gap__row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: calc(var(--u) * 2.4);
+  width: 100%;
+}
+.s3-gap__row .s3-done {
+  justify-self: start;
+}
+.s3-mic {
+  position: relative;
+  width: max(104px, calc(var(--u) * 13));
+  aspect-ratio: 1;
+}
+.s3-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+.s3-ring circle {
+  fill: none;
+}
+.s3-ring__track {
+  stroke: #fff;
+  stroke-width: 7;
+}
+.s3-ring__main {
+  stroke: #2fae62;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.s3-ring__grace {
+  stroke: var(--amber);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.s3-mic__disc {
+  position: absolute;
+  inset: 13%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #9aa0ab;
+  color: #fff;
+  font-size: max(34px, calc(var(--u) * 4.4));
+  box-shadow: 0 3px 0 #7c828d;
+  transition: background-color 0.2s ease;
+}
+.s3-mic[data-state='rec'] .s3-mic__disc {
+  background: var(--rec);
+  box-shadow: 0 3px 0 #7d1b1b;
+  animation: s3-pulse 1.6s ease-in-out infinite;
+}
+.s3-mic[data-state='aloud'] .s3-mic__disc {
+  background: #1d1f25;
+  box-shadow: 0 3px 0 #000;
+}
+@keyframes s3-pulse {
+  50% {
+    transform: scale(1.045);
+  }
+}
+.s3-micline[data-state='wait'] .mic-dot {
+  background: #9aa0ab;
+  animation: none;
+}
+.s3-micline[data-state='aloud'] .mic-dot {
+  background: #2fae62;
+  animation: none;
+}
+.s3-micline {
+  font-variant-numeric: tabular-nums;
+}
+
+/* review: two players, yours first */
+.s3-review {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.4);
+}
+.s3-players {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 1.4);
+}
+.s3-player {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 1.7);
+  border-radius: max(14px, calc(var(--u) * 1.8));
+  background: rgb(255 255 255 / 0.62);
+  text-align: left;
+}
+.s3-player.is-step {
+  background: #fff;
+  box-shadow: 0 3px 0 var(--s3-lip);
+}
+.s3-player__body {
+  flex: 1;
+  min-width: 0;
+}
+.s3-player__title {
+  font-family: var(--display);
+  font-size: max(15px, calc(var(--u) * 1.75));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.s3-play {
+  flex: none;
+  width: max(48px, calc(var(--u) * 5.4));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #1d1f25;
+  color: #fff;
+  font-size: max(18px, calc(var(--u) * 2));
+  box-shadow: 0 3px 0 #000;
+}
+.s3-play:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.s3-play:disabled {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  box-shadow: 0 3px 0 #cfd3da;
+}
+/* five turns as two lanes: the other person above, you (or the model) below */
+.s3-turns {
+  display: flex;
+  gap: max(3px, calc(var(--u) * 0.4));
+  margin: max(7px, calc(var(--u) * 0.8)) 0 0;
+  padding: 0;
+  list-style: none;
+  height: max(19px, calc(var(--u) * 2.1));
+}
+.s3-turn {
+  flex: 1;
+  height: max(8px, calc(var(--u) * 0.85));
+  border-radius: 99px;
+  background: var(--s3-teal-soft);
+  transition: background-color 0.15s ease;
+}
+.s3-turn--you,
+.s3-turn--model {
+  margin-top: max(10px, calc(var(--u) * 1.15));
+  background: var(--s3-you-soft);
+}
+.s3-turn.is-now,
+.s3-turn.is-done {
+  background: var(--s3-teal);
+}
+.s3-turn--you.is-now,
+.s3-turn--you.is-done,
+.s3-turn--model.is-now,
+.s3-turn--model.is-done {
+  background: var(--s3-you);
+}
+.s3-turn.is-now {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.s3-turnline {
+  min-height: 2.8em;
+  font-size: max(15px, calc(var(--u) * 1.75));
+  line-height: 1.4;
+  color: var(--text);
+}
+.s3-turnline b {
+  font-weight: 700;
+}
+
+/* self-check: three boxes, nothing is scored */
+.s3-check {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: calc(var(--u) * 1.1);
+  padding: calc(var(--u) * 1.9) calc(var(--u) * 2.2);
+  border-radius: max(16px, calc(var(--u) * 2));
+  background: #fff;
+  box-shadow: 0 3px 0 var(--s3-lip);
+  text-align: left;
+  max-height: 100%;
+  overflow: auto;
+}
+.s3-check__lead {
+  font-family: var(--display);
+  font-size: max(16px, calc(var(--u) * 1.9));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.s3-minis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.9);
+}
+.s3 .s3-mini {
+  min-width: 0;
+  min-height: max(44px, calc(var(--u) * 3.8));
+  font-size: max(14px, calc(var(--u) * 1.55));
+}
+.s3-mini.is-playing {
+  background: #1d1f25;
+  color: #fff;
+  --edge: #000;
+}
+.s3-ticks {
+  display: grid;
+  gap: max(2px, calc(var(--u) * 0.25));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-tick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: max(10px, calc(var(--u) * 1.1));
+  min-height: max(44px, calc(var(--u) * 4.2));
+  padding: 0.25em 0.7em;
+  margin: 0 -0.7em;
+  border-radius: max(10px, calc(var(--u) * 1.1));
+  font-size: max(15px, calc(var(--u) * 1.75));
+  line-height: 1.3;
+  cursor: pointer;
+}
+.s3-tick:hover {
+  background: #f3f4f6;
+}
+.s3-tick input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.s3-tick__box {
+  flex: none;
+  width: max(26px, calc(var(--u) * 2.6));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: max(7px, calc(var(--u) * 0.7));
+  border: 2.5px solid #1d1f25;
+  color: transparent;
+  font-size: max(15px, calc(var(--u) * 1.5));
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+.s3-tick input:checked + .s3-tick__box {
+  background: #1d1f25;
+  color: #fff;
+  transform: scale(1.06);
+}
+.s3-tick input:focus-visible + .s3-tick__box {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.s3-fb {
+  min-height: 1.35em;
+  font-size: max(14px, calc(var(--u) * 1.6));
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--body-2);
+}
+.s3-fb[data-kind='good'] {
+  color: var(--good);
+}
+.s3-quiet {
+  padding: 0.55em 0.9em;
+  border-radius: max(10px, calc(var(--u) * 1.1));
+  background: var(--fix-soft);
+  color: var(--fix);
+  font-size: max(14px, calc(var(--u) * 1.6));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.s3-check .actions {
+  justify-content: flex-end;
+  margin-top: 0;
+}
+
+/* ---------- review and self-check: portrait to the side ---------- */
+.s3[data-layout='side'] .s3-call {
+  grid-template-columns: minmax(0, 27%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(var(--u) * 3);
+}
+.s3[data-layout='side'] .s3-who {
+  grid-row: 1 / span 2;
+}
+.s3[data-layout='side'] .s3-portrait {
+  width: max(84px, calc(var(--u) * 12));
+}
+.s3[data-layout='side'] .s3-caption {
+  grid-column: 2;
+}
+
+/* ---------- teaching card ---------- */
+.s3-teach {
+  gap: calc(var(--u) * 1.3);
+}
+.s3-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--display);
+  font-size: max(15px, calc(var(--u) * 1.9));
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.s3-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.s3-step__icon {
+  width: 2.1em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--s3-teal);
+  color: #fff;
+}
+.s3-step__icon .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+.s3-steps__arrow {
+  color: #9aa0ab;
+}
+.s3-words__lead {
+  font-size: max(14px, calc(var(--u) * 1.55));
+  color: var(--body-2);
+}
+.s3-words {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(var(--u) * 1.1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-words li {
+  border-radius: max(12px, calc(var(--u) * 1.4));
+  overflow: hidden;
+  background: #e6f1e4;
+}
+.s3-words img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 440 / 394;
+  object-fit: cover;
+}
+.s3-words b {
+  display: block;
+  padding: 0.35em 0.3em 0.55em;
+  font-family: var(--display);
+  font-size: max(14px, calc(var(--u) * 1.7));
+  font-weight: 700;
+  color: #0c4a47;
+}
+.s3-steps--recap {
+  font-size: max(17px, calc(var(--u) * 2.3));
+}
+
+/* ---------- short landscape screens: portrait to the side for every screen ---------- */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .s3 .s3-call {
+    grid-template-columns: minmax(0, 27%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: calc(var(--u) * 3);
+    padding: max(44px, calc(var(--u) * 5.6)) calc(var(--u) * 3) 10px;
+  }
+  .s3 .s3-who {
+    grid-row: 1 / span 2;
+  }
+  .s3 .s3-portrait {
+    width: max(84px, calc(var(--u) * 12));
+  }
+  .s3 .s3-caption {
+    grid-column: 2;
+  }
+  .s3-gap {
+    gap: 6px;
+  }
+  .s3-mic {
+    width: 96px;
+  }
+  /* self-check: the boxes on the left, the buttons in a column on the right */
+  .s3-check {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'ticks minis' 'ticks actions' 'fb actions' 'quiet quiet';
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 10px 14px;
+  }
+  .s3-check__lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .s3-minis {
+    grid-area: minis;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .s3-ticks {
+    grid-area: ticks;
+  }
+  .s3-fb {
+    grid-area: fb;
+  }
+  .s3-quiet {
+    grid-area: quiet;
+  }
+  .s3-check .actions {
+    grid-area: actions;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .s3-check .btn {
+    min-width: 0;
+    padding: 0 1em;
+  }
+  .s3-player {
+    padding: 8px 10px;
+  }
+  .s3-turnline {
+    min-height: 2.6em;
+  }
+}
+
+/* ---------- portrait: one centred column ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .s3-call,
+  .s3[data-layout='side'] .s3-call {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 64px 16px 18px;
+    gap: 14px;
+  }
+  .s3[data-layout='side'] .s3-who {
+    grid-row: auto;
+  }
+  .s3[data-layout='side'] .s3-who {
+    flex-direction: row;
+    text-align: left;
+    gap: 12px;
+  }
+  .s3[data-layout='side'] .s3-portrait {
+    width: 64px;
+  }
+  .s3[data-layout='side'] .s3-caption {
+    grid-column: auto;
+  }
+  .s3-dots {
+    top: 14px;
+  }
+  .s3-portrait {
+    width: min(46cqw, 190px);
+  }
+  .s3-mid {
+    align-content: center;
+  }
+  .s3-players {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .s3-player {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+  .s3-gap {
+    gap: 16px;
+  }
+  .s3-gap__row {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 14px;
+  }
+  .s3-gap__row > span:first-child {
+    display: none;
+  }
+  .s3-gap__row .s3-done {
+    justify-self: center;
+    order: 3;
+  }
+  .s3-mic {
+    width: 132px;
+  }
+  .s3-check {
+    padding: 16px;
+    gap: 10px;
+  }
+  .s3-check .actions {
+    justify-content: stretch;
+  }
+  .s3-check .actions .btn {
+    flex: 1;
+  }
+  .s3-words {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .s3-steps {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* ---------- reduced motion: no pulse, slide or scale; the timer still shows ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .s3-who.is-in,
+  .s3-gap,
+  .s3-bars i,
+  .s3-mic[data-state='rec'] .s3-mic__disc {
+    animation: none;
+  }
+  .s3-backdrop img,
+  .s3-wave i,
+  .s3-portrait,
+  .s3-tick__box {
+    transition: none;
+  }
+  .s3-tick input:checked + .s3-tick__box {
+    transform: none;
+  }
+}
+
+/* the captions button shows when it is on */
+.s3 .hud-btn[aria-pressed='true'][data-act='cc'] {
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 3px 0 #000;
+}
