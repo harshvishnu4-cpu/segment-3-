@@ -28,6 +28,7 @@ export const READY = {
   7: {
     name: 'Meet Meera',
     href: './segment-7/index.html',
+    coverKey: 'segment7.cover', // segment-7/src/cover.js finishes the launch animation
     progress: singleStage('segment7.done'),
   },
 };
