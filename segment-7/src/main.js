@@ -10,6 +10,7 @@ import { createRecorder } from './recorder.js';
 import { createReviewPlayer } from './review-player.js';
 import { createUI } from './ui.js';
 import { findAsset, AUDIO_EXT } from './assets.js';
+import { markDone } from './stages.js';
 
 // Development switches (not shown to learners): ?speed=6 plays scenes faster,
 // ?budget=20000 shortens the time limit, ?fakeMic=1 swaps in a silent test recorder.
@@ -267,15 +268,11 @@ function finish() {
   player.showEndFrame();
   ui.subtitle(null);
   ui.timeWarn(null);
-  ui.complete({ hasNext: !!window.lessonConfig?.nextActivityUrl, ended: false });
+  ui.complete({ hasNext: true, ended: false });
   ui.announce(`${COPY.completeTitle}. ${COPY.completeBody}`);
   const cue = findAsset(SOUNDS.complete, AUDIO_EXT);
   if (cue && !session.muted) new Audio(cue).play().catch(() => {});
-  try {
-    localStorage.setItem('segment7.done', '1'); // lets the segments screen show this one as done
-  } catch {
-    /* private mode: the stage still works */
-  }
+  markDone('stage1'); // the learning path shows this stage as done
   if (completeSent) return;
   completeSent = true;
   // The host is told the stage is finished. No audio or speech data is ever included.
@@ -341,7 +338,7 @@ async function onAction(act, value) {
       setPaused(false);
       break;
     case 'next': {
-      const url = window.lessonConfig?.nextActivityUrl;
+      const url = window.lessonConfig?.nextActivityUrl || './path.html'; // back to the path, which turns to the next stage
       window.dispatchEvent(new CustomEvent('activityContinue', { detail: { activity: 'meet-meera' } }));
       if (url) window.location.href = url;
       else ui.complete({ hasNext: false, ended: true });

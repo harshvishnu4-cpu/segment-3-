@@ -1,5 +1,6 @@
 @import './design.css'; /* first, so this page's rules win in every build */
-/* Learning path (design.md 6.2). Loaded after design.css. */
+/* Learning path: a winding map of round stage buttons. Loaded after design.css.
+   Used by every segment's path page. */
 .path-page .tb-place {
   text-decoration: none;
   color: #fff;
@@ -7,37 +8,67 @@
 .path {
   position: relative;
 }
-.path__head {
+.map {
   position: absolute;
-  left: clamp(20px, 16.500vw, 340px);
-  top: clamp(18px, 6.500vh, 68px);
-  z-index: 3;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 110px;
+}
+.map__col {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 0 16px 56px;
+}
+
+/* ---- banner: which segment, and how far along ---- */
+.path__head {
+  position: sticky;
+  top: 12px;
+  z-index: 5;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 4px 0 #000;
+}
+.path__head .crumb {
+  margin: 0 0 2px;
+  color: #a3a7b1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .path__title {
   margin: 0;
   font-family: var(--kw-display);
-  font-size: clamp(24px, 16px + 1.100vw, 32px);
+  font-size: clamp(19px, 15px + 0.800vw, 24px);
   font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 .path__progress {
+  flex: none;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 6px;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .path__bar {
-  width: 140px;
+  width: 96px;
   height: 6px;
   border-radius: 99px;
-  background: #e1e4ea;
+  background: #3a3d45;
   overflow: hidden;
 }
 .path__bar i {
@@ -48,262 +79,480 @@
   background: var(--path);
   transition: width 0.9s ease;
 }
-.path__hint {
+
+/* ---- the stops ---- */
+.map__nodes {
+  --swing: 92px; /* how far the path wanders from the centre line */
+  list-style: none;
+  margin: 0;
+  padding: 66px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.node {
+  --x: calc(var(--w) * var(--swing));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.node__row {
+  position: relative;
+  transform: translateX(var(--x));
+}
+.node__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 70px;
+  margin-bottom: 8px; /* room for the lip */
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d1f25;
+  --edge: #c9cdd5;
+  box-shadow: 0 8px 0 var(--edge);
+  cursor: pointer;
+  transition: filter 0.1s ease, background-color 0.15s ease;
+}
+.node__btn:hover,
+.node__btn:active {
+  filter: brightness(0.94);
+}
+.node__btn .icon {
+  width: 34px;
+  height: 34px;
+}
+.node__num {
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+.node.is-done .node__btn {
+  background: var(--path);
+  color: #fff;
+  --edge: #1f8a4a;
+}
+.node.is-next .node__btn {
+  background: #1d1f25;
+  color: #fff;
+  --edge: #000;
+}
+/* the stage to do next wears a green ring */
+.node.is-next .node__btn::before {
+  content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 14px;
+  inset: -9px -9px -15px;
+  border-radius: 50%;
+  border: 5px solid var(--path);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.node.is-soon .node__btn {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  --edge: #cfd3da;
+}
+.node.is-finish .node__btn {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  --edge: #cfd3da;
+}
+.node.is-finish.is-complete .node__btn {
+  background: var(--butter);
+  color: #8a5a00;
+  --edge: #e2c16b;
+}
+.node.is-chosen .node__btn {
+  outline: 3px solid var(--accent);
+  outline-offset: 5px;
+}
+/* "Start" flag over the next stage */
+.node__flag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--good);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px #e1e4ea, 0 3px 0 2px #e1e4ea;
+  animation: flag-bob 1.6s ease-in-out infinite;
+}
+.node__flag::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  box-shadow: 2px 2px 0 #e1e4ea;
+  transform: translateX(-50%) rotate(45deg);
+}
+@keyframes flag-bob {
+  50% {
+    transform: translateX(-50%) translateY(-5px);
+  }
+}
+/* the stage's name, on the outer side of the bend */
+.node__name {
+  position: absolute;
+  top: 35px;
+  left: calc(100% + 16px);
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: 150px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.node:nth-child(8n + 6) .node__name,
+.node:nth-child(8n + 7) .node__name,
+.node:nth-child(8n + 8) .node__name {
+  left: auto;
+  right: calc(100% + 16px);
+  text-align: right;
+}
+.node.is-done .node__name,
+.node.is-next .node__name {
+  color: var(--text);
+}
+
+/* ---- the card under the chosen stop ---- */
+.node__card {
+  position: relative;
+  width: 100%;
+  padding: 18px 20px 20px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 14px 28px -16px rgba(16, 24, 40, 0.4);
+}
+.node__card::before {
+  /* points up at its stop */
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: calc(50% + var(--x));
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 4px 0 0 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+.details__label {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 500;
-  text-align: center;
-}
-
-/* ---- the dial ---- */
-.dial {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  --fs: clamp(68px, 42px + 4.400vw, 120px);
-}
-.dial__arc {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.dial__arc circle {
-  stroke: #cfd3da;
-  stroke-width: 1.500;
-  stroke-dasharray: 1;
-}
-.dial__nodes {
-  position: absolute;
-  left: var(--cx);
-  top: var(--cy);
-  width: 0;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-}
-.stop__dot {
-  position: absolute;
-  left: var(--R);
-  top: 0;
-  width: 14px;
-  height: 14px;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 2px #b9bec8;
-}
-.stop__dot svg {
-  width: 70%;
-  height: 70%;
-}
-.stop.is-done .stop__dot {
-  width: 20px;
-  height: 20px;
-  background: var(--path);
-  box-shadow: none;
-}
-.stop.is-next .stop__dot {
-  width: 16px;
-  height: 16px;
-  background: #1d1f25;
-  box-shadow: 0 0 0 6px rgba(29, 31, 37, 0.08);
-}
-.stop.is-next .stop__dot::after {
-  content: '';
-  position: absolute;
-  inset: -7px;
-  border-radius: 50%;
-  border: 2px solid var(--path);
-  animation: kwRing 2.2s ease-out infinite;
-}
-.stop.is-finish .stop__dot {
-  box-shadow: inset 0 0 0 2px #e2a53a;
-}
-@keyframes kwRing {
-  0% {
-    transform: scale(0.9);
-    opacity: 1;
-  }
-  70%,
-  100% {
-    transform: scale(1.14);
-    opacity: 0;
-  }
-}
-.stop__num {
-  position: absolute;
-  left: calc(var(--R) + 26px);
-  top: 0;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 18px;
-  background: transparent;
-  color: #9aa0ab;
-  font-family: 'Roboto Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-feature-settings: 'zero' 1;
-  font-size: var(--fs);
   font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  transform-origin: 0 50%;
-  cursor: pointer;
-}
-.stop.is-focus .stop__num {
-  color: #1d1f25;
-}
-.stop.is-done .stop__num {
-  color: #2e8b4e;
-}
-.stop.is-finish .stop__num {
-  color: #e2a53a;
-}
-
-/* ---- details beside the number in focus ---- */
-.dial__details {
-  position: absolute;
-  left: calc(var(--cx) + var(--R) + 26px + var(--fs) * 1.200 + 50px);
-  top: var(--cy);
-  translate: 0 -50%;
-  width: min(520px, 46vw);
-  z-index: 2;
-}
-.details__label {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
 }
 .is-done .details__label {
   color: var(--good);
 }
 .is-next .details__label {
-  color: var(--text);
+  color: var(--accent);
 }
 .details__name {
-  margin: 2px 0 4px;
+  margin: 2px 0 6px;
   font-family: var(--kw-display);
-  font-size: clamp(20px, 14px + 0.700vw, 24px);
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 .details__desc {
-  color: #8a909c;
-  font-size: clamp(17px, 13px + 0.420vw, 19px);
-  line-height: 1.5;
+  margin: 0;
+  color: var(--body-2);
+  font-size: 15.500px;
+  line-height: 1.45;
 }
 .details__contents {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin: 10px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.500px;
   font-weight: 600;
 }
 .details__contents .icon {
   width: 16px;
   height: 16px;
+  flex: none;
 }
 .details__actions {
   display: flex;
   align-items: center;
-  gap: 22px;
+  flex-wrap: wrap;
+  gap: 16px;
   margin-top: 16px;
 }
 .path-btn {
-  min-height: 54px;
-  padding: 12px 24px;
-  gap: 10px;
-  font-size: 17px;
-  --kw-lift: 4px;
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: 16px;
+  gap: 8px;
 }
 .path-btn .icon {
   width: 18px;
   height: 18px;
 }
 .path-link {
-  padding: 0;
+  min-height: 44px;
+  padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--accent);
-  font-size: 15px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 480px) {
+  .map__nodes {
+    --swing: 64px;
+  }
+  .node__name {
+    max-width: 104px;
+    font-size: 13px;
+  }
   .path__head {
-    left: 18px;
-    top: 14px;
+    padding: 12px 16px;
   }
-  /* the details move under the big number */
-  .dial__details {
-    left: calc(var(--cx) + var(--R) + 26px);
-    top: calc(var(--cy) + var(--fs) * 0.750);
-    translate: 0 0;
-    width: calc(100vw - var(--cx) - var(--R) - 60px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stop.is-next .stop__dot::after {
-    animation: none;
-  }
-  .path__bar i {
-    transition: none;
-  }
-}
-
-/* ---- responsive: easy-to-tap numbers, details that never run off the screen ---- */
-.stop__num {
-  min-width: 48px;
-  min-height: 48px;
-}
-.dial__details {
-  max-width: calc(100vw - var(--cx) - var(--R) - var(--fs) * 1.2 - 100px);
-}
-@media (max-width: 600px) {
-  .dial__details {
-    max-width: none;
-  }
-  .details__desc {
-    font-size: 16px;
-  }
-  .path-btn {
-    min-height: 52px;
-  }
-  .path__hint {
-    display: none;
+  .path__bar {
+    width: 72px;
   }
 }
 @media (max-height: 520px) {
   .path__head {
-    top: 10px;
+    position: static;
+  }
+  .map__nodes {
+    padding-top: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node__flag {
+    animation: none;
+  }
+}
+
+/* ---- the dashed trail behind the stops ---- */
+.map__nodes {
+  position: relative;
+}
+.map__trail {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.map__trail path {
+  fill: none;
+  stroke: #dfe2e8;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 2 20;
+}
+.map__trail .map__trail-done {
+  stroke: var(--path);
+  opacity: 0.55;
+}
+.node__row,
+.node__card {
+  z-index: 1;
+}
+.node__card {
+  position: relative;
+}
+
+/* the big stage number in the corner of a card */
+.details__big {
+  position: absolute;
+  right: 18px;
+  top: 6px;
+  color: #eef0f4;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+.node__card > :not(.details__big),
+.map__aside > :not(.details__big) {
+  position: relative;
+}
+.map__aside {
+  display: none;
+}
+
+/* ---- wide screens: the map on the left, the chosen stage's card beside it ---- */
+@media (min-width: 900px) {
+  .map__col {
+    width: min(100%, 1120px);
+    padding: 0 32px 64px;
+    display: grid;
+    grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+    grid-template-areas: 'head head' 'nodes aside';
+    column-gap: clamp(32px, 6vw, 88px);
+  }
+  .path__head {
+    grid-area: head;
+    padding: 18px 26px;
+  }
+  .path__title {
+    font-size: 28px;
+  }
+  .path__bar {
+    width: 160px;
+  }
+  .map__nodes {
+    grid-area: nodes;
+    --swing: 120px;
+    gap: 30px;
+  }
+  .node__btn {
+    width: 88px;
+    height: 78px;
+  }
+  .node__name {
+    top: 39px;
+    font-size: 15px;
+  }
+  .node__card {
+    display: none;
+  }
+  .map__aside {
+    grid-area: aside;
+    display: block;
+    position: sticky;
+    top: clamp(120px, 26vh, 220px);
+    align-self: start;
+    margin-top: 66px;
+    padding: 34px 36px 36px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 22px 44px -24px rgba(16, 24, 40, 0.4);
+    overflow: hidden;
+  }
+  .map__aside:empty {
+    display: none;
+  }
+  .map__aside .details__big {
+    right: 26px;
+    top: 14px;
+    font-size: 132px;
+  }
+  .map__aside .details__label {
+    font-size: 14px;
+  }
+  .map__aside .details__name {
+    margin: 6px 0 12px;
+    max-width: 12em;
+    font-size: clamp(30px, 22px + 1.300vw, 42px);
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+  .map__aside .details__desc {
+    max-width: 30em;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .map__aside .details__contents {
+    margin-top: 16px;
+    font-size: 15px;
+  }
+  .map__aside .details__actions {
+    margin-top: 26px;
+  }
+  .map__aside .path-btn {
+    min-height: 56px;
+    padding: 0 32px;
+    font-size: 18px;
+  }
+}
+
+/* ---- the "Your learning path" box: a white card, like the stage card,
+        at the top of the map's own column ---- */
+.path__head {
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 14px 28px -18px rgba(16, 24, 40, 0.4);
+}
+.path__head .crumb {
+  color: var(--muted);
+}
+.path__bar {
+  background: #e1e4ea;
+}
+@media (min-width: 900px) {
+  .map__col {
+    grid-template-areas: 'head aside' 'nodes aside';
+    grid-template-rows: auto 1fr;
+  }
+  .path__head {
+    padding: 16px 22px;
+    border-radius: 20px;
   }
   .path__title {
     font-size: 22px;
   }
-  .details__desc {
-    font-size: 15px;
+  .path__bar {
+    width: 110px;
   }
-  .path__hint {
-    display: none;
+  .map__aside {
+    margin-top: 12px;
+    top: clamp(24px, 18vh, 150px);
+  }
+}
+
+/* ---- the "Your learning path" box is black, and on a wide screen it sits in
+        the right-hand column, above the stage card ---- */
+.path__head {
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 4px 0 #000;
+}
+.path__head .crumb {
+  color: #a3a7b1;
+}
+.path__bar {
+  background: #3a3d45;
+}
+@media (min-width: 900px) {
+  .map__col {
+    grid-template-areas: 'nodes head' 'nodes aside';
+    grid-template-rows: auto 1fr;
+  }
+  .path__head {
+    align-self: start;
+    margin-top: clamp(24px, 9vh, 80px);
+    top: clamp(24px, 9vh, 80px);
+    padding: 18px 26px;
+  }
+  .path__bar {
+    width: 140px;
+  }
+  .map__aside {
+    margin-top: 20px;
+    top: calc(clamp(24px, 9vh, 80px) + 104px);
+  }
+  .map__nodes {
+    padding-top: 78px;
   }
 }

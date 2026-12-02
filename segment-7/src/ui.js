@@ -22,14 +22,14 @@ const ICON = {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const RING = 2 * Math.PI * 46;
-// Where the back arrow goes: the segments screen, unless the host page says otherwise.
-const BACK_URL = esc(window.lessonConfig?.backUrl || '../');
+// Where Back goes: this segment's learning path, unless the host page says otherwise.
+const BACK_URL = esc(window.lessonConfig?.backUrl || './path.html');
 
 export function createUI(app, { onAction }) {
   // The same shell as Segment 3: black frame, top bar, light rounded panel.
   app.innerHTML = `
     <header class="topbar">
-      <div class="topbar__side"><a class="tb-back" href="${BACK_URL}" aria-label="Back to all segments">${ICON.back}<span>Back</span></a></div>
+      <div class="topbar__side"><a class="tb-back" href="${BACK_URL}" aria-label="Back to the learning path">${ICON.back}<span>Back</span></a></div>
       <div class="tb-place">${ICON.chat}<span>${esc(TITLE)}</span></div>
       <div class="topbar__side topbar__side--end"><span class="tb-status"></span></div>
     </header>

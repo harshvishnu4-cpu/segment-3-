@@ -5,3 +5,5 @@ segment-*/references
 segment-*/tests
 segment-*/scripts
 segment-*/tools
+segment-*/*/tests
+segment-*/*/tools

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>Your learning path</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../segment-3/src/styles/path.css" />
+  </head>
+  <body class="path-page">
+    <main id="app" aria-label="Learning path">
+      <header class="topbar">
+        <div class="topbar__side"><a class="tb-back" href="../" aria-label="Back to segments"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="M14.500 5.500L8 12l6.500 6.500"/></svg><span>Segments</span></a></div>
+        <a class="tb-place" href="../" aria-label="Learning path. Go to segments">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#2fae62" d="M12 21v-8.500C12 8 9 5 4 5c0 5 3 7.500 8 7.500M12 14c0-4 3-7 8-7 0 4.500-3 7-8 7"/></svg>
+          <span>Learning path</span>
+        </a>
+        <div class="topbar__side topbar__side--end"></div>
+      </header>
+      <div class="panel path">
+        <div class="map" id="map">
+          <div class="map__col">
+            <header class="path__head">
+              <div>
+                <p class="crumb">Communication Skills · Segment 7</p>
+                <h1 class="path__title">Your learning path</h1>
+              </div>
+              <div class="path__progress"><span id="bar-label"></span><span class="path__bar"><i id="bar"></i></span></div>
+            </header>
+            <ol class="map__nodes" id="nodes"></ol>
+            <aside class="map__aside" id="aside" aria-live="polite"></aside>
+          </div>
+        </div>
+      </div>
+      <div class="cover" id="cover" aria-hidden="true" hidden>
+        <p class="cover__kicker"></p>
+        <p class="cover__title"></p>
+        <div class="cover__dots"></div>
+      </div>
+      <noscript>This page needs JavaScript.</noscript>
+    </main>
+    <script type="module" src="./src/path.js"></script>
+  </body>
+</html>

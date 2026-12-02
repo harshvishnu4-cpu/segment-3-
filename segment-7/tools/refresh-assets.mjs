@@ -4,7 +4,9 @@ import { readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// node tools/refresh-assets.mjs            lists segment-7/assets
+// node tools/refresh-assets.mjs stage-2    lists segment-7/stage-2/assets
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', process.argv[2] || '.');
 const MEDIA = /\.(mp3|m4a|ogg|wav|webp|png|jpe?g|svg|mp4|webm)$/i;
 const SKIP = new Set(['fonts']);
 

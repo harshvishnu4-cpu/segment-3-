@@ -19,17 +19,19 @@
         <div class="topbar__side topbar__side--end"></div>
       </header>
       <div class="panel path">
-        <div class="path__head">
-          <p class="crumb">Communication Skills · Segment 3</p>
-          <h1 class="path__title">Your learning path</h1>
-          <div class="path__progress"><span class="path__bar"><i id="bar"></i></span><span id="bar-label"></span></div>
+        <div class="map" id="map">
+          <div class="map__col">
+            <header class="path__head">
+              <div>
+                <p class="crumb">Communication Skills · Segment 3</p>
+                <h1 class="path__title">Your learning path</h1>
+              </div>
+              <div class="path__progress"><span id="bar-label"></span><span class="path__bar"><i id="bar"></i></span></div>
+            </header>
+            <ol class="map__nodes" id="nodes"></ol>
+            <aside class="map__aside" id="aside" aria-live="polite"></aside>
+          </div>
         </div>
-        <div class="dial" id="dial">
-          <svg class="dial__arc" aria-hidden="true"><circle id="arc" pathLength="1" fill="none" /></svg>
-          <ol class="dial__nodes" id="nodes"></ol>
-          <section class="dial__details" id="details" aria-live="polite"></section>
-        </div>
-        <p class="path__hint">Use ↑ ↓ or tap a number to move between stages.</p>
       </div>
       <div class="cover" id="cover" aria-hidden="true" hidden>
         <p class="cover__kicker"></p>

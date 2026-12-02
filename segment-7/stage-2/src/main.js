@@ -1,0 +1,399 @@
+// The controller for Stage 2. It owns the session, sends events to the state
+// machine, and starts audio, recording and drawing when the session changes.
+// There is one frame loop; nothing moves forward on a loose timer. Every
+// asynchronous step carries the attempt it belongs to, so a clip or recording
+// that finishes after a reset or timeout cannot push a later scene forward.
+
+import { SCENES, NARRATION, TEACH, SHARED, SCENE_LIMIT_MS, RECORD_CAP_MS, WARN_AT_MS } from './scenes.js';
+import { P, initialSession, transition, isTimed, canReplaySlow, inScene } from './state-machine.js';
+import { createAudioManager, hasAudio } from './audio-manager.js';
+import { createRenderer } from './scene-renderer.js';
+import { createUI } from './ui.js';
+import { createRecorder } from '../../src/recorder.js';
+import { markDone } from '../../src/stages.js';
+
+// Development switches (not shown to learners): ?silent=1 ignores the sound
+// files, ?speed=8 shortens text-only waits, ?limit=6000 shortens the scene
+// time limit, ?fakeMic=1 uses a silent stand-in recorder.
+const params = new URLSearchParams(window.location.search);
+const silent = params.get('silent') === '1';
+const speed = Math.min(20, Math.max(1, Number(params.get('speed')) || 1));
+const limitMs = Number(params.get('limit')) || SCENE_LIMIT_MS;
+const BACK = window.lessonConfig?.backUrl || '../path.html';
+
+const audio = createAudioManager({ silent });
+const recorder = createRecorder({ fake: params.get('fakeMic') === '1' });
+const ui = createUI(document.getElementById('app'), { onAction, backUrl: BACK });
+const scene = createRenderer(ui.sceneRoot);
+
+let session = initialSession();
+let remaining = limitMs; // ms left in this place
+let warned = false;
+let paused = false;
+let muted = false;
+let captions = false;
+let autoFast = 0; // ms until the fast version starts by itself
+let recStart = 0;
+let recBusy = false; // a recording is being closed
+let completeSent = false;
+const view = { slowBusy: false, teachBusy: null };
+
+const sc = () => SCENES[session.sceneIndex];
+const mine = () => session.attemptId;
+const draw = () => ui.render(session, view);
+
+// ---------- events in, effects out ----------
+function dispatch(ev) {
+  const prev = session;
+  const next = transition(prev, ev);
+  if (next === prev) return false; // late, repeated or not allowed
+  session = next;
+  react(prev, next);
+  return true;
+}
+
+/** An instruction's words are shown only if captions are on, or there is no sound to hear. */
+function caption(clip, label) {
+  const noSound = silent || !hasAudio(clip);
+  if (captions || noSound) ui.subtitle({ label, text: clip.text, note: noSound && !silent ? '(no sound file: text shown instead)' : '' });
+  else ui.subtitle(null);
+}
+
+function react(prev, next) {
+  const id = next.attemptId;
+  const place = SCENES[next.sceneIndex];
+  if (prev.phase !== next.phase || prev.attemptId !== next.attemptId) {
+    view.slowBusy = false;
+    view.teachBusy = null;
+  }
+  ui.setStatus(inScene(next) ? `${place.place} · ${next.sceneIndex + 1} of ${SCENES.length}` : next.phase === P.COMPLETE ? 'Done' : 'Story');
+
+  switch (next.phase) {
+    case P.INTRO:
+      if (next.intro === 'ready') {
+        audio.stop();
+        recorder.cancel();
+        recorder.clear();
+        scene.show('corridor');
+        scene.setMood('idle');
+        ui.subtitle(null);
+        ui.timeWarn(null);
+      } else if (next.intro === 'playing') {
+        audio.play(NARRATION, () => dispatch({ type: 'NARRATION_END', attemptId: id }));
+      }
+      break;
+    case P.TEACH:
+      audio.stop();
+      audio.preload([SCENES[0].fast, SHARED.asked, SHARED.skipped, ...TEACH]);
+      break;
+    case P.FAST_READY:
+      audio.stop();
+      scene.show(place.id);
+      scene.setMood('idle');
+      ui.subtitle(null);
+      ui.timeWarn(null);
+      remaining = limitMs;
+      warned = false;
+      autoFast = 900; // let the place settle, then speak
+      audio.preload([place.fast, place.slow, place.correctFeedback, place.explanation, ...Object.values(place.wrongFeedback)]);
+      ui.announce(`${place.place}. Listen carefully. You will hear it once.`);
+      break;
+    case P.FAST_PLAYING:
+      scene.setMood('fast');
+      caption(place.fast, place.speaker);
+      audio.play(place.fast, () => dispatch({ type: 'FAST_END', attemptId: id }));
+      break;
+    case P.ASK_READY:
+      scene.setMood('listen');
+      ui.subtitle(null);
+      if (prev.phase === P.FAST_PLAYING) ui.announce('Ask the person. Tap the microphone, or skip.');
+      break;
+    case P.MIC_PERMISSION:
+      openMic(id);
+      break;
+    case P.RECORDING:
+      recStart = performance.now();
+      ui.announce('Recording started.');
+      break;
+    case P.MIC_FALLBACK:
+      ui.announce(SHARED.noMic);
+      break;
+    case P.ASK_FEEDBACK:
+    case P.SKIP_FEEDBACK: {
+      const line = next.phase === P.ASK_FEEDBACK ? SHARED.asked : SHARED.skipped;
+      scene.setMood('listen');
+      ui.announce(line.text);
+      audio.play(line, () => dispatch({ type: 'FEEDBACK_END', attemptId: id }));
+      break;
+    }
+    case P.SLOW_PLAYING:
+      scene.setMood('slow');
+      caption(place.slow, place.speaker);
+      audio.play(place.slow, () => dispatch({ type: 'SLOW_END', attemptId: id }));
+      break;
+    case P.SLOW_READY:
+      scene.setMood('idle');
+      break;
+    case P.CHECK_READY:
+      scene.setMood('idle');
+      if (prev.phase === P.SLOW_READY) {
+        audio.stop(); // a replay must not talk over the question
+        ui.subtitle(null);
+        ui.announce(place.question);
+      }
+      break;
+    case P.WRONG_HINT: {
+      const line = place.wrongFeedback[next.lastWrong];
+      ui.subtitle(null);
+      ui.announce(line.text);
+      audio.play(line, () => dispatch({ type: 'FEEDBACK_END', attemptId: id }));
+      break;
+    }
+    case P.CORRECT_FEEDBACK:
+    case P.FINAL_EXPLANATION: {
+      const line = next.phase === P.CORRECT_FEEDBACK ? place.correctFeedback : place.explanation;
+      ui.subtitle(null);
+      ui.timeWarn(null); // this place is finished: its clock no longer matters
+      ui.announce(next.phase === P.CORRECT_FEEDBACK ? line.text : `The answer is ${place.correct}. ${line.text}`);
+      audio.play(line, () => dispatch({ type: 'FEEDBACK_END', attemptId: id }));
+      break;
+    }
+    case P.NEXT_READY:
+      recorder.clear(); // rehearsal clips are not kept once a place is finished
+      break;
+    case P.TIMEOUT:
+      audio.stop();
+      recorder.cancel();
+      recorder.clear();
+      scene.setMood('idle');
+      ui.subtitle(null);
+      ui.timeWarn(null);
+      ui.announce(SHARED.timeout);
+      break;
+    case P.COMPLETE:
+      finish();
+      break;
+    default:
+  }
+  draw();
+}
+
+// ---------- microphone ----------
+async function openMic(id) {
+  const ok = recorder.supported() ? await recorder.start() : false;
+  if (session.attemptId !== id || session.phase !== P.MIC_PERMISSION) {
+    if (ok) recorder.cancel(); // cancelled or timed out meanwhile: do not leave the microphone open
+    return;
+  }
+  dispatch({ type: ok ? 'MIC_GRANTED' : 'MIC_FAILED', attemptId: id });
+}
+
+async function closeRecording(id) {
+  if (recBusy || session.phase !== P.RECORDING) return;
+  recBusy = true; // a second tap, or the cap arriving with a tap, does nothing
+  await recorder.stop(`${sc().id}:${id}`, true);
+  recBusy = false;
+  if (dispatch({ type: 'RECORD_DONE', attemptId: id })) ui.announce('Recording stopped.');
+}
+
+async function cancelAsk() {
+  const id = mine();
+  if (recBusy) return;
+  await recorder.cancel();
+  dispatch({ type: 'CANCEL', attemptId: id });
+}
+
+// ---------- end of the stage ----------
+function finish() {
+  audio.stop();
+  recorder.cancel();
+  recorder.clear();
+  scene.show('corridor');
+  scene.setMood('idle');
+  ui.subtitle(null);
+  ui.timeWarn(null);
+  ui.announce(SHARED.complete.text);
+  audio.play(SHARED.complete);
+  markDone('stage2'); // the learning path shows this stage as done
+  if (completeSent) return;
+  completeSent = true;
+  // The parent is told the stage is finished. No audio or speech data is included.
+  const detail = { activity: 'ask-before-you-guess', places: SCENES.length };
+  window.dispatchEvent(new CustomEvent('activityComplete', { detail }));
+  try {
+    window.lessonConfig?.onComplete?.(detail);
+  } catch {
+    /* a host error must not break the stage */
+  }
+}
+
+// ---------- taps ----------
+function onAction(act, value) {
+  const id = mine();
+  switch (act) {
+    case 'listen':
+      dispatch({ type: 'LISTEN' });
+      break;
+    case 'start':
+      dispatch({ type: 'START' });
+      break;
+    case 'continue':
+      dispatch({ type: 'CONTINUE', attemptId: id });
+      break;
+    case 'teach-play': {
+      const t = TEACH.find((x) => x.id === value);
+      if (!t || session.phase !== P.TEACH) return;
+      view.teachBusy = t.id;
+      audio.play(t, () => {
+        view.teachBusy = null;
+        draw();
+      });
+      draw();
+      break;
+    }
+    case 'play-fast':
+      autoFast = 0;
+      dispatch({ type: 'PLAY_FAST', attemptId: id });
+      break;
+    case 'ask':
+      dispatch({ type: 'ASK', attemptId: id });
+      break;
+    case 'skip':
+      dispatch({ type: 'SKIP', attemptId: id });
+      break;
+    case 'done':
+      closeRecording(id);
+      break;
+    case 'cancel':
+      cancelAsk();
+      break;
+    case 'self-asked':
+      dispatch({ type: 'SELF_ASKED', attemptId: id });
+      break;
+    case 'replay-slow':
+      if (!canReplaySlow(session)) return;
+      view.slowBusy = true;
+      caption(sc().slow, sc().speaker);
+      audio.play(sc().slow, () => {
+        view.slowBusy = false;
+        if (session.attemptId === id) draw();
+      });
+      draw();
+      break;
+    case 'answer':
+      dispatch({ type: 'ANSWER', choice: value, attemptId: id });
+      break;
+    case 'next':
+      dispatch({ type: 'NEXT', attemptId: id });
+      break;
+    case 'restart':
+      dispatch({ type: 'RESTART_SCENE' });
+      break;
+    case 'replay':
+      dispatch({ type: 'REPLAY' });
+      break;
+    case 'exit': {
+      window.dispatchEvent(new CustomEvent('activityContinue', { detail: { activity: 'ask-before-you-guess' } }));
+      window.location.href = window.lessonConfig?.nextActivityUrl || BACK;
+      break;
+    }
+    case 'mute':
+      muted = !muted;
+      audio.setMuted(muted);
+      ui.setMuted(muted);
+      break;
+    case 'cc':
+      captions = !captions;
+      ui.setCaptions(captions);
+      if (!captions) ui.subtitle(null);
+      else if (session.phase === P.FAST_PLAYING) caption(sc().fast, sc().speaker);
+      else if (session.phase === P.SLOW_PLAYING || view.slowBusy) caption(sc().slow, sc().speaker);
+      break;
+    case 'resume':
+      setPaused(false);
+      break;
+    default:
+  }
+}
+
+// ---------- pause while the page is hidden ----------
+function setPaused(on) {
+  if (paused === on) return;
+  paused = on;
+  audio.setPaused(on);
+  scene.setFrozen(on);
+  ui.paused(on);
+  if (!on) last = performance.now();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || !inScene(session) || session.phase === P.TIMEOUT) return;
+  if (session.phase === P.RECORDING || session.phase === P.MIC_PERMISSION) cancelAsk(); // never record a hidden page
+  setPaused(true);
+});
+window.addEventListener('pagehide', () => {
+  audio.stop();
+  recorder.cancel();
+  recorder.clear();
+});
+
+// ---------- the one frame loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(250, Math.max(0, now - last));
+  last = now;
+  if (!paused) {
+    audio.update(dt * speed);
+    scene.update(now / 1000, audio.speechState());
+
+    if (session.phase === P.FAST_READY && autoFast > 0) {
+      autoFast -= dt * speed;
+      if (autoFast <= 0) dispatch({ type: 'PLAY_FAST', attemptId: mine() });
+    }
+    if (session.phase === P.RECORDING && !recBusy) {
+      const el = now - recStart; // a monotonic clock
+      ui.setRing(Math.min(1, el / RECORD_CAP_MS), RECORD_CAP_MS - el);
+      if (el >= RECORD_CAP_MS) closeRecording(mine());
+    }
+    // the 150 seconds for this place; it waits while the browser asks about the microphone
+    if (isTimed(session) && session.phase !== P.MIC_PERMISSION) {
+      remaining -= dt;
+      if (remaining <= 0) dispatch({ type: 'TIMEOUT' });
+      else if (remaining <= WARN_AT_MS && !warned && limitMs > WARN_AT_MS) {
+        warned = true;
+        ui.timeWarn('30 seconds left here');
+        ui.announce('30 seconds left for this place.');
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- go ----------
+scene.show('corridor');
+scene.setMood('idle');
+ui.setStatus('Story');
+draw();
+requestAnimationFrame(frame);
+
+// For the host page and for tests. Read-only; holds no audio.
+window.stage2 = {
+  getState: () => ({
+    phase: session.phase,
+    intro: session.intro,
+    sceneIndex: session.sceneIndex,
+    scene: sc().id,
+    attemptId: session.attemptId,
+    wrongCount: session.wrongCount,
+    completedScenes: [...session.completedScenes],
+    fastPlayed: session.fastPlayed,
+    slowUnlocked: session.slowUnlocked,
+    asked: session.asked,
+    result: session.result,
+    micStatus: session.micStatus,
+    micActive: recorder.micActive(),
+    clips: recorder.count(),
+    remainingMs: Math.round(remaining),
+    audioPlaying: audio.isPlaying(),
+    paused,
+  }),
+};
