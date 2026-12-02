@@ -31,4 +31,5 @@ export const FILES = [
   "assets/audio/teaching/slowly.mp3",
   "assets/backgrounds/bank.webp",
   "assets/backgrounds/bus.webp",
+  "assets/backgrounds/chemist.webp",
 ];

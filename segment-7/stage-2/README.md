@@ -4,7 +4,7 @@ The learner is a customer at four counters: a chemist, a city bus, a bank and a 
 
 The brief is `BUILD.md`. Asset status is in `ASSETS.md`.
 
-**Current state:** fully playable. Two of the five pictures are supplied (bus, bank); the chemist, the railway window and the recap corridor are prototype drawings. All voices are prototype text-to-speech clips, not production voiceover.
+**Current state:** fully playable. Three of the five pictures are supplied (chemist, bus, bank); the railway window and the recap corridor are prototype drawings. All voices are prototype text-to-speech clips, not production voiceover.
 
 ## Run it
 
@@ -82,7 +82,7 @@ node stage-2/tests/browser.mjs                    # server on port 5173, Google 
 
 ## Known limitations
 
-- Chemist, railway and corridor pictures are prototypes.
+- Railway and corridor pictures are prototypes.
 - Supplied pictures are flat, so those characters do not gesture or lip-sync.
 - Voices are synthetic prototypes.
 - No ambience.

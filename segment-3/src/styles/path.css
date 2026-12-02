@@ -1,558 +1,129 @@
-@import './design.css'; /* first, so this page's rules win in every build */
-/* Learning path: a winding map of round stage buttons. Loaded after design.css.
-   Used by every segment's path page. */
-.path-page .tb-place {
-  text-decoration: none;
-  color: #fff;
-}
-.path {
-  position: relative;
-}
-.map {
-  position: absolute;
-  inset: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding-top: 110px;
-}
-.map__col {
-  width: min(100%, 560px);
-  margin: 0 auto;
-  padding: 0 16px 56px;
-}
-
-/* ---- banner: which segment, and how far along ---- */
-.path__head {
-  position: sticky;
-  top: 12px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 12px;
-  padding: 14px 20px;
-  border-radius: 18px;
-  background: #1d1f25;
-  color: #fff;
-  box-shadow: 0 4px 0 #000;
-}
-.path__head .crumb {
-  margin: 0 0 2px;
-  color: #a3a7b1;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.path__title {
-  margin: 0;
-  font-family: var(--kw-display);
-  font-size: clamp(19px, 15px + 0.800vw, 24px);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-.path__progress {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.path__bar {
-  width: 96px;
-  height: 6px;
-  border-radius: 99px;
-  background: #3a3d45;
-  overflow: hidden;
-}
-.path__bar i {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: 99px;
-  background: var(--path);
-  transition: width 0.9s ease;
-}
-
-/* ---- the stops ---- */
-.map__nodes {
-  --swing: 92px; /* how far the path wanders from the centre line */
-  list-style: none;
-  margin: 0;
-  padding: 66px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-}
-.node {
-  --x: calc(var(--w) * var(--swing));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-.node__row {
-  position: relative;
-  transform: translateX(var(--x));
-}
-.node__btn {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 78px;
-  height: 70px;
-  margin-bottom: 8px; /* room for the lip */
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  color: #1d1f25;
-  --edge: #c9cdd5;
-  box-shadow: 0 8px 0 var(--edge);
-  cursor: pointer;
-  transition: filter 0.1s ease, background-color 0.15s ease;
-}
-.node__btn:hover,
-.node__btn:active {
-  filter: brightness(0.94);
-}
-.node__btn .icon {
-  width: 34px;
-  height: 34px;
-}
-.node__num {
-  font-family: 'Roboto Mono', ui-monospace, monospace;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
-}
-.node.is-done .node__btn {
-  background: var(--path);
-  color: #fff;
-  --edge: #1f8a4a;
-}
-.node.is-next .node__btn {
-  background: #1d1f25;
-  color: #fff;
-  --edge: #000;
-}
-/* the stage to do next wears a green ring */
-.node.is-next .node__btn::before {
-  content: '';
-  position: absolute;
-  inset: -9px -9px -15px;
-  border-radius: 50%;
-  border: 5px solid var(--path);
-  opacity: 0.55;
-  pointer-events: none;
-}
-.node.is-soon .node__btn {
-  background: #e3e6eb;
-  color: #9aa0ab;
-  --edge: #cfd3da;
-}
-.node.is-finish .node__btn {
-  background: #e3e6eb;
-  color: #9aa0ab;
-  --edge: #cfd3da;
-}
-.node.is-finish.is-complete .node__btn {
-  background: var(--butter);
-  color: #8a5a00;
-  --edge: #e2c16b;
-}
-.node.is-chosen .node__btn {
-  outline: 3px solid var(--accent);
-  outline-offset: 5px;
-}
-/* "Start" flag over the next stage */
-.node__flag {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 12px);
-  transform: translateX(-50%);
-  padding: 6px 14px;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--good);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  box-shadow: 0 0 0 2px #e1e4ea, 0 3px 0 2px #e1e4ea;
-  animation: flag-bob 1.6s ease-in-out infinite;
-}
-.node__flag::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  width: 12px;
-  height: 12px;
-  background: #fff;
-  box-shadow: 2px 2px 0 #e1e4ea;
-  transform: translateX(-50%) rotate(45deg);
-}
-@keyframes flag-bob {
-  50% {
-    transform: translateX(-50%) translateY(-5px);
-  }
-}
-/* the stage's name, on the outer side of the bend */
-.node__name {
-  position: absolute;
-  top: 35px;
-  left: calc(100% + 16px);
-  transform: translateY(-50%);
-  width: max-content;
-  max-width: 150px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.25;
-}
-.node:nth-child(8n + 6) .node__name,
-.node:nth-child(8n + 7) .node__name,
-.node:nth-child(8n + 8) .node__name {
-  left: auto;
-  right: calc(100% + 16px);
-  text-align: right;
-}
-.node.is-done .node__name,
-.node.is-next .node__name {
-  color: var(--text);
-}
-
-/* ---- the card under the chosen stop ---- */
-.node__card {
-  position: relative;
-  width: 100%;
-  padding: 18px 20px 20px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 14px 28px -16px rgba(16, 24, 40, 0.4);
-}
-.node__card::before {
-  /* points up at its stop */
-  content: '';
-  position: absolute;
-  top: -8px;
-  left: calc(50% + var(--x));
-  width: 18px;
-  height: 18px;
-  background: #fff;
-  border-radius: 4px 0 0 0;
-  transform: translateX(-50%) rotate(45deg);
-}
-.details__label {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-.is-done .details__label {
-  color: var(--good);
-}
-.is-next .details__label {
-  color: var(--accent);
-}
-.details__name {
-  margin: 2px 0 6px;
-  font-family: var(--kw-display);
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-.details__desc {
-  margin: 0;
-  color: var(--body-2);
-  font-size: 15.500px;
-  line-height: 1.45;
-}
-.details__contents {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 13.500px;
-  font-weight: 600;
-}
-.details__contents .icon {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-.details__actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 16px;
-}
-.path-btn {
-  min-height: 48px;
-  padding: 0 24px;
-  font-size: 16px;
-  gap: 8px;
-}
-.path-btn .icon {
-  width: 18px;
-  height: 18px;
-}
-.path-link {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-@media (max-width: 480px) {
-  .map__nodes {
-    --swing: 64px;
-  }
-  .node__name {
-    max-width: 104px;
-    font-size: 13px;
-  }
-  .path__head {
-    padding: 12px 16px;
-  }
-  .path__bar {
-    width: 72px;
-  }
-}
-@media (max-height: 520px) {
-  .path__head {
-    position: static;
-  }
-  .map__nodes {
-    padding-top: 56px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .node__flag {
-    animation: none;
-  }
-}
-
-/* ---- the dashed trail behind the stops ---- */
-.map__nodes {
-  position: relative;
-}
-.map__trail {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.map__trail path {
-  fill: none;
-  stroke: #dfe2e8;
-  stroke-width: 10;
-  stroke-linecap: round;
-  stroke-dasharray: 2 20;
-}
-.map__trail .map__trail-done {
-  stroke: var(--path);
-  opacity: 0.55;
-}
-.node__row,
-.node__card {
-  z-index: 1;
-}
-.node__card {
-  position: relative;
-}
-
-/* the big stage number in the corner of a card */
-.details__big {
-  position: absolute;
-  right: 18px;
-  top: 6px;
-  color: #eef0f4;
-  font-family: 'Roboto Mono', ui-monospace, monospace;
-  font-size: 64px;
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: none;
-}
-.node__card > :not(.details__big),
-.map__aside > :not(.details__big) {
-  position: relative;
-}
-.map__aside {
-  display: none;
-}
-
-/* ---- wide screens: the map on the left, the chosen stage's card beside it ---- */
-@media (min-width: 900px) {
-  .map__col {
-    width: min(100%, 1120px);
-    padding: 0 32px 64px;
-    display: grid;
-    grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
-    grid-template-areas: 'head head' 'nodes aside';
-    column-gap: clamp(32px, 6vw, 88px);
-  }
-  .path__head {
-    grid-area: head;
-    padding: 18px 26px;
-  }
-  .path__title {
-    font-size: 28px;
-  }
-  .path__bar {
-    width: 160px;
-  }
-  .map__nodes {
-    grid-area: nodes;
-    --swing: 120px;
-    gap: 30px;
-  }
-  .node__btn {
-    width: 88px;
-    height: 78px;
-  }
-  .node__name {
-    top: 39px;
-    font-size: 15px;
-  }
-  .node__card {
-    display: none;
-  }
-  .map__aside {
-    grid-area: aside;
-    display: block;
-    position: sticky;
-    top: clamp(120px, 26vh, 220px);
-    align-self: start;
-    margin-top: 66px;
-    padding: 34px 36px 36px;
-    border-radius: 24px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 22px 44px -24px rgba(16, 24, 40, 0.4);
-    overflow: hidden;
-  }
-  .map__aside:empty {
-    display: none;
-  }
-  .map__aside .details__big {
-    right: 26px;
-    top: 14px;
-    font-size: 132px;
-  }
-  .map__aside .details__label {
-    font-size: 14px;
-  }
-  .map__aside .details__name {
-    margin: 6px 0 12px;
-    max-width: 12em;
-    font-size: clamp(30px, 22px + 1.300vw, 42px);
-    letter-spacing: -0.03em;
-    line-height: 1.08;
-  }
-  .map__aside .details__desc {
-    max-width: 30em;
-    font-size: 18px;
-    line-height: 1.5;
-  }
-  .map__aside .details__contents {
-    margin-top: 16px;
-    font-size: 15px;
-  }
-  .map__aside .details__actions {
-    margin-top: 26px;
-  }
-  .map__aside .path-btn {
-    min-height: 56px;
-    padding: 0 32px;
-    font-size: 18px;
-  }
-}
-
-/* ---- the "Your learning path" box: a white card, like the stage card,
-        at the top of the map's own column ---- */
-.path__head {
-  background: #fff;
-  color: var(--text);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 14px 28px -18px rgba(16, 24, 40, 0.4);
-}
-.path__head .crumb {
-  color: var(--muted);
-}
-.path__bar {
-  background: #e1e4ea;
-}
-@media (min-width: 900px) {
-  .map__col {
-    grid-template-areas: 'head aside' 'nodes aside';
-    grid-template-rows: auto 1fr;
-  }
-  .path__head {
-    padding: 16px 22px;
-    border-radius: 20px;
-  }
-  .path__title {
-    font-size: 22px;
-  }
-  .path__bar {
-    width: 110px;
-  }
-  .map__aside {
-    margin-top: 12px;
-    top: clamp(24px, 18vh, 150px);
-  }
-}
-
-/* ---- the "Your learning path" box is black, and on a wide screen it sits in
-        the right-hand column, above the stage card ---- */
-.path__head {
-  background: #1d1f25;
-  color: #fff;
-  box-shadow: 0 4px 0 #000;
-}
-.path__head .crumb {
-  color: #a3a7b1;
-}
-.path__bar {
-  background: #3a3d45;
-}
-@media (min-width: 900px) {
-  .map__col {
-    grid-template-areas: 'nodes head' 'nodes aside';
-    grid-template-rows: auto 1fr;
-  }
-  .path__head {
-    align-self: start;
-    margin-top: clamp(24px, 9vh, 80px);
-    top: clamp(24px, 9vh, 80px);
-    padding: 18px 26px;
-  }
-  .path__bar {
-    width: 140px;
-  }
-  .map__aside {
-    margin-top: 20px;
-    top: calc(clamp(24px, 9vh, 80px) + 104px);
-  }
-  .map__nodes {
-    padding-top: 78px;
-  }
-}
+@import './design.css';
+/* Shared stage selection for every segment. Numbers and text only. */
+.path-page { --path: #36bb65; }
+.path-page .tb-place { color: white; text-decoration: none; }
+.path { position: relative; background: #f3f4f6; }
+.map { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scroll-padding: 40px; }
+.map__col { width: min(100%, 1320px); margin: auto; padding: 40px 48px 80px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: start; }
+.map__sidebar { grid-column: 2; grid-row: 1; position: sticky; top: 32px; display: grid; gap: 20px; }
+.path__head { padding: 28px 30px; border-radius: 30px; background: linear-gradient(#202127, #101114); color: #fff; box-shadow: 0 7px 0 #2c2d31; }
+.crumb { margin: 0 0 12px; color: #c5c7cf; font-size: 14px; font-weight: 550; }
+.path__title { margin: 0; font-family: var(--kw-display); font-size: clamp(26px, 2.6vw, 38px); letter-spacing: -.04em; line-height: 1.1; font-weight: 800; }
+.path__intro { margin: 15px 0 24px; color: #d2d3da; font-size: 17px; line-height: 1.4; }
+.path__progress { display: flex; flex-direction: row-reverse; gap: 16px; align-items: center; font-size: 15px; font-weight: 750; white-space: nowrap; }
+.path__bar { flex: 1; height: 12px; border-radius: 20px; overflow: hidden; background: #3b3d45; }
+.path__bar i { display: block; height: 100%; width: 0; background: var(--path); border-radius: inherit; transition: width .5s ease; }
+.map__nodes { grid-column: 1; grid-row: 1; --swing: 100px; position: relative; list-style: none; margin: 0; padding: 70px 0 38px; display: flex; flex-direction: column; gap: 78px; }
+.node { --x: calc(var(--w) * var(--swing)); display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.node__row { position: relative; z-index: 1; transform: translateX(var(--x)); }
+.node__btn { position: relative; display: grid; place-items: center; width: 94px; height: 94px; padding: 0; border: 5px solid #edf0f4; border-radius: 50%; background: linear-gradient(#fff, #f1f3f6); color: #4b5060; box-shadow: 0 8px 0 #d5d9e1, 0 18px 24px -12px #aeb4bc66; cursor: pointer; font: inherit; }
+.node__num { font-size: 32px; font-weight: 750; }
+.node.is-done .node__btn { background: linear-gradient(135deg, #53d081, #229e54); color: white; border-color: transparent; box-shadow: 0 8px 0 #16713c, 0 20px 25px -12px #226b4244; }
+.node.is-next .node__btn { background: linear-gradient(135deg, #353840, #16181e); color: white; border-color: #30333b; box-shadow: 0 8px 0 #050607, 0 0 0 12px #c4efd3, 0 8px 0 12px #b5ddc4; }
+.node.is-chosen:not(.is-next) .node__btn { outline: 4px solid #a7dfbb; outline-offset: 7px; }
+.node.is-finish .node__num { font-size: 22px; }
+.node.is-complete .node__btn { background: #c4efd3; color: #176c3e; }
+.node__btn:hover { filter: brightness(.96); }
+.node__flag { position: absolute; z-index: 2; left: 50%; bottom: calc(100% + 25px); transform: translateX(-50%); padding: 9px 18px; border-radius: 14px; background: white; color: #17191f; font-size: 17px; font-weight: 750; box-shadow: 0 5px 0 #d5d9e1; }
+.node__flag::after { content: ''; position: absolute; width: 13px; height: 13px; bottom: -6px; left: calc(50% - 6px); background: white; transform: rotate(45deg); }
+.node__name { position: absolute; left: calc(100% + 26px); top: 50%; transform: translateY(-50%); width: 185px; line-height: 1.2; }
+.node__name small { display: block; margin: 6px 0; color: #6a7080; font-size: 15px; font-weight: 500; }
+.node__name strong { display: block; color: #191b21; font-size: 23px; letter-spacing: -.035em; font-family: var(--kw-display); font-weight: 750; }
+.node.is-soon .node__name strong { color: #6a7080; }
+.node.label-left .node__name { left: auto; right: calc(100% + 26px); text-align: right; }
+.map__trail { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; }
+.map__trail path { fill: none; stroke: #e3e6ec; stroke-width: 22px; stroke-linecap: round; filter: drop-shadow(0 5px 0 #d5d9e1); }
+.map__trail .map__trail-done { stroke: var(--path); }
+.map__aside, .node__card, .path__practice { padding: 28px 30px; border-radius: 30px; background: white; box-shadow: 0 3px 2px #18233504, 0 14px 24px -16px #27334230; }
+.details__label { display: inline-block; margin: 0 0 18px; padding: 7px 13px; border-radius: 24px; background: #c4f0d3; color: #176b3e; font-size: 15px; font-weight: 750; }
+.details__name { margin: 0 0 10px; font-family: var(--kw-display); font-size: 29px; letter-spacing: -.035em; line-height: 1.15; font-weight: 800; }
+.details__desc { margin: 0; color: #414653; font-size: 18px; line-height: 1.5; }
+.details__contents { margin: 18px 0 0; color: #505664; font-size: 15px; font-weight: 600; }
+.details__actions { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+.path-page .path-btn { width: 100%; min-height: 59px; border: 0; border-radius: 30px; background: #1e2026; color: white; box-shadow: 0 5px 0 #000; font: inherit; font-size: 20px; font-weight: 750; cursor: pointer; }
+.path-page .path-btn:disabled { background: #eceef2; color: #686e7b; box-shadow: 0 5px 0 #daddE3; cursor: default; }
+.path-link { align-self: center; padding: 8px; background: none; border: 0; color: #515966; font: inherit; text-decoration: underline; cursor: pointer; }
+.path__practice h2 { margin: 0 0 20px; font-family: var(--kw-display); font-size: 24px; letter-spacing: -.025em; }
+.practice__tags { display: flex; flex-wrap: wrap; gap: 10px; }
+.practice__tags span { padding: 10px 15px; border-radius: 24px; background: #fde8b0; box-shadow: 0 3px 0 #e5ac44; font-size: 15px; font-weight: 650; }
+.practice__tags span:nth-child(even) { background: #d3eefa; box-shadow: 0 3px 0 #5299c2; }
+.path__practice p { margin: 20px 0 0; color: #6a7080; font-size: 14px; line-height: 1.5; }
+.node__card { z-index: 2; width: 100%; }
+.node__card[hidden] { display: none; }
+@media (min-width: 900px) { .node__card { display: none; } }
+@media (max-width: 1150px) and (min-width: 900px) {
+ .map__col { padding: 30px 28px 70px; gap: 38px; grid-template-columns: 1fr 1fr; }
+ .map__nodes { --swing: 70px; }
+ .node__name { width: 140px; }
+ .node__name strong { font-size: 19px; }
+ .node__name small { font-size: 13px; }
+ .node__btn { width: 80px; height: 80px; }
+ .path__head, .map__aside, .path__practice { padding: 24px; }
+}
+@media (max-width: 899px) {
+ .map__col { display: flex; flex-direction: column; padding: 22px 24px 70px; max-width: 600px; gap: 0; }
+ .map__sidebar { position: static; width: 100%; }
+ .path__head { padding: 24px; border-radius: 24px; }
+ .path__title { font-size: 29px; }
+ .path__intro { font-size: 16px; margin-bottom: 20px; }
+ .map__aside, .path__practice { display: none; }
+ .map__nodes { width: 100%; --swing: 80px; padding-top: 90px; gap: 65px; }
+ .node__name { width: 145px; left: calc(100% + 18px); }
+ .node.label-left .node__name { right: calc(100% + 18px); }
+ .node__name strong { font-size: 20px; }
+ .node__name small { font-size: 13px; }
+ .node__btn { width: 78px; height: 78px; }
+ .node__card { padding: 24px; border-radius: 24px; }
+}
+@media (max-width: 420px) {
+ .map__col { padding-left: 16px; padding-right: 16px; }
+ .map__nodes { --swing: 72px; }
+ .node__name { width: 108px; }
+ .node__name strong { font-size: 17px; }
+ .node__name small { font-size: 12px; }
+ .node__btn { width: 68px; height: 68px; }
+ .node__num { font-size: 27px; }
+ .details__name { font-size: 25px; }
+ .details__desc { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .path__bar i { transition: none; } }
+/* Keep navigation readable when the activity stylesheet hides mobile labels. */
+.path-page .tb-back { width: auto; padding: 0 14px; }
+.path-page .tb-back span { display: inline; }
+.path-page .path__head .crumb { display: block; }
+/* Proper circles: every stop is a true circle with an even, round shadow.
+   (The old flat "lip" under each button made them read as ovals.) */
+.node__btn { aspect-ratio: 1; border-radius: 50%; border: 0; background: radial-gradient(circle at 34% 28%, #fff, #eef0f4 72%); box-shadow: 0 0 0 5px #fff, 0 0 0 6px #e3e6ec, 0 14px 22px -8px #7f889655; }
+.node.is-done .node__btn { background: radial-gradient(circle at 34% 28%, #63d88d, #249f55 74%); box-shadow: 0 0 0 5px #36bb65, 0 14px 22px -8px #1d7a4366; }
+.node.is-next .node__btn { background: radial-gradient(circle at 34% 28%, #3d414b, #15171c 74%); border-color: transparent; box-shadow: 0 0 0 5px #1b1d22, 0 0 0 17px #c4efd3, 0 16px 24px -6px #1d7a4355; }
+.node.is-chosen:not(.is-next) .node__btn { outline: 4px solid #a7dfbb; outline-offset: 9px; }
+.node.is-complete .node__btn { background: radial-gradient(circle at 34% 28%, #dff7e8, #b9ebcb 74%); box-shadow: 0 0 0 5px #c4efd3, 0 14px 22px -8px #1d7a4344; }
+/* a finished stage carries a small round tick, bottom right */
+.node.is-done .node__btn::after { content: ''; position: absolute; right: -6px; bottom: -6px; width: 34%; aspect-ratio: 1; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.600l4 4L18 8.200' fill='none' stroke='%23229e54' stroke-width='3.200' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 66% no-repeat; box-shadow: 0 3px 8px -2px #1d7a4366; }
+/* the road is one smooth band with a soft shadow, not a hard offset edge */
+.map__trail path { stroke-width: 24px; stroke-linejoin: round; filter: drop-shadow(0 4px 3px #9aa3ae40); }
+.map__trail .map__trail-done { filter: drop-shadow(0 4px 3px #1d7a4340); }
+.node__flag { bottom: calc(100% + 30px); box-shadow: 0 6px 14px -6px #7f889688; }
+/* soft green hills along the bottom of the panel */
+.path::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18%; pointer-events: none; background: radial-gradient(120% 100% at 22% 100%, #dff3e6 0 60%, transparent 61%), radial-gradient(120% 100% at 78% 100%, #e9f6ed 0 62%, transparent 63%); opacity: .9; }
+.map { z-index: 1; }
+/* Chunky "sticker" stops: a round face sitting on a solid lip, so each one
+   looks like a button you can press. The face itself stays a true circle. */
+.node__btn { background: #fff; color: #4b5060; box-shadow: 0 9px 0 #cfd4dc, 0 9px 0 5px #e9ecf1, 0 0 0 5px #e9ecf1; transition: transform .08s ease, box-shadow .08s ease, filter .1s ease; }
+.node.is-done .node__btn { background: #36bb65; color: #fff; box-shadow: 0 9px 0 #218a48, 0 9px 0 5px #c9efd6, 0 0 0 5px #c9efd6; }
+.node.is-next .node__btn { background: #1d1f25; color: #fff; box-shadow: 0 9px 0 #000, 0 9px 0 9px #c4efd3, 0 0 0 9px #c4efd3; }
+.node.is-soon .node__btn, .node.is-finish .node__btn { background: #e9ecf1; color: #9aa0ab; box-shadow: 0 9px 0 #cdd2da, 0 9px 0 5px #f1f3f6, 0 0 0 5px #f1f3f6; }
+.node.is-complete .node__btn { background: #fde8b0; color: #8a5a00; box-shadow: 0 9px 0 #e2bd5c, 0 9px 0 5px #fdf3d6, 0 0 0 5px #fdf3d6; }
+.node.is-done .node__btn::after { right: -4px; bottom: -12px; box-shadow: 0 0 0 3px #36bb65; }
+.node.is-chosen:not(.is-next) .node__btn { outline: 0; }
+.node.is-chosen:not(.is-next) .node__row::before { content: ''; position: absolute; left: -13px; top: -13px; width: calc(100% + 26px); aspect-ratio: 1 / 1.1; border-radius: 50%; border: 4px solid #a7dfbb; pointer-events: none; }
+.node__row { margin-bottom: 9px; }
+/* small dots join one stop to the next */
+.map__trail path { stroke: #cfd4dc; stroke-width: 9px; stroke-linecap: round; stroke-dasharray: 0.1 22; filter: none; }
+.map__trail .map__trail-done { stroke: #36bb65; filter: none; }
+/* the chosen stop gets the same soft green halo as the next one */
+.node.is-chosen:not(.is-next) .node__row::before { content: none; }
+.node { --lip: #cfd4dc; }
+.node.is-done { --lip: #218a48; }
+.node.is-complete { --lip: #e2bd5c; }
+.node.is-chosen:not(.is-next) .node__btn { box-shadow: 0 9px 0 var(--lip), 0 9px 0 9px #c4efd3, 0 0 0 9px #c4efd3; }

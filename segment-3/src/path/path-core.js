@@ -1,21 +1,12 @@
 // Learning path: a winding map of round stage buttons, top to bottom, joined
-// by a dashed trail. Choosing a stage shows its card: beside the map on a wide
+// by a continuous curved trail. Choosing a stage shows its card: beside the map on a wide
 // screen, under the stage on a narrow one.
 // Shared by every segment: each segment's path page calls startPath() with its
 // own list of stages and storage keys (see ./path.js and segment-7/src/path.js).
 import { gsap } from '../../lib/gsap.min.js';
 import { confetti, liftCover, reducedMotion } from '../ui/motion.js';
 
-const svg = (body, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
-const ICON = {
-  tick: svg('<path d="M5.500 12.600l4.200 4.200L18.500 7.600" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>'),
-  play: svg('<path fill="currentColor" d="M8 5.200v13.600a1 1 0 0 0 1.500.900l11-6.800a1 1 0 0 0 0-1.800l-11-6.800A1 1 0 0 0 8 5.200z"/>'),
-  lock: svg('<rect x="5" y="10.500" width="14" height="10" rx="2.500" fill="currentColor"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>'),
-  cup: svg('<path fill="currentColor" d="M7 3h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v1.500A3.500 3.500 0 0 0 7.500 10M17 5h3v1.500a3.500 3.500 0 0 1-3.500 3.500M12 13v4M8 20.500h8" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),
-  grid: svg('<path fill="none" stroke="currentColor" stroke-width="2" d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/>'),
-};
-// how far each stop sits from the centre line, as a share of the swing: a gentle S
-const WAVE = [0, -0.55, -1, -0.55, 0, 0.55, 1, 0.55];
+const WAVE = [-0.65, 0.65, -0.1, -0.65, 0.65, -0.1];
 
 export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clearStage }) {
   const RM = reducedMotion();
@@ -30,19 +21,20 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
   const allDone = stops.every((s) => s.finish || s.done);
   const firstOpen = stops.findIndex((s) => !s.done && !s.soon && !s.finish);
   const status = (s, i) => (s.finish ? 'finish' : s.done ? 'done' : s.soon ? 'soon' : i === firstOpen ? 'next' : 'open');
-  const face = (s, st) => (st === 'done' ? ICON.tick : st === 'soon' ? ICON.lock : st === 'finish' ? ICON.cup : `<span class="node__num">${s.stage}</span>`);
+  const face = (s) => `<span class="node__num">${s.finish ? 'End' : s.stage}</span>`;
 
   // ---- build the stops ----
   const items = stops.map((s, i) => {
     const st = status(s, i);
     const li = document.createElement('li');
     li.className = `node is-${st}${s.finish && allDone ? ' is-complete' : ''}`;
+    li.classList.toggle('label-left', WAVE[i % WAVE.length] > 0);
     li.style.setProperty('--w', WAVE[i % WAVE.length]);
     const label = s.finish ? 'Finish' : `Stage ${s.stage}: ${s.name}${st === 'done' ? ', done' : st === 'soon' ? ', coming soon' : ''}`;
     li.innerHTML = `<div class="node__row">
         ${st === 'next' ? '<span class="node__flag" aria-hidden="true">Start</span>' : ''}
         <button type="button" class="node__btn" aria-expanded="false" aria-label="${label}">${face(s, st)}</button>
-        <span class="node__name" aria-hidden="true">${s.finish ? 'Finish' : s.name}</span>
+        <span class="node__name" aria-hidden="true">${s.finish ? '<strong>Finish line</strong>' : `<small>Stage ${s.stage}${st === 'done' ? ' · Done' : ''}</small><strong>${s.soon ? 'Coming soon' : s.name}</strong>${s.contents ? `<small>${s.contents.split(' · ').at(-1)}</small>` : ''}`}</span>
       </div>
       <section class="node__card" hidden></section>`;
     li.querySelector('.node__btn').addEventListener('click', () => select(i === chosen ? -1 : i));
@@ -57,18 +49,20 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     const label = { next: `Up next · Stage ${s.stage}`, done: `Done · Stage ${s.stage}`, soon: `Coming soon · Stage ${s.stage}`, open: `Stage ${s.stage}`, finish: 'Finish' }[st];
     const desc = s.finish ? (allDone ? 'You have finished every stage in this segment.' : 'Finish every stage to complete this segment.') : s.desc;
     let actions = '';
-    if (st === 'next' || st === 'open') actions = `<button type="button" class="btn primary path-btn" data-act="open">${ICON.play}<span>Start</span></button>`;
-    if (st === 'done') actions = `<button type="button" class="btn primary path-btn" data-act="open">${ICON.play}<span>Practise again</span></button><button type="button" class="path-link" data-act="reset">Start over</button>`;
+    if (st === 'next' || st === 'open') actions = `<button type="button" class="btn primary path-btn" data-act="open"><span>Start</span></button>`;
+    if (st === 'done') actions = `<button type="button" class="btn primary path-btn" data-act="open"><span>Practise again</span></button><button type="button" class="path-link" data-act="reset">Start over</button>`;
     if (st === 'soon') actions = '<button type="button" class="btn primary path-btn" disabled><span>Coming soon</span></button>';
-    return `<span class="details__big" aria-hidden="true">${s.finish ? '★' : s.num}</span>
+    return `
       <p class="details__label">${label}</p>
       <h2 class="details__name">${s.name}</h2>
       <p class="details__desc">${desc}</p>
-      ${s.contents ? `<p class="details__contents">${ICON.grid}<span>${s.contents}</span></p>` : ''}
+      ${s.contents ? `<p class="details__contents"><span>${s.contents}</span></p>` : ''}
       ${actions ? `<div class="details__actions">${actions}</div>` : ''}`;
   }
 
-  // ---- the dashed trail that joins the stops ----
+  $('practice').innerHTML = `<h2>In this segment</h2><div class="practice__tags">${STAGES.filter(s => !s.soon).map(s => `<span>${s.name}</span>`).join('')}</div><p>Select a numbered stage to see what you’ll practise.</p>`;
+
+  // ---- the curved trail that joins the stops ----
   const trail = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   trail.setAttribute('class', 'map__trail');
   trail.setAttribute('aria-hidden', 'true');
@@ -200,7 +194,7 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
   const doneIndex = stops.findIndex((s) => s.id === justDone && s.done);
   const start = doneIndex >= 0 ? doneIndex : firstOpen >= 0 ? firstOpen : stops.length - 1;
   select(start, { scroll: false });
-  items[start].scrollIntoView({ block: 'center' });
+  if (start > 0) items[start].scrollIntoView({ block: 'center' });
 
   if (!RM) {
     gsap.from('.path__head', { y: -12, opacity: 0, duration: 0.45, ease: 'power3.out', clearProps: 'transform,opacity' });

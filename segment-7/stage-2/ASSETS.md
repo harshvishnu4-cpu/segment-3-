@@ -14,9 +14,9 @@ All in `stage-2/assets/backgrounds/`, 16:9, with no captions, buttons, dots or a
 
 | File | Purpose | Status |
 |---|---|---|
-| `bus.webp` | City bus: conductor with ticket machine | **Supplied** (1672 x 941). Two identical copies were sent; one is used. |
+| `bus.webp` | City bus: conductor with ticket machine | **Supplied** (1672 x 941) |
 | `bank.webp` | Bank: clerk with slip, counter marked 4 | **Supplied** (1672 x 941) |
-| `chemist` | Chemist: pharmacist across a glass counter, generic medicine strip | **Missing.** A prototype drawing made in code is shown. |
+| `chemist.webp` | Chemist: pharmacist across a glass counter, generic medicine strip | **Supplied** (1672 x 941) |
 | `railway` | Railway enquiry window, board behind, clerk behind glass | **Missing.** A prototype drawing made in code is shown. |
 | `corridor` | Opening and closing recap: Ananya and Meera in the corridor | **Missing.** The Stage 1 placeholder corridor and figures are shown. |
 
@@ -24,7 +24,7 @@ To replace a prototype, drop the picture in with the name above and refresh the 
 
 **The supplied pictures are single flat images, so the characters do not move or lip-sync.** The only motion on them is a slow push-in on arrival and a slight sway on the bus. The gestures in the brief (lifting the strip, tilting the ticket machine, pointing to the bridge) need layered character art: body, head, arm and mouth as separate transparent images per person. Layered sprites are not supported by the renderer yet; send them and I will add it.
 
-The two prototype drawings (`src/scene-renderer.js`) do have simple motion: breathing, blinking, a prop that lifts while speaking, and a mouth that moves only while that person's own audio plays. They follow the written brief only and are not approved art. No medicine names or real brands appear.
+The prototype drawings (`src/scene-renderer.js`) do have simple motion: breathing, blinking, a prop that lifts while speaking, and a mouth that moves only while that person's own audio plays. They follow the written brief only and are not approved art. No medicine names or real brands appear.
 
 ## Sound
 
