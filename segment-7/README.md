@@ -49,7 +49,7 @@ Events: `START, SCENE_END, STOP_REACHED, RECORD_DONE, SKIP, RUN_END, ANSWER, CON
 - **Meera's name** appears in subtitles only after she has said it.
 - **Time limit:** seven minutes from Start, stopped once the stage is complete. A "1 minute left" note appears near the end. When time runs out the learner sees "Time is up", recordings are deleted and the stage restarts.
 - **Page hidden:** playback pauses, an active recording is ended and kept, and the learner taps Continue to resume. The time limit does not run while paused.
-- **Presentation:** full-screen stage with no page header, as the brief asks. This differs from the segment-3's black top bar.
+- **Presentation:** the same shell and design system as Segment 3 (black top bar with Back, light rounded panel, pill buttons on a solid lip, option cards). The brief asked for a full-screen stage with no page chrome; this was changed on request so both segments look like one product.
 
 ### Privacy
 

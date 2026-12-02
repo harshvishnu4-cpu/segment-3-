@@ -15,6 +15,8 @@ const ICON = {
   check: svg(`<path ${S} stroke-width="3" d="M5 12.500l4.500 4.500L19 7.500"/>`),
   retry: svg(`<path ${S} d="M19 12a7 7 0 1 1-2.600-5.400"/><path fill="currentColor" d="M20.500 3.200v6h-6z"/>`),
   dash: svg(`<path ${S} d="M7 12h10"/>`),
+  chat: svg(`<path fill="currentColor" d="M5 4h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6.200L8 20.800V17H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/>`),
+  question: svg(`<path ${S} stroke-width="3" d="M8 9a4 4 0 1 1 6.200 3.300c-1.300.900-2.200 1.600-2.200 3.200"/><circle cx="12" cy="20" r="1.800" fill="currentColor"/>`),
   back: svg(`<path ${S} stroke-width="2.800" d="M14.500 5.500L8 12l6.500 6.500"/>`),
 };
 
@@ -24,11 +26,17 @@ const RING = 2 * Math.PI * 46;
 const BACK_URL = esc(window.lessonConfig?.backUrl || '../');
 
 export function createUI(app, { onAction }) {
+  // The same shell as Segment 3: black frame, top bar, light rounded panel.
   app.innerHTML = `
+    <header class="topbar">
+      <div class="topbar__side"><a class="tb-back" href="${BACK_URL}" aria-label="Back to all segments">${ICON.back}<span>Back</span></a></div>
+      <div class="tb-place">${ICON.chat}<span>${esc(TITLE)}</span></div>
+      <div class="topbar__side topbar__side--end"><span class="tb-status"></span></div>
+    </header>
+    <div class="panel"><div class="panel__body">
     <div class="frame" data-phase="INTRO">
       <div class="stage">
         <div class="scene" aria-hidden="true"></div>
-        <a class="hud-btn hud-back" href="${BACK_URL}" aria-label="Back to all segments">${ICON.back}</a>
         <div class="hud">
           <button class="hud-btn" type="button" data-act="mute" aria-pressed="false" aria-label="Sound on. Turn sound off">${ICON.sound}</button>
         </div>
@@ -40,7 +48,8 @@ export function createUI(app, { onAction }) {
       <div class="dock" hidden></div>
       <div class="sheet" hidden></div>
       <p class="sr-only" role="status" aria-live="polite"></p>
-    </div>`;
+    </div>
+    </div></div>`;
   const $ = (sel) => app.querySelector(sel);
   const frame = $('.frame');
   const stage = $('.stage');
@@ -100,6 +109,10 @@ export function createUI(app, { onAction }) {
     sceneRoot: scene,
     setPhase(phase) {
       frame.dataset.phase = phase;
+    },
+    /** The short word in the top bar that says where the learner is. */
+    setStatus(text) {
+      app.querySelector('.tb-status').textContent = text;
     },
     announce(text) {
       live.textContent = '';
@@ -271,7 +284,8 @@ export function createUI(app, { onAction }) {
       const firstTime = sheetKey !== key;
       sheetKey = key;
       sheet.innerHTML = card(
-        `<h2 class="question" id="${qId}">${esc(def.question)}</h2>
+        `<div class="qhead"><span class="qhead__icon">${ICON.question}</span><span class="qhead__label">Check</span><span class="qhead__count">${key === 'check1' ? 1 : 2} of 2</span></div>
+         <h2 class="question" id="${qId}">${esc(def.question)}</h2>
          <div class="opts" role="radiogroup" aria-labelledby="${qId}">${options}</div>
          <div class="feedback-slot">${feedback}</div>
          <div class="actions"><button class="btn btn--primary" type="button" data-act="continue" ${resolved ? '' : 'disabled'}>Continue</button></div>`,

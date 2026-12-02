@@ -64,8 +64,23 @@ function dispatch(ev) {
   return true;
 }
 
+const STATUS = {
+  INTRO: 'Story',
+  GUIDED_PLAY: 'Watch and try',
+  GUIDED_STOP: 'Watch and try',
+  GUIDED_END: 'Your turn',
+  INDEPENDENT_PLAY: 'Your turn',
+  INDEPENDENT_STOP: 'Your turn',
+  REVIEW: 'Listen back',
+  CHECK_1: 'Question 1 of 2',
+  CHECK_2: 'Question 2 of 2',
+  COMPLETE: 'Done',
+  TIMEOUT: 'Time is up',
+};
+
 function react(prev, next, ev) {
   ui.setPhase(next.phase);
+  ui.setStatus(STATUS[next.phase]);
   if (ev.type === 'MUTE') return applyMute();
   if (ev.type === 'PERMISSION' || ev.type === 'RECORD_STATUS') return;
   if (ev.type === 'ANSWER') return renderCheck(true);
@@ -390,6 +405,7 @@ function frame(now) {
 
 // ---------- go ----------
 ui.setPhase(session.phase);
+ui.setStatus(STATUS[session.phase]);
 player.showOpening();
 ui.intro({ micPossible: recorder.supported() });
 requestAnimationFrame(frame);
