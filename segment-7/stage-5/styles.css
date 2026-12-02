@@ -1,0 +1,952 @@
+@import '../src/styles.css'; /* the shared shell: top bar, panel, buttons, cards */
+/* Stage 5, "Say It Another Way". Only what this stage adds, all under .s5.
+   A wide picture sets each situation; then the picture steps back (blurred, or
+   to one side) and one thing is asked of the learner at a time. Sizes use --u
+   (1% of the frame width) with pixel minimums, as in Stages 1 to 4.
+   Coaching is neutral (grey-blue); only success is green. Nothing is red. */
+
+@font-face {
+  font-family: 'Outfit Variable';
+  src: url('../assets/fonts/outfit-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Switzer';
+  src: url('../assets/fonts/Switzer-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.s5 {
+  --s5-cream: #f8f1e1;
+  --s5-teal: #0f6b66;
+  --s5-lip: #dccfb2;
+  --s5-coach: #e9ecf1;
+  background: var(--s5-cream);
+}
+.s5-main {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.s5 .btn .icon {
+  width: 1.05em;
+  height: 1.05em;
+}
+.s5 .btn.is-playing {
+  background: #1d1f25;
+  color: #fff;
+  --edge: #000;
+}
+.s5 .card {
+  box-shadow: 0 3px 0 var(--s5-lip);
+}
+.s5[data-view='TEACHING'] .sheet,
+.s5[data-view='COMPLETE'] .sheet {
+  background: transparent;
+}
+.s5-noart {
+  display: grid;
+  place-items: center;
+  background: #eef0f3;
+  color: #6a7080;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- the picture ---------- */
+.s5-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #e9dfc8;
+  transition: opacity 0.25s ease;
+}
+.s5-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease, filter 0.25s ease, transform 0.25s ease;
+}
+.s5-scene img.is-on {
+  opacity: 1;
+}
+.s5[data-mode='card'] .s5-scene {
+  opacity: 0;
+}
+.s5[data-mode='wide'] .s5-scene img.is-on {
+  animation: s5-push 1.2s ease-out both; /* a gentle 2.5% push-in, then still */
+}
+@keyframes s5-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.025);
+  }
+}
+/* in the chat the place stays, but out of focus and washed out */
+.s5[data-mode='chat'] .s5-scene img {
+  filter: blur(max(10px, calc(var(--u) * 1.5))) saturate(0.8);
+  transform: scale(1.1);
+}
+.s5-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(250 244 230 / 0);
+  transition: background-color 0.25s ease;
+}
+.s5[data-mode='chat'] .s5-scene::after {
+  background: rgb(250 244 230 / 0.8);
+}
+/* Part C: the picture keeps the left of the screen, the response panel the right */
+.s5[data-mode='split'] .s5-scene {
+  right: 44%;
+}
+
+/* ---------- three indicators: Parts A, B and C ---------- */
+.s5-dots {
+  position: absolute;
+  top: calc(var(--u) * 1.6);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: max(7px, calc(var(--u) * 0.8));
+  margin: 0;
+  padding: max(7px, calc(var(--u) * 0.7)) max(10px, calc(var(--u) * 1.1));
+  list-style: none;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--s5-lip);
+}
+.s5-dots li {
+  width: max(10px, calc(var(--u) * 1.05));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #cfd3da;
+}
+.s5-dots li.is-current {
+  background: #fff;
+  box-shadow: inset 0 0 0 max(3px, calc(var(--u) * 0.28)) #1d1f25;
+}
+.s5-dots li.is-done {
+  background: #2fae62;
+}
+.s5-dots--card {
+  position: static;
+  transform: none;
+  align-self: center;
+  box-shadow: none;
+  background: #f3f4f6;
+}
+
+/* ---------- the one checklist ---------- */
+.s5-list {
+  display: grid;
+  gap: max(4px, calc(var(--u) * 0.5));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.s5-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: max(10px, calc(var(--u) * 1.1));
+  font-size: max(15px, calc(var(--u) * 1.8));
+  line-height: 1.25;
+  color: var(--text);
+}
+.s5-list__icon {
+  flex: none;
+  width: max(30px, calc(var(--u) * 3.1));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--s5-teal);
+  color: #fff;
+  font-size: max(15px, calc(var(--u) * 1.6));
+}
+.s5-list__text b {
+  display: inline-block;
+  min-width: 1.1em;
+  font-family: var(--display);
+  font-weight: 800;
+}
+.s5-teach .s5-list {
+  gap: max(7px, calc(var(--u) * 0.8));
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 1.8);
+  border-radius: max(14px, calc(var(--u) * 1.8));
+  background: var(--s5-cream);
+}
+.s5-teach .s5-row {
+  font-size: max(17px, calc(var(--u) * 2.1));
+  font-weight: 600;
+}
+/* self-check: the same rows, each with a tick box */
+.s5-list--tick .s5-row {
+  min-height: max(44px, calc(var(--u) * 4.2));
+  padding: 0.15em 0.6em;
+  margin: 0 -0.6em;
+  border-radius: max(10px, calc(var(--u) * 1.1));
+  cursor: pointer;
+}
+.s5-list--tick .s5-row:hover {
+  background: #f1ead8;
+}
+.s5-row input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.s5-box {
+  flex: none;
+  width: max(26px, calc(var(--u) * 2.6));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: max(7px, calc(var(--u) * 0.7));
+  border: 2.5px solid #1d1f25;
+  color: transparent;
+  font-size: max(15px, calc(var(--u) * 1.5));
+  background: #fff;
+}
+.s5-row input:checked + .s5-box,
+.s5-row.is-ticked .s5-box {
+  background: #1d1f25;
+  color: #fff;
+}
+.s5-row input:focus-visible + .s5-box {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.s5-list--done .s5-row {
+  font-size: max(13px, calc(var(--u) * 1.5));
+}
+.s5-list--done .s5-row:not(.is-ticked) {
+  color: #6a7080;
+}
+.s5-list--done .s5-row:not(.is-ticked) .s5-box {
+  border-color: #b9bec8;
+}
+.s5-list--done .s5-list__icon,
+.s5-remind .s5-list__icon {
+  width: max(24px, calc(var(--u) * 2.4));
+  font-size: max(13px, calc(var(--u) * 1.3));
+}
+
+/* ---------- a situation: the wide picture and one card ---------- */
+.s5-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: calc(var(--u) * 2.6);
+  animation: s5-fade 0.25s ease both;
+}
+@keyframes s5-fade {
+  from {
+    opacity: 0;
+  }
+}
+.s5-sit {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.4);
+  max-width: calc(var(--u) * 82);
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 2.2) calc(var(--u) * 1.8) calc(var(--u) * 2.6);
+  border-radius: max(16px, calc(var(--u) * 2.2));
+  background: #fff;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+}
+.s5-sit__text {
+  font-family: var(--display);
+  font-size: max(18px, calc(var(--u) * 2.3));
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+  color: var(--text);
+}
+.s5-sit__text b {
+  font-weight: 800;
+}
+.s5-sit .btn {
+  flex: none;
+}
+.s5-qmark {
+  position: absolute;
+  left: 61%;
+  top: 9%;
+  width: max(44px, calc(var(--u) * 6));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 50% 12%;
+  background: #fff;
+  color: var(--s5-teal);
+  font-family: var(--display);
+  font-size: max(26px, calc(var(--u) * 3.8));
+  font-weight: 800;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+}
+
+/* ---------- Parts A and B: the chat ---------- */
+.s5-chat {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(var(--u) * 1.2);
+  width: min(100% - calc(var(--u) * 6), calc(var(--u) * 68));
+  margin: 0 auto;
+  padding: calc(var(--u) * 5.2) 0 calc(var(--u) * 2);
+  animation: s5-fade 0.25s ease both;
+}
+.s5-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  text-align: center;
+}
+.s5-portrait {
+  position: relative;
+  width: max(84px, calc(var(--u) * 11));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: max(4px, calc(var(--u) * 0.4)) solid #fff;
+  background: #dfe7d6;
+  box-shadow: 0 max(3px, calc(var(--u) * 0.4)) 0 var(--s5-lip);
+}
+.s5-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* never stretched: the face keeps its shape */
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.s5-portrait img.is-on {
+  opacity: 1;
+}
+.s5-name {
+  margin: 0;
+  font-family: var(--display);
+  font-size: max(17px, calc(var(--u) * 2));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text);
+}
+.s5-how {
+  font-size: max(12px, calc(var(--u) * 1.3));
+  color: var(--body-2);
+}
+.s5-thread {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.9);
+  margin: 0;
+  padding: 2px 2px 6px;
+  list-style: none;
+  overflow: auto;
+  min-height: 0;
+}
+.s5-msg {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  max-width: 84%;
+}
+.s5-msg--npc {
+  align-self: flex-start;
+}
+.s5-msg--me {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+.s5-bubble {
+  margin: 0;
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 1.5);
+  border-radius: max(14px, calc(var(--u) * 1.8));
+  font-size: max(16px, calc(var(--u) * 1.9));
+  font-weight: 500;
+  line-height: 1.3;
+  transform-origin: 0 0;
+}
+.s5-msg--npc .s5-bubble {
+  background: #fff;
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 3px 0 var(--s5-lip);
+}
+.s5-msg--me .s5-bubble {
+  background: #1d1f25;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+  box-shadow: 0 3px 0 #000;
+}
+.s5-msg.is-late {
+  animation: s5-in 0.22s ease-out 0.4s both; /* the answer arrives after the reply has landed */
+}
+@keyframes s5-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.s5-prop {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.35em 0.8em 0.35em 0.5em;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--s5-teal);
+  font-size: max(12px, calc(var(--u) * 1.3));
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--s5-lip);
+}
+.s5-prop .icon {
+  width: 1.5em;
+  height: 1.5em;
+}
+.s5-again {
+  flex: none;
+  width: max(44px, calc(var(--u) * 4));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d1f25;
+  font-size: max(17px, calc(var(--u) * 1.7));
+  box-shadow: 0 3px 0 var(--s5-lip);
+}
+.s5-again:hover:not(:disabled),
+.s5-reply:hover,
+.s5-mic:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.s5-again.is-playing {
+  background: var(--s5-teal);
+  color: #fff;
+  box-shadow: 0 3px 0 #08403d;
+}
+.s5-again:disabled {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  box-shadow: 0 3px 0 #cfd3da;
+}
+.s5-q {
+  margin-bottom: calc(var(--u) * 0.8);
+  font-size: max(14px, calc(var(--u) * 1.6));
+  color: var(--body-2);
+  text-align: center;
+}
+.s5-replies {
+  display: grid;
+  gap: calc(var(--u) * 0.9);
+}
+.s5-reply {
+  width: 100%;
+  min-height: max(48px, calc(var(--u) * 5));
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.6);
+  border: 0;
+  border-radius: max(14px, calc(var(--u) * 1.6));
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 3px 0 var(--s5-lip);
+  font-size: max(16px, calc(var(--u) * 1.9));
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+.s5-result {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+  animation: s5-fade 0.2s ease both;
+}
+.s5-fb {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  padding: 0.65em 1em;
+  border-radius: max(12px, calc(var(--u) * 1.4));
+  font-size: max(16px, calc(var(--u) * 1.9));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.s5-fb .icon {
+  margin-top: 0.08em;
+}
+.s5-result--coach .s5-fb {
+  background: var(--s5-coach);
+  color: var(--text);
+}
+.s5-result--good .s5-fb {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+/* ---------- Part C: the driver's line over the picture, the panel beside it ---------- */
+.s5-open {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 56% 44%;
+  animation: s5-fade 0.25s ease both;
+}
+.s5-said {
+  align-self: start;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  margin: calc(var(--u) * 5.4) 0 0 calc(var(--u) * 2.4);
+}
+.s5-said .s5-bubble {
+  background: #fff;
+  color: var(--text);
+  border-bottom-right-radius: 4px;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+  font-family: var(--display);
+  font-size: max(19px, calc(var(--u) * 2.5));
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.s5-said .s5-again {
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+}
+.s5-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.1);
+  min-height: 0;
+  padding: calc(var(--u) * 5) calc(var(--u) * 2.6) calc(var(--u) * 2);
+  background: var(--s5-cream);
+  overflow: auto;
+  text-align: left;
+}
+.s5-panel__prompt {
+  font-size: max(15px, calc(var(--u) * 1.75));
+  line-height: 1.35;
+  color: var(--text);
+}
+.s5-panel__wait {
+  font-size: max(14px, calc(var(--u) * 1.5));
+  color: var(--body-2);
+}
+.s5-panel__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: max(20px, calc(var(--u) * 2.5));
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text);
+}
+.s5-panel__lead {
+  margin-top: calc(var(--u) * -0.6);
+  font-size: max(14px, calc(var(--u) * 1.5));
+  color: var(--body-2);
+}
+.s5-panel__go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 0.6) calc(var(--u) * 1.2);
+}
+.s5-panel .btn--text {
+  min-width: 0;
+  padding: 0 0.4em;
+  font-size: max(14px, calc(var(--u) * 1.5));
+}
+/* Speak / Type */
+.s5-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 99px;
+  background: #e7dcc2;
+}
+.s5-seg__opt {
+  position: relative;
+  cursor: pointer;
+}
+.s5-seg__opt input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.s5-seg__opt span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: max(44px, calc(var(--u) * 4));
+  border-radius: 99px;
+  font-size: max(15px, calc(var(--u) * 1.7));
+  font-weight: 700;
+  color: #4b4533;
+}
+.s5-seg__opt .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+.s5-seg__opt input:checked + span {
+  background: #1d1f25;
+  color: #fff;
+}
+.s5-seg__opt input:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.s5-seg__opt input:disabled + span {
+  opacity: 0.55;
+}
+.s5-rec {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 1.2);
+  border-radius: max(14px, calc(var(--u) * 1.8));
+  background: #fff;
+  box-shadow: 0 3px 0 var(--s5-lip);
+}
+.s5-mic {
+  flex: none;
+  width: max(64px, calc(var(--u) * 7));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #1d1f25;
+  color: #fff;
+  font-size: max(26px, calc(var(--u) * 3));
+  box-shadow: 0 3px 0 #000;
+}
+.s5-mic:disabled {
+  background: #9aa0ab;
+  box-shadow: 0 3px 0 #7c828d;
+}
+.s5-rec[data-state='recording'] .s5-mic {
+  background: var(--rec);
+  box-shadow: 0 3px 0 #7d1b1b;
+  animation: s5-pulse 1.5s ease-in-out infinite; /* only while recording */
+}
+@keyframes s5-pulse {
+  50% {
+    box-shadow: 0 3px 0 #7d1b1b, 0 0 0 max(7px, calc(var(--u) * 0.7)) rgb(198 47 47 / 0.18);
+  }
+}
+.s5-rec__state {
+  font-size: max(15px, calc(var(--u) * 1.7));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.s5-recdot {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--rec);
+}
+.s5-rec__small {
+  margin-top: 0.2em;
+  font-size: max(12px, calc(var(--u) * 1.3));
+  color: var(--muted);
+}
+.s5-rec__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.7);
+  margin-top: calc(var(--u) * 0.7);
+}
+.s5 .s5-small {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 1em;
+  font-size: max(14px, calc(var(--u) * 1.5));
+}
+.s5-text {
+  width: 100%;
+  min-height: max(92px, calc(var(--u) * 11));
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.3);
+  border: 2.5px solid #1d1f25;
+  border-radius: max(12px, calc(var(--u) * 1.4));
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, calc(var(--u) * 1.9)); /* 16px or more: phones do not zoom in */
+  line-height: 1.35;
+  resize: none;
+}
+.s5-text::placeholder {
+  color: #7b8190;
+}
+.s5-note {
+  padding: 0.55em 0.9em;
+  border-radius: max(10px, calc(var(--u) * 1.1));
+  background: var(--s5-coach);
+  color: var(--text);
+  font-size: max(14px, calc(var(--u) * 1.5));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.s5-remind {
+  margin-top: auto;
+  padding-top: calc(var(--u) * 1);
+  border-top: 2px solid #e7dcc2;
+}
+.s5-remind__title {
+  margin-bottom: calc(var(--u) * 0.6);
+  font-size: max(12px, calc(var(--u) * 1.3));
+  font-weight: 700;
+  color: var(--body-2);
+}
+.s5-remind .s5-row {
+  font-size: max(13px, calc(var(--u) * 1.4));
+}
+.s5-remind .s5-list {
+  grid-template-columns: 1fr 1fr; /* a reminder, not the task: kept small */
+  gap: max(4px, calc(var(--u) * 0.5)) calc(var(--u) * 1.2);
+}
+.s5-mine {
+  padding: calc(var(--u) * 0.9) calc(var(--u) * 1.2);
+  border-radius: max(12px, calc(var(--u) * 1.4));
+  background: #fff;
+  box-shadow: 0 3px 0 var(--s5-lip);
+}
+.s5-mine__label {
+  margin-bottom: 0.3em;
+  font-size: max(12px, calc(var(--u) * 1.3));
+  font-weight: 700;
+  color: var(--body-2);
+}
+.s5-mine__text {
+  font-size: max(15px, calc(var(--u) * 1.75));
+  line-height: 1.35;
+  color: var(--text);
+  white-space: pre-wrap; /* exactly as typed, line breaks included */
+  overflow-wrap: anywhere;
+  max-height: 6.5em;
+  overflow: auto;
+}
+.s5-mine__none {
+  font-size: max(14px, calc(var(--u) * 1.5));
+  color: var(--body-2);
+}
+.s5-model {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 1.5);
+  border-radius: max(14px, calc(var(--u) * 1.8));
+  background: #1d1f25;
+  color: #fff;
+  box-shadow: 0 3px 0 #000;
+}
+.s5-model__text {
+  flex: 1;
+  font-family: var(--display);
+  font-size: max(17px, calc(var(--u) * 2.1));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.s5-model .s5-again {
+  box-shadow: 0 3px 0 #000;
+}
+.s5-done__title {
+  font-size: max(26px, calc(var(--u) * 3.8));
+  letter-spacing: -0.03em;
+}
+
+/* ---------- short landscape screens: the portrait goes to the side ---------- */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .s5-chat {
+    grid-template-columns: minmax(0, 22%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 6px;
+    width: calc(100% - 20px);
+    padding: 40px 0 8px;
+  }
+  .s5-who {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .s5-portrait {
+    width: 76px;
+  }
+  .s5-thread {
+    gap: 5px;
+  }
+  .s5-bubble {
+    padding: 5px 10px;
+    font-size: 14px;
+  }
+  .s5-q {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .s5-replies {
+    gap: 5px;
+  }
+  .s5-reply {
+    min-height: 44px;
+    padding: 4px 10px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .s5-fb {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+  .s5-result {
+    gap: 8px;
+  }
+  .s5 .s5-result .btn {
+    min-width: 0;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .s5-dots {
+    top: 8px;
+  }
+  .s5-intro {
+    padding: 8px;
+  }
+  .s5-sit {
+    gap: 10px;
+    padding: 8px 10px 8px 14px;
+  }
+  .s5-sit__text {
+    font-size: 15px;
+  }
+  .s5-panel {
+    padding: 38px 12px 8px;
+    gap: 7px;
+  }
+  .s5-said {
+    margin: 40px 0 0 10px;
+  }
+  .s5-remind {
+    margin-top: 4px;
+  }
+  .s5-teach .s5-list {
+    padding: 6px 12px;
+    gap: 3px;
+  }
+  .s5-teach .s5-row {
+    font-size: 14px;
+  }
+  .s5-teach .s5-list__icon {
+    width: 24px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- portrait: one column ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .s5-chat {
+    width: calc(100% - 28px);
+    padding: 54px 0 14px;
+    gap: 10px;
+  }
+  .s5-portrait {
+    width: 96px;
+  }
+  .s5-msg {
+    max-width: 92%;
+  }
+  .s5-msg--me {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .s5-result {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .s5-intro {
+    padding: 14px;
+  }
+  .s5-sit {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px;
+  }
+  .s5-sit__text {
+    font-size: 19px;
+  }
+  /* Part C: the picture on top, the panel under it */
+  .s5[data-mode='split'] .s5-scene {
+    right: 0;
+    bottom: 72%;
+  }
+  .s5-open {
+    grid-template-columns: 1fr;
+    grid-template-rows: 28% minmax(0, 1fr);
+  }
+  .s5-said {
+    margin: 50px 0 0 12px;
+  }
+  .s5-panel {
+    padding: 16px 16px 14px;
+    gap: 12px;
+  }
+  .s5-remind .s5-list {
+    grid-template-columns: 1fr;
+  }
+  .s5-qmark {
+    top: 20%;
+  }
+}
+
+/* ---------- reduced motion: no push, slide, pulse or travel; things simply appear ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .s5[data-mode='wide'] .s5-scene img.is-on,
+  .s5-intro,
+  .s5-chat,
+  .s5-open,
+  .s5-result,
+  .s5-msg.is-late,
+  .s5-rec[data-state='recording'] .s5-mic {
+    animation: none;
+  }
+  .s5-scene,
+  .s5-scene img,
+  .s5-scene::after,
+  .s5-portrait img {
+    transition: none;
+  }
+}

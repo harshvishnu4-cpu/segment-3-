@@ -52,7 +52,15 @@ export const STAGES = [
     contents: '5 sentences · guessing from clues · about 8 minutes',
     href: './stage-4/index.html',
   },
-  soon(5),
+  {
+    id: 'stage5',
+    num: '05',
+    stage: 5,
+    name: 'Say It Another Way',
+    desc: 'When someone does not understand you, saying it louder does not help. Choose better replies in two conversations, then tell an auto driver where you want to go, your own way.',
+    contents: '2 conversations and your turn · about 9 minutes',
+    href: './stage-5/index.html',
+  },
   soon(6),
   soon(7),
 ];
