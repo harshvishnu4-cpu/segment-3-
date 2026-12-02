@@ -12,7 +12,7 @@ let chromium;
 try {
   ({ chromium } = require('playwright-core'));
 } catch {
-  ({ chromium } = require('../../Segment 3 site/node_modules/playwright-core'));
+  ({ chromium } = require('../../segment-3/node_modules/playwright-core'));
 }
 
 const BASE = process.env.BASE || 'http://localhost:5177';

@@ -1,7 +1,0 @@
-# Not part of the website: sources, tools and tests
-node_modules
-assets-source
-references
-tests
-scripts
-tools

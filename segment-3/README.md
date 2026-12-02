@@ -1,5 +1,8 @@
 # Ask Again — interactive activity
 
+> **Folder layout changed.** The orbit page (`segments.html`) is no longer in this folder. It is now the home page at the repository root (`../index.html`, with its script in `../home/`). Serve the repository root and open `/`; mentions of `segments.html` below are out of date.
+
+
 A playable 16:9 HTML activity in which the learner practises one repair phrase,
 **“Sorry, could you say that again?”**, in three everyday situations (bus,
 market, phone). No scoring, no penalties, nothing leaves the device.
@@ -20,7 +23,7 @@ served over http (opening a file by double-click does not work, because
 browsers block JavaScript modules and audio on `file://` pages).
 
 ```bash
-cd "Segment 3 site"
+cd "segment-3"
 python3 -m http.server 5173      # then open http://localhost:5173/segments.html
 ```
 

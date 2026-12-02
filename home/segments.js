@@ -1,35 +1,22 @@
-// Segments (design.md 6.1 and 7.4): ten planets on five orbits, drawn with
-// three.js. One segment is open; the others are "Coming soon".
-import '../offline.js';
-import * as THREE from '../../lib/three.module.min.js';
-import { gsap } from '../../lib/gsap.min.js';
-import { reducedMotion } from '../ui/motion.js';
-import { STAGES, COVER_KEY, readProgress } from '../path/stages.js';
+// The home page (design.md 6.1 and 7.4): ten planets on five orbits, drawn
+// with three.js. Which segments can be opened is decided by ./registry.js.
+// three.js, GSAP and the design system are shared from the segment-3 folder.
+import * as THREE from '../segment-3/lib/three.module.min.js';
+import { gsap } from '../segment-3/lib/gsap.min.js';
+import { READY } from './registry.js';
 
-const RM = reducedMotion();
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const $ = (id) => document.getElementById(id);
 
 // ---- the segments ----
 const OPEN = 2; // the segment chosen when the page loads (Segment 3)
-// Segments that can be opened, by index. Segment 7 is its own site in the next folder.
-const READY = {
-  2: { name: 'Ask Again', href: './path.html' },
-  6: { name: 'Meet Meera', href: '../Segment%207%20site/index.html', external: true, doneKey: 'segment7.done' },
-};
 const SEGMENTS = Array.from({ length: 10 }, (_, i) => ({
   num: String(i + 1).padStart(2, '0'),
   name: `Segment ${i + 1}`,
   href: null,
-  ...READY[i],
+  ...READY[i + 1],
 }));
-const doneCount = STAGES.filter((s) => readProgress()[s.id] === 'done').length;
-function externalDone(s) {
-  try {
-    return localStorage.getItem(s.doneKey) === '1';
-  } catch {
-    return false;
-  }
-}
 
 // ---- scene settings (design.md 6.1) ----
 const PAGE = 0xf3f4f6;
@@ -127,14 +114,14 @@ function fillCentre(i) {
   $('c-name').textContent = s.name;
   const go = $('go');
   go.disabled = !s.href;
-  if (s.external) {
-    const done = externalDone(s);
-    $('c-count').textContent = done ? '1 of 1 stage done' : '0 of 1 stage done';
-    $('go-text').textContent = done ? 'Open' : 'Start';
+  if (!s.href) {
+    $('c-count').textContent = 'Coming soon';
+    $('go-text').textContent = 'Coming soon';
     return;
   }
-  $('c-count').textContent = s.href ? `${doneCount} of ${STAGES.length} stages done` : 'Coming soon';
-  $('go-text').textContent = !s.href ? 'Coming soon' : doneCount === 0 ? 'Start' : doneCount >= STAGES.length ? 'Open' : 'Continue';
+  const { done, total } = s.progress();
+  $('c-count').textContent = `${done} of ${total} stage${total === 1 ? '' : 's'} done`;
+  $('go-text').textContent = done === 0 ? 'Start' : done >= total ? 'Open' : 'Continue';
 }
 
 function choose(i) {
@@ -194,8 +181,8 @@ function openSegment() {
   leaving = true;
   const payload = { kicker: `Segment ${chosen + 1}`, title: s.name };
   try {
-    // the launch cover is finished by the learning-path page; another site has none
-    if (!s.external) sessionStorage.setItem(COVER_KEY, JSON.stringify(payload));
+    // a segment with a learning-path page finishes the launch cover there
+    if (s.coverKey) sessionStorage.setItem(s.coverKey, JSON.stringify(payload));
   } catch {
     /* ignore */
   }

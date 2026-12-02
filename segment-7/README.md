@@ -11,7 +11,7 @@ The brief is `BUILD.md`. Asset status is in `ASSETS.md`.
 Plain HTML, CSS and JavaScript. No build step, no dependencies, nothing loaded from the internet.
 
 ```bash
-cd "Segment 7 site"
+cd "segment-7"
 python3 -m http.server 5177
 ```
 
@@ -49,7 +49,7 @@ Events: `START, SCENE_END, STOP_REACHED, RECORD_DONE, SKIP, RUN_END, ANSWER, CON
 - **Meera's name** appears in subtitles only after she has said it.
 - **Time limit:** seven minutes from Start, stopped once the stage is complete. A "1 minute left" note appears near the end. When time runs out the learner sees "Time is up", recordings are deleted and the stage restarts.
 - **Page hidden:** playback pauses, an active recording is ended and kept, and the learner taps Continue to resume. The time limit does not run while paused.
-- **Presentation:** full-screen stage with no page header, as the brief asks. This differs from the Segment 3 site's black top bar.
+- **Presentation:** full-screen stage with no page header, as the brief asks. This differs from the segment-3's black top bar.
 
 ### Privacy
 
@@ -73,7 +73,7 @@ node --test tests/state-machine.test.js   # 9 tests, no browser
 node tests/browser.mjs                    # needs the server running, Google Chrome and playwright-core
 ```
 
-`tests/browser.mjs` finds `playwright-core` in this folder or in `../Segment 3 site/node_modules`.
+`tests/browser.mjs` finds `playwright-core` in this folder or in `../segment-3/node_modules`.
 
 ### Results (2 December 2026)
 

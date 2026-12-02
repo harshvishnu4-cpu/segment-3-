@@ -4,6 +4,11 @@
   "installCommand": "echo \"nothing to install\"",
   "buildCommand": "echo \"no build step: the files are served as they are\"",
   "outputDirectory": ".",
-  "redirects": [{ "source": "/", "destination": "/Segment%203%20site/segments.html", "permanent": false }],
-  "headers": [{ "source": "/Segment 3 site/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+  "redirects": [
+    { "source": "/segments.html", "destination": "/", "permanent": false },
+    { "source": "/path.html", "destination": "/segment-3/path.html", "permanent": false },
+    { "source": "/stage2.html", "destination": "/segment-3/stage2.html", "permanent": false },
+    { "source": "/stage3.html", "destination": "/segment-3/stage3.html", "permanent": false }
+  ],
+  "headers": [{ "source": "/segment-3/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
 }

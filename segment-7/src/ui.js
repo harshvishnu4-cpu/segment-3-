@@ -21,7 +21,7 @@ const ICON = {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const RING = 2 * Math.PI * 46;
 // Where the back arrow goes: the segments screen, unless the host page says otherwise.
-const BACK_URL = esc(window.lessonConfig?.backUrl || '../Segment%203%20site/segments.html');
+const BACK_URL = esc(window.lessonConfig?.backUrl || '../');
 
 export function createUI(app, { onAction }) {
   app.innerHTML = `

@@ -1,4 +1,4 @@
-@import './design.css'; /* first, so this page's rules win in every build */
+@import '../segment-3/src/styles/design.css'; /* first, so this page's rules win in every build */
 /* Segments (design.md 6.1). Loaded after design.css. */
 .seg {
   position: relative;

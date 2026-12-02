@@ -2,22 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Communication Skills</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <title>Choose your segment</title>
     <link rel="icon" href="data:," />
-    <!-- Local preview (for example VS Code "Go Live") starts here: go straight to the segments screen. -->
-    <meta http-equiv="refresh" content="0; url=./Segment%203%20site/segments.html" />
-    <script>
-      location.replace('./Segment%203%20site/segments.html');
-    </script>
-    <style>
-      body {
-        margin: 0;
-        background: #000;
-      }
-    </style>
+    <link rel="stylesheet" href="./home/segments.css" />
   </head>
-  <body>
-    <noscript><a href="./Segment%203%20site/segments.html" style="color: #fff">Open the segments screen</a></noscript>
+  <body class="segments-page">
+    <main id="app" aria-label="Segments">
+      <header class="topbar">
+        <div class="topbar__side"></div>
+        <div class="tb-place">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 18h8a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6"/><circle cx="18" cy="4" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Segments</span>
+        </div>
+        <div class="topbar__side topbar__side--end"></div>
+      </header>
+      <div class="panel seg">
+        <div class="seg__head">
+          <p class="crumb">Communication Skills</p>
+          <h1 class="seg__title">Choose your segment</h1>
+        </div>
+        <div class="seg__scene" id="scene">
+          <canvas id="orbit" aria-hidden="true"></canvas>
+          <div class="seg__labels" id="labels"></div>
+          <section class="seg__centre" id="centre" aria-live="polite">
+            <p class="seg__label" id="c-label"></p>
+            <h2 class="seg__name" id="c-name"></h2>
+            <p class="seg__count" id="c-count"></p>
+          </section>
+          <span class="seg__big" id="big" aria-hidden="true"></span>
+        </div>
+        <!-- the way forward sits at the bottom centre of the screen -->
+        <div class="seg__dock">
+          <button type="button" class="btn primary seg__go" id="go"><i class="seg__fill" id="fill"></i><span id="go-text">Start</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.200v13.600a1 1 0 0 0 1.500.900l11-6.800a1 1 0 0 0 0-1.800l-11-6.800A1 1 0 0 0 8 5.200z"/></svg>
+          </button>
+          <p class="seg__hint" id="hint">Tap a planet to look at a segment.</p>
+        </div>
+      </div>
+      <div class="cover" id="cover" aria-hidden="true" hidden>
+        <p class="cover__kicker"></p>
+        <p class="cover__title"></p>
+        <div class="cover__dots"></div>
+      </div>
+      <noscript>This page needs JavaScript.</noscript>
+    </main>
+    <script type="module" src="./home/segments.js"></script>
   </body>
 </html>

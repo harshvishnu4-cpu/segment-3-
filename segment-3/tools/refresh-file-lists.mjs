@@ -51,7 +51,7 @@ export function urls(list, folder) {
 );
 
 // ---- offline cache: every file a learner's browser may ask for ----
-const SITE = ['index.html', 'segments.html', 'path.html', 'stage2.html', 'stage3.html', 'narrator.js', 'src', 'lib', 'assets', 'audio'];
+const SITE = ['index.html', 'path.html', 'stage2.html', 'stage3.html', 'narrator.js', 'src', 'lib', 'assets', 'audio'];
 const SKIP = /(\.DS_Store|\.md|\.txt|\.gitkeep|\.gestures\.json)$/;
 const files = [];
 const walk = (p) => {
@@ -92,7 +92,7 @@ self.addEventListener('fetch', (e) => {
         if (fresh.ok && fresh.status === 200) cache.put(req, fresh.clone());
         return fresh;
       } catch (err) {
-        const hit = (await cache.match(req, { ignoreSearch: true, ignoreVary: true })) || (req.mode === 'navigate' && (await cache.match('segments.html')));
+        const hit = (await cache.match(req, { ignoreSearch: true, ignoreVary: true })) || (req.mode === 'navigate' && (await cache.match('path.html')));
         if (hit) return hit;
         throw err;
       }

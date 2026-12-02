@@ -1,9 +1,7 @@
-# Not part of the website: sources, tools and tests
-Segment 3 site/node_modules
-Segment 3 site/assets-source
-Segment 3 site/references
-Segment 3 site/tests
-Segment 3 site/scripts
-Segment 3 site/tools
-Segment 7 site/tests
-Segment 7 site/tools
+# Not part of the website: sources, tools and tests (in every segment folder)
+segment-*/node_modules
+segment-*/assets-source
+segment-*/references
+segment-*/tests
+segment-*/scripts
+segment-*/tools
