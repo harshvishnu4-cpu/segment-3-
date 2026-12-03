@@ -51,6 +51,10 @@
 .s6 .card {
   box-shadow: 0 3px 0 var(--s6-lip);
 }
+/* the narrator's place beside a card has the same lip as the card */
+.s6 {
+  --guide-shadow: 0 3px 0 var(--s6-lip);
+}
 .s6[data-phase='teach'] .sheet,
 .s6[data-phase='complete'] .sheet {
   background: transparent;
@@ -685,6 +689,9 @@
   }
   .s6-three__card {
     padding: 6px 8px 48px;
+  }
+  .s6-three__word {
+    font-size: 17px; /* "because" has to fit its card */
   }
   .s6-three__mean {
     display: none;

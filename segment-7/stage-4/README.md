@@ -80,6 +80,12 @@ The brief asks that a lapse restarts the current sentence and gives an eight-min
 
 Development switches, not shown to learners: `?silent=1` (ignore sound files), `?idle=3000`, `?budget=20000`, `?hint=200` (the three timings, in ms).
 
+## The narrator
+
+The narrator is the lip-synced character from Segment 3. In this stage she is beside the teaching card, in the top-left corner while she reads a sentence, and beside the heading of the word library. Every clip in this stage is hers.
+
+She follows the stage's own sound: `src/audio.js` says which clip is loaded (`media()`), and `src/mouth-cues.js` holds her mouth shapes for the clips that are hers. How it works, what happens if she cannot be loaded, and how to remake the mouth shapes after changing a clip are in [the segment README](../README.md#the-narrator-stages-2-to-7). Tested by `node tests/guide.mjs` in `segment-7`.
+
 ## Tests
 
 ```bash

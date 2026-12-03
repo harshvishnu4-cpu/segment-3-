@@ -9,6 +9,7 @@
 import { TITLE, TEACH, QUESTIONS, VOCAB, PROMPT, PROMPT_NOTE, COPY, revealedFeedback } from './content.js';
 import { S, STEP, canChoose, isOpen } from './state-machine.js';
 import { tokenize, inSpans, createHighlighter } from './highlight.js';
+import { withGuide } from '../../src/guide.js';
 
 const svg = (body, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const L = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -87,6 +88,7 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
     const q = QUESTIONS[s.questionIndex];
     main.innerHTML = `
       <section class="s4-q" aria-label="Sentence ${s.questionIndex + 1} of ${QUESTIONS.length}">
+        <div class="guide" data-guide="pop"></div>
         <div class="s4-help">
           <p class="s4-prompt" id="s4-prompt">${esc(PROMPT)} <span>${esc(PROMPT_NOTE)}</span></p>
           <button class="s4-clear" type="button" data-act="clear" disabled>${esc(COPY.clear)}</button>
@@ -186,7 +188,8 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
     main.innerHTML = `
       <section class="s4-lib" aria-labelledby="s4-lib-title">
         <header class="s4-lib__head">
-          <div><h2 class="s4-lib__title" id="s4-lib-title">${esc(COPY.libraryTitle)}</h2><p class="s4-lib__lead">${esc(COPY.libraryLead)}</p></div>
+          <div class="guide" data-guide="badge"></div>
+          <div class="s4-lib__words"><h2 class="s4-lib__title" id="s4-lib-title">${esc(COPY.libraryTitle)}</h2><p class="s4-lib__lead">${esc(COPY.libraryLead)}</p></div>
           <button class="btn btn--primary" type="button" data-act="leave-library">${esc(leave)}</button>
         </header>
         <ul class="s4-cards">${VOCAB.map(
@@ -215,7 +218,7 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
   function teachingCard(v) {
     const ex = TEACH.example;
     const on = v.playing === 'intro';
-    return card(
+    return withGuide(card(
       `<h1 class="card__title s4-teach__title">${esc(TEACH.title)}</h1>
        <p class="lead s4-teach__say">${esc(TEACH.narration.text)}</p>
        <div class="s4-example${v.exampleShown && !on ? ' is-shown' : ''}">
@@ -229,7 +232,7 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
          <button class="btn btn--primary btn--big" type="button" data-act="continue">Continue</button>
        </div>`,
       'card--wide s4-teach',
-    );
+    ));
   }
 
   return {

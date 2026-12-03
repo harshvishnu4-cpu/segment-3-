@@ -10,6 +10,20 @@
 
 The player only requests files that are in that list, so a missing file never causes a broken request: the fallback is used instead. Any listed extension works (`mp3 m4a ogg wav`, `webp png jpg svg`, `mp4 webm`).
 
+## The narrator
+
+Stages 2 to 7 show the narrator from Segment 3. Her files stay in Segment 3 and are used from there:
+
+| File | What it is |
+|---|---|
+| `../segment-3/assets/narrator/body.png`, `eyes_*.png` (3), `mouth_*.png` (9) | The thirteen layers of the character, 1254 x 1254 each. Replace the full set together (see `../segment-3/NARRATOR.md`). |
+| `../segment-3/src/assets/art/bg-narrator.webp` | The room behind her. |
+| `stage-N/src/mouth-cues.js` | Her mouth shapes for each of her clips in that stage (18, 1, 16, 1, 4 and 1 clips in Stages 2 to 7). Written by `tools/make-mouth-cues.mjs` from the sound files; made again whenever one of her clips changes. |
+
+Her voice clips are listed in each stage's own `ASSETS.md`. They are ElevenLabs prototypes in the voice Segment 3's narrator uses (Samayra). Stage 1 has no narrator lines.
+
+Still needed for a finished result: mouth cues timed to the words (Rhubarb Lip Sync, as Segment 3 has), which need a machine that can run it.
+
 ## What is in the folder now
 
 | Path | What it is | Status |

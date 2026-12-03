@@ -21,6 +21,7 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
   let playing = null; // id of what is loaded (playing or paused), or null
   let paused = false;
   let settle = null;
+  let source = null; // which bundled clip is loaded (its file name without the ending); null for the learner's own
   const cache = new Map();
   const urlOf = (src) => (silent ? null : find(src, AUDIO_EXT));
   const tell = () => onChange({ id: playing, paused });
@@ -77,8 +78,16 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
 
   return {
     has: (src) => !!urlOf(src),
-    play: (id, src) => start(id, urlOf(src), true),
-    playUrl: (id, url) => start(id, url, false),
+    play(id, src) {
+      const done = start(id, urlOf(src), true);
+      source = src;
+      return done;
+    },
+    playUrl(id, url) {
+      const done = start(id, url, false);
+      source = null;
+      return done;
+    },
     /** Pause or carry on with what is loaded (the voice message's play/pause button). */
     pause() {
       if (!el || paused) return;
@@ -94,6 +103,8 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
     },
     stop,
     state: () => ({ id: playing, paused }),
+    /** The sound that is loaded now, for the narrator's lip sync: { src, el } or null. */
+    media: () => (el && source ? { src: source, el } : null),
     /** How far through the loaded sound we are: { at, of } in seconds, or null. */
     progress: () => (el && Number.isFinite(el.duration) && el.duration > 0 ? { at: el.currentTime, of: el.duration } : null),
   };

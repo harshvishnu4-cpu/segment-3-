@@ -3,12 +3,20 @@
 // screen, under the stage on a narrow one.
 // Shared by every segment: each segment's path page calls startPath() with its
 // own list of stages and storage keys (see ./path.js and segment-7/src/path.js).
+//
+// Stages are done in order: the first one not done yet is "next", and the ones
+// after it are locked (a grey disc with a star) until it is finished. A stage
+// that is already done can always be opened again. A segment whose stages may
+// be done in any order exports IN_ORDER = false from its stages.js.
 import { gsap } from '../../lib/gsap.min.js';
 import { confetti, liftCover, reducedMotion } from '../ui/motion.js';
 
 const WAVE = [-0.65, 0.65, -0.1, -0.65, 0.65, -0.1];
+const icon = (body) => `<svg class="node__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
+const STAR = icon('<path d="M12 3.4l2.5 5.3 5.8.8-4.2 4.1 1 5.8-5.1-2.8-5.1 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>');
+const TROPHY = icon('<path d="M7.5 4h9v4.800a4.5 4.5 0 0 1-9 0z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.2 5.600H4.300v1.200a3.300 3.300 0 0 0 3.300 3.300M16.800 5.600h2.900v1.200a3.300 3.300 0 0 1-3.300 3.300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 13.600v3.600M8.300 19.400h7.400" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/>');
 
-export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clearStage }) {
+export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clearStage, IN_ORDER = true }) {
   const RM = reducedMotion();
   const $ = (id) => document.getElementById(id);
   const map = $('map');
@@ -20,8 +28,9 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
   const stops = [...STAGES.map((s) => ({ ...s, done: progress[s.id] === 'done' })), { id: 'finish', finish: true, name: 'Segment complete' }];
   const allDone = stops.every((s) => s.finish || s.done);
   const firstOpen = stops.findIndex((s) => !s.done && !s.soon && !s.finish);
-  const status = (s, i) => (s.finish ? 'finish' : s.done ? 'done' : s.soon ? 'soon' : i === firstOpen ? 'next' : 'open');
-  const face = (s) => `<span class="node__num">${s.finish ? 'End' : s.stage}</span>`;
+  const status = (s, i) => (s.finish ? 'finish' : s.done ? 'done' : s.soon ? 'soon' : i === firstOpen ? 'next' : IN_ORDER ? 'locked' : 'open');
+  // a number on a stage that can be opened; a star on one that cannot yet; a cup at the end
+  const face = (s, st) => (st === 'finish' ? TROPHY : st === 'locked' || st === 'soon' ? STAR : `<span class="node__num">${s.stage}</span>`);
 
   // ---- build the stops ----
   const items = stops.map((s, i) => {
@@ -30,7 +39,7 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     li.className = `node is-${st}${s.finish && allDone ? ' is-complete' : ''}`;
     li.classList.toggle('label-left', WAVE[i % WAVE.length] > 0);
     li.style.setProperty('--w', WAVE[i % WAVE.length]);
-    const label = s.finish ? 'Finish' : `Stage ${s.stage}: ${s.name}${st === 'done' ? ', done' : st === 'soon' ? ', coming soon' : ''}`;
+    const label = s.finish ? 'Finish' : `Stage ${s.stage}: ${s.name}${st === 'done' ? ', done' : st === 'soon' ? ', coming soon' : st === 'locked' ? ', locked' : ''}`;
     li.innerHTML = `<div class="node__row">
         ${st === 'next' ? '<span class="node__flag" aria-hidden="true">Start</span>' : ''}
         <button type="button" class="node__btn" aria-expanded="false" aria-label="${label}">${face(s, st)}</button>
@@ -46,7 +55,7 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
   function card(i) {
     const s = stops[i];
     const st = status(s, i);
-    const state = { next: 'Up next', done: 'Done', soon: 'Not open yet' }[st] || '';
+    const state = { next: 'Up next', done: 'Done', soon: 'Not open yet', locked: 'Locked' }[st] || '';
     const desc = s.finish ? (allDone ? 'You have finished every stage in this segment.' : 'Finish every stage to complete this segment.') : s.desc;
     let actions = '';
     if (st === 'next' || st === 'open') actions = `<button type="button" class="btn primary path-btn" data-act="open"><span>Start</span></button>`;
@@ -56,7 +65,8 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
       <h2 class="details__name">${s.finish ? 'Finish' : s.name}</h2>
       <p class="details__desc">${desc}</p>
       ${s.contents ? `<ul class="details__facts">${s.contents.split(' · ').map((f) => `<li>${f[0].toUpperCase()}${f.slice(1)}</li>`).join('')}</ul>` : ''}
-      ${actions ? `<div class="details__actions">${actions}</div>` : ''}`;
+      ${actions ? `<div class="details__actions">${actions}</div>` : ''}
+      ${st === 'locked' ? `<p class="details__lock">${STAR}<span>${i === firstOpen + 1 ? `Finish Stage ${stops[firstOpen].stage} to open this stage.` : 'Finish the stages before this one to open it.'}</span></p>` : ''}`;
   }
 
   // one pip per stage: how far along, at a glance

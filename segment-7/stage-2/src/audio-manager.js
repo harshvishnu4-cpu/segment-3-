@@ -18,6 +18,7 @@ export const hasAudio = (clip) => !!findAsset(clip.audio);
 
 export function createAudioManager({ silent = false } = {}) {
   let el = null; // the HTMLAudioElement that is playing
+  let src = null; // which clip it is (its file name without the ending)
   let token = 0; // goes up whenever playback is replaced or stopped
   let elapsed = 0;
   let timedLeft = 0; // ms left on a clip that has no sound file
@@ -72,6 +73,7 @@ export function createAudioManager({ silent = false } = {}) {
         return { real: false };
       }
       el = cache.get(url) || new Audio(url);
+      src = clip.audio;
       cache.set(url, el);
       el.muted = muted;
       try {
@@ -110,5 +112,7 @@ export function createAudioManager({ silent = false } = {}) {
     },
     speechState: () => ({ active: !paused && (el ? !el.paused && !el.ended : timedLeft > 0), time: el ? el.currentTime : elapsed }),
     isPlaying: () => !!el || timedLeft > 0,
+    /** The sound that is loaded now, for the narrator's lip sync: { src, el } or null. */
+    media: () => (el ? { src, el } : null),
   };
 }

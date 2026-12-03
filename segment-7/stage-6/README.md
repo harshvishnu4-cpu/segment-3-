@@ -68,6 +68,12 @@ Clips are held in this page's memory only. They are never uploaded, recognised o
 
 Development switches, not shown to learners: `?silent=1` (ignore sound files), `?task1=6000`, `?task2=6000`, `?cap=3000` (limits in ms), `?fakeMic=1` (stand-in recorder).
 
+## The narrator
+
+The narrator is the lip-synced character from Segment 3. In this stage she is beside the three-words card, for the opening line and the three example sentences. Sana's voice message and the model sentences are other voices.
+
+She follows the stage's own sound: `src/audio.js` says which clip is loaded (`media()`), and `src/mouth-cues.js` holds her mouth shapes for the clips that are hers. How it works, what happens if she cannot be loaded, and how to remake the mouth shapes after changing a clip are in [the segment README](../README.md#the-narrator-stages-2-to-7). Tested by `node tests/guide.mjs` in `segment-7`.
+
 ## Tests
 
 ```bash

@@ -1403,3 +1403,133 @@ body {
   letter-spacing: -0.045em;
   line-height: 1.02;
 }
+
+/* ---------- the narrator (the guide from Segment 3; src/guide.js) ----------
+   Places marked data-guide stay hidden until her picture has loaded, so a
+   stage without her looks exactly as it did before. */
+.guide {
+  display: none;
+}
+.guided {
+  display: contents;
+}
+.has-guide .guide {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  /* the room she stands in, in Segment 3; the plain colour shows until it loads */
+  background:
+    url('../../segment-3/src/assets/art/bg-narrator.webp') 30% 40% / cover no-repeat,
+    linear-gradient(168deg, #f6eefa 0%, #e9e1f6 55%, #ddd5f0 100%);
+}
+.has-guide .guide > .narrator {
+  position: absolute;
+  left: 50%;
+  width: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  transform: translateX(-55.5%); /* her face is a little right of the middle of the artwork */
+}
+
+/* beside a card: head to waist, standing on the card's lower edge */
+.has-guide .guided {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+}
+.has-guide .guided > .card {
+  flex: 0 1 auto;
+  min-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.has-guide .guide[data-guide='tall'] {
+  flex: none;
+  width: calc(var(--u) * 19);
+  z-index: 1; /* over the card's shadow, so the two read as one piece */
+  border-radius: max(16px, calc(var(--u) * 2)) 0 0 max(16px, calc(var(--u) * 2));
+  box-shadow: var(--guide-shadow, 0 18px 50px -20px rgba(0, 0, 0, 0.6)); /* a stage whose cards have another shadow sets --guide-shadow to match */
+}
+.has-guide .guide[data-guide='tall'] > .narrator {
+  top: 2cqh;
+  height: max(98cqh, 150cqw); /* a short card shows her head to waist, a tall one all of her */
+}
+
+/* round: head and shoulders */
+.has-guide .guide[data-guide='pop'],
+.has-guide .guide[data-guide='badge'] {
+  width: max(56px, calc(var(--u) * 8.5));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: max(3px, calc(var(--u) * 0.3)) solid #fff;
+  box-shadow: 0 6px 18px -6px rgba(14, 22, 32, 0.55);
+}
+.has-guide .guide[data-guide='pop'] > .narrator,
+.has-guide .guide[data-guide='badge'] > .narrator {
+  top: -3cqh;
+  height: 190cqh;
+}
+/* a pop place sits in a corner of the picture and is seen only while she speaks */
+.has-guide .guide[data-guide='pop'] {
+  position: absolute;
+  top: calc(var(--u) * 1.4);
+  left: calc(var(--u) * 1.4);
+  z-index: 5;
+  opacity: 0;
+  transform: scale(0.86);
+  transform-origin: 30% 30%;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+  pointer-events: none;
+}
+.has-guide .guide[data-guide='pop'][data-speaking] {
+  opacity: 1;
+  transform: none;
+}
+.has-guide .guide[data-guide='badge'] {
+  flex: none;
+}
+
+/* phone held sideways: a slimmer place beside the card */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .has-guide .guide[data-guide='tall'] {
+    width: calc(var(--u) * 15);
+  }
+}
+/* portrait: a round picture sitting on the card's top edge */
+@media (max-aspect-ratio: 1/1) {
+  .has-guide .guided {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .has-guide .guided > .card {
+    border-radius: max(16px, calc(var(--u) * 2));
+    padding-top: calc(var(--u) * 7.5);
+  }
+  .has-guide .guide[data-guide='tall'] {
+    width: calc(var(--u) * 13);
+    height: calc(var(--u) * 13);
+    margin-bottom: calc(var(--u) * -6.5);
+    z-index: 1;
+    border-radius: 50%;
+    border: max(3px, calc(var(--u) * 0.3)) solid #fff;
+    box-shadow: 0 6px 18px -6px rgba(14, 22, 32, 0.55);
+  }
+  .has-guide .guide[data-guide='tall'] > .narrator {
+    top: -3cqh;
+    bottom: auto;
+    height: 190cqh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .has-guide .guide[data-guide='pop'] {
+    transition: none;
+    transform: none;
+  }
+}

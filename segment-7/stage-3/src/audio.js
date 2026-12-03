@@ -111,6 +111,8 @@ export function createAudio({ silent = false } = {}) {
       }
     },
     play: (clip, done) => playItem({ clip }, done),
+    /** The sound that is loaded now, for the narrator's lip sync: { src, el } or null. */
+    media: () => (el && item?.clip ? { src: item.clip.audio, el } : null),
     /** Plays items in order. onItem(index) as each starts; onDone() after the last. */
     playQueue(items, { onItem, onDone: after } = {}) {
       const step = (i) => {

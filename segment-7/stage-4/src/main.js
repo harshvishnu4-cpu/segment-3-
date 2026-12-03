@@ -9,6 +9,8 @@ import { S, STEP, initialSession, transition, isOpen } from './state-machine.js'
 import { createAudio, imageUrl } from './audio.js';
 import { createUI } from './ui.js';
 import { markDone } from '../../src/stages.js';
+import { createGuide } from '../../src/guide.js';
+import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?silent=1 ignores the sound
 // files; ?idle=3000 and ?budget=20000 shorten the two limits (ms);
@@ -51,6 +53,7 @@ view.introSound = audio.has(TEACH.narration.audio);
 for (const w of VOCAB) view.vocabSound[w.id] = audio.has(w.audioSrc);
 
 const ui = createUI(document.getElementById('app'), { onAction, onHighlight, backUrl: BACK, imageUrl });
+const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = initialSession(fromMenu ? { entry: 'menu' } : { completedIds: readDone() });
 let idleFor = 0; // ms of active time since the last tap or key on this sentence
@@ -287,11 +290,13 @@ raf = requestAnimationFrame(frame);
 
 // For the host page, the dev menu and tests. Read-only.
 window.stage4 = {
+  guide: guide.state,
   jump: devJump,
   screen: devScreen,
   /** Releases listeners, the frame loop and audio (for a host that swaps the stage out without leaving the page). */
   unmount() {
     cancelAnimationFrame(raf);
+    guide.destroy();
     audio.stop();
     ui.destroy();
     document.removeEventListener('pointerdown', active);

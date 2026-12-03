@@ -13,6 +13,8 @@ import { createDeadline, createStopwatch } from './timer.js';
 import { createUI } from './ui.js';
 import { findAsset as findShared, IMAGE_EXT } from '../../src/assets.js';
 import { markDone } from '../../src/stages.js';
+import { createGuide } from '../../src/guide.js';
+import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?silent=1 ignores the sound
 // files, ?speed=8 shortens gaps and text-only waits, ?limit=6000 shortens the
@@ -30,6 +32,7 @@ const assetUrl = (base) => (base === 'intro' ? findShared('assets/scenes/togethe
 const audio = createAudio({ silent });
 const recorder = createGapRecorder({ fake: params.get('fakeMic') || '' });
 const ui = createUI(document.getElementById('app'), { onAction, backUrl: BACK, assetUrl });
+const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = initialSession();
 const callClock = createDeadline(limitMs); // one attempt at one call
@@ -546,6 +549,7 @@ requestAnimationFrame(frame);
 
 // For the host page and for tests. Read-only; holds no audio.
 window.stage3 = {
+  guide: guide.state,
   jump: devJump, // dev menu
   screen: devScreen,
   getState: () => ({

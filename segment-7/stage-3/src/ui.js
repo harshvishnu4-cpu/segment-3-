@@ -9,6 +9,7 @@
 
 import { TITLE, CALLS, NARRATION, STEPS, PLACE_WORDS, CHECKS, FEEDBACK, REVIEW_LINE, COPY, checkFeedback } from './calls.js';
 import { P, isGap, isSpeaking, inCall, retryOffered } from './state-machine.js';
+import { withGuide } from '../../src/guide.js';
 
 const svg = (body, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const S = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -356,12 +357,12 @@ export function createUI(app, { onAction, backUrl, assetUrl }) {
             ? `<button class="btn btn--primary btn--big" type="button" data-act="listen">${ICON.play}Listen</button>`
             : `<button class="btn btn--primary btn--big" type="button" data-act="start" ${s.intro === 'done' ? '' : 'disabled'}>Start</button>`;
         openSheet(
-          card(
+          withGuide(card(
             `<h1 class="title">${esc(TITLE)}</h1>
              <p class="lead s3-narration${s.intro === 'ready' ? ' is-waiting' : ''}">${s.intro === 'playing' ? busyBars : ''}${esc(NARRATION.text)}</p>
              <div class="actions">${action}</div>`,
             'card--wide',
-          ),
+          )),
           '.btn--primary:not(:disabled)',
           fresh,
         );

@@ -176,7 +176,7 @@
   }
 
   class Narrator extends EventTarget {
-    constructor(container, { assetBase='./assets/narrator/', label='Narrator', cues={}, fetchTimeout=4000, fixedLayers=false }={}) {
+    constructor(container, { assetBase='./assets/narrator/', label='Narrator', cues={}, fetchTimeout=4000, fixedLayers=false, gestures }={}) {
       super();
       if (typeof container === 'string') container=document.querySelector(container);
       if (!(container instanceof Element)) throw new TypeError('Narrator needs a container element.');
@@ -217,7 +217,9 @@
         await Promise.all(images.map(img=>img.decode ? img.decode() : Promise.resolve()));
         if (images.some(img=>img.naturalWidth!==body.naturalWidth || img.naturalHeight!==body.naturalHeight)) throw new Error('Narrator layers must have the same canvas size.');
         this.element.style.aspectRatio=`${body.naturalWidth}/${body.naturalHeight}`;
-        if(!this.destroyed && !fixedLayers && base==='./assets/narrator/' && !this.motion.matches) {
+        // The gesture joints fit the guide's own artwork. Another page showing the
+        // same artwork from a different folder asks for them with { gestures:true }.
+        if(!this.destroyed && !fixedLayers && (gestures ?? base==='./assets/narrator/') && !this.motion.matches) {
           try { this.gestures=guideGestures(this.bob,body,this.eyes,this.mouths); }
           catch { /* The existing layers remain the fallback. */ }
         }
@@ -325,6 +327,15 @@
       } finally {session.cuesPending=false;}
     }
 
+    // Lip-sync to a sound that the page itself is playing. `media` is its audio
+    // element and `mouthCues` the same cue list a cue file holds. The narrator
+    // never starts, pauses or stops that sound; follow(null) lets go of it.
+    follow(media,mouthCues) {
+      if(this.destroyed) return;
+      this.stop();
+      this.followed=media ? { media, cues:this._validate({mouthCues}), cuesPending:false } : null;
+    }
+
     speak(audioUrl,cuesUrl) {
       if(this.destroyed) return Promise.reject(new Error('Narrator has been destroyed.'));
       if(!this.loaded) return Promise.reject(new Error('Await narrator.ready before enabling playback.'));
@@ -368,6 +379,7 @@
       if(session.started) this.dispatchEvent(new CustomEvent('speakend',{detail:{reason}}));
     }
     stop() {
+      this.followed=null;
       if(this.session) this._finish(this.session,'stopped');
       else {this.audio.pause();this._mouth('X',performance.now(),true);this.bobAmount=0;this.bob.style.transform='translateY(0px)';}
       if(this.audio.readyState) this.audio.currentTime=0;
@@ -376,13 +388,14 @@
     _tick(now) {
       if(this.destroyed) return;
       this.frame++;
-      const session=this.session;
+      const session=this.followed||this.session;
+      const audio=this.followed ? this.followed.media : this.audio;
       // Abort a hanging cue request using RAF time, never a lip-sync timer.
       if(session?.cuesPending && now-session.requested>this.fetchTimeout) session.controller.abort();
       let shape='X';
-      if(session && !this.audio.paused && !this.audio.ended) {
+      if(session && !audio.paused && !audio.ended) {
         if(session.cues) {
-          this._paintCues(this.audio.currentTime,session.cues);
+          this._paintCues(audio.currentTime,session.cues);
           shape=this.element.dataset.mouth;
         } else if(!session.cuesPending && this.analyser) {
           this.analyser.getFloatTimeDomainData(this.samples);
@@ -394,7 +407,7 @@
         }
         if(!session.cues) this._mouth(shape,now);
       } else this._mouth('X',now,true);
-      const speaking=Boolean(session && !this.audio.paused && !this.audio.ended);
+      const speaking=Boolean(session && !audio.paused && !audio.ended);
       // Prefer a speech pause for a due blink; idle blinks remain irregular and brief.
       if(this.blinkStart===null && now>=this.nextBlink &&
         (!speaking || shape==='X' || now-this.nextBlink>800)) this.blinkStart=now;
@@ -411,7 +424,7 @@
       this.bob.style.transform=`translateY(${this.bobAmount.toFixed(3)}px)`;
       if(this.gestures && !this.motion.matches) {
         try {
-          this.gestures.draw(this.facePaint,this.element.dataset.eyes,this.audio.currentTime,this.audio.duration,speaking,dt);
+          this.gestures.draw(this.facePaint,this.element.dataset.eyes,audio.currentTime,audio.duration,speaking,dt);
         } catch {
           this.gestures.dispose();
           this.gestures=null;

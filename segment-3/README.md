@@ -191,10 +191,18 @@ Acceptance check: `npm run test:stage3` (server running).
 
 ## Learning path
 
-`path.html` is the hub for moving between stages (design.md 6.2): a dial with one
-stop per stage. Stage 1 opens this activity; Stages 2 and 3 show "Coming soon".
-To add a stage, edit `src/path/stages.js` (give it an `href`, remove `soon`).
-Finishing the activity marks Stage 1 done in the browser's local storage.
+`path.html` is the hub for moving between stages (design.md 6.2): a winding map
+with one round button per stage. `src/path/path-core.js` and `src/styles/path.css`
+are shared with Segment 7's path. To add a stage, edit `src/path/stages.js`.
+
+Stages are done in order. A finished stage is green with a tick and can be opened
+again; the first one not finished is black with a "Start" flag; the ones after it
+are locked: a grey disc with a star, no number and no Start button, and a card
+that says which stage to finish first. The last stop is a cup, grey until every
+stage is done and then gold. Finishing a stage (saved in the browser's local
+storage) unlocks the next one. A stage's own address still opens it directly, and
+the DEV menu still jumps anywhere. To let a segment's stages be done in any order,
+add `export const IN_ORDER = false;` to its `stages.js`.
 
 ## Documents
 

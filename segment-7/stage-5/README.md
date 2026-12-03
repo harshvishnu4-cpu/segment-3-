@@ -77,6 +77,12 @@ Every asynchronous step (a clip ending, the microphone answering, a recording cl
 
 Development switches, not shown to learners: `?silent=1` (ignore sound files), `?speed=8` (shorten waits for lines without sound), `?limit=6000` (part limit, ms), `?cap=3000` (recording cap, ms), `?fakeMic=1` (stand-in recorder).
 
+## The narrator
+
+The narrator is the lip-synced character from Segment 3. In this stage she is beside the checklist card. The delivery person, the shopkeeper, the driver and the model answer are other voices, so she is not in the three parts.
+
+She follows the stage's own sound: `src/audio.js` says which clip is loaded (`media()`), and `src/mouth-cues.js` holds her mouth shapes for the clips that are hers. How it works, what happens if she cannot be loaded, and how to remake the mouth shapes after changing a clip are in [the segment README](../README.md#the-narrator-stages-2-to-7). Tested by `node tests/guide.mjs` in `segment-7`.
+
 ## Tests
 
 ```bash

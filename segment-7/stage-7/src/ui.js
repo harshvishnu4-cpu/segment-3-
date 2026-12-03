@@ -236,6 +236,7 @@ export function createUI(app, { onAction, onDraft, backUrl, imageUrl, reducedMot
     const url = imageUrl(END.image);
     viewEl.innerHTML = `
       <section class="s7-end" aria-labelledby="s7-end-next">
+        <div class="guide" data-guide="pop"></div>
         ${url ? `<img class="s7-end__img" src="${esc(url)}" alt="${esc(END.alt)}" draggable="false">` : `<div class="s7-end__img s7-end__img--none" role="img" aria-label="${esc(END.alt)}"><span>Room 12</span></div>`}
         <div class="s7-end__card">
           <div class="s7-end__text"><p class="s7-end__say">${esc(END.narration.text)}</p><h2 class="s7-end__next" id="s7-end-next">${esc(END.next)}</h2></div>

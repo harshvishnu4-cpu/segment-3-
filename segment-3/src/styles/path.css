@@ -151,8 +151,29 @@
   color: var(--path-deep);
   font-weight: 700;
 }
-.is-soon .details__label b {
+.is-soon .details__label b,
+.is-locked .details__label b {
   color: var(--muted);
+}
+/* why a locked stage has no Start button */
+.details__lock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f1f2f5;
+  color: #5d6470;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.details__lock .node__icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: #afb4bd;
 }
 .details__name {
   margin: 0 0 10px;
@@ -273,6 +294,10 @@
 .node__btn:hover {
   filter: brightness(0.96);
 }
+.node__icon {
+  width: calc(var(--size) * 0.5);
+  height: calc(var(--size) * 0.5);
+}
 .node__num {
   font-family: var(--kw-display);
   font-size: calc(var(--size) * 0.38);
@@ -294,21 +319,23 @@
   --rim: #cdeeda;
   --size: 96px;
 }
-/* not built yet: smaller and quieter, so the real stages lead */
+/* cannot be opened yet: a grey disc on a darker lip, with a grey star (a cup at the end) */
+.node.is-locked,
 .node.is-soon,
 .node.is-finish {
-  --face: #e9ecf1;
-  --lip: #d3d7df;
-  --rim: #f3f4f6;
-  --size: 58px;
-  margin-top: -14px;
+  --face: #e5e6ea;
+  --lip: #b9bcc4;
+  --rim: #eef0f3;
 }
+.node.is-locked .node__btn,
 .node.is-soon .node__btn,
 .node.is-finish .node__btn {
-  color: #9aa0ab;
+  color: #afb2ba;
 }
-.node.is-finish .node__num {
-  font-size: 15px;
+/* not built yet: smaller as well, so the real stages lead */
+.node.is-soon {
+  --size: 58px;
+  margin-top: -14px;
 }
 .node.is-complete {
   --face: #fde8b0;
@@ -321,9 +348,14 @@
 .node.is-chosen {
   --rim: #a9e2bf;
 }
+.node.is-chosen.is-locked,
 .node.is-chosen.is-soon,
 .node.is-chosen.is-finish {
   --rim: #cfd4dc;
+}
+/* the end reached: the cup turns gold (after the grey rules, so it wins) */
+.node.is-complete.is-chosen {
+  --rim: #f6dc93;
 }
 /* a finished stage carries a small round tick */
 .node.is-done .node__btn::after {
@@ -392,12 +424,19 @@
   letter-spacing: -0.03em;
   line-height: 1.12;
 }
-.node.is-soon .node__name small {
+.node.is-soon .node__name small,
+.node.is-locked .node__name small {
   color: #9aa0ab;
+}
+.node.is-locked .node__name strong {
+  color: #8b919c;
 }
 .node.is-finish .node__name strong {
   color: #9aa0ab;
   font-size: 16px;
+}
+.node.is-complete .node__name strong {
+  color: #8a5a00;
 }
 /* small dots join one stop to the next; green as far as you have come */
 .map__trail {
@@ -481,8 +520,7 @@
   .node.is-next {
     --size: 84px;
   }
-  .node.is-soon,
-  .node.is-finish {
+  .node.is-soon {
     --size: 52px;
   }
 }

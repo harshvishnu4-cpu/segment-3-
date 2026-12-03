@@ -12,6 +12,8 @@ import { createAudio, imageUrl } from './audio.js';
 import { createStore } from './storage.js';
 import { createUI } from './ui.js';
 import { markDone } from '../../src/stages.js';
+import { createGuide } from '../../src/guide.js';
+import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?limit=6000 shortens the time
 // limit (ms); ?fast=1 removes Sana's reply delay; ?silent=1 ignores the sound file.
@@ -34,6 +36,7 @@ const audio = createAudio({
 view.sound = audio.has(END.narration.audio);
 
 const ui = createUI(document.getElementById('app'), { onAction, onDraft, backUrl: BACK, imageUrl, reducedMotion: () => !!reduced?.matches });
+const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = restore(saved);
 let elapsed = Number.isFinite(saved?.elapsed) && saved.elapsed >= 0 ? saved.elapsed : 0; // active ms in the chat and the comparison
@@ -235,6 +238,7 @@ requestAnimationFrame(frame);
 
 // For the host page, the dev menu and tests. Read-only: the learner's text is not exposed.
 window.stage7 = {
+  guide: guide.state,
   jump: devJump,
   screen: devScreen,
   getState: () => ({

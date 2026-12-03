@@ -10,6 +10,7 @@
 
 import { TITLE, NARRATION, CHECKLIST, QUESTION, PARTS, COPY, situationText } from './content.js';
 import { V, isSuccess, choiceOf } from './state-machine.js';
+import { withGuide } from '../../src/guide.js';
 
 const svg = (body, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const L = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -373,7 +374,7 @@ export function createUI(app, { onAction, onDraft, backUrl, imageUrl, reducedMot
         const on = v.playing === 'narrator';
         const had = sheet.contains(document.activeElement) && document.activeElement.dataset.act;
         sheet.hidden = false;
-        sheet.innerHTML = card(
+        sheet.innerHTML = withGuide(card(
           `<h1 class="title s5-title">${esc(TITLE)}</h1>
            <p class="lead s5-teach__say">${esc(NARRATION.text)}</p>
            ${checklist('show')}
@@ -382,7 +383,7 @@ export function createUI(app, { onAction, onDraft, backUrl, imageUrl, reducedMot
              <button class="btn btn--primary btn--big" type="button" data-act="start">${esc(COPY.start)}</button>
            </div>`,
           'card--wide s5-teach',
-        );
+        ));
         focusIn(sheet, fresh || !had ? '[data-act="start"]' : `[data-act="${had}"]:not(:disabled)`);
       } else if (s.view === V.TIMEOUT) {
         if (fresh) {

@@ -14,6 +14,8 @@ import { createAudio, imageUrl } from './audio.js';
 import { createUI } from './ui.js';
 import { createRecorder } from '../../src/recorder.js'; // the plain local recorder Stage 1 uses
 import { markDone } from '../../src/stages.js';
+import { createGuide } from '../../src/guide.js';
+import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?silent=1 ignores the sound
 // files; ?task1=6000 and ?task2=6000 shorten the two limits (ms); ?cap=3000 the
@@ -41,6 +43,7 @@ for (const c of CARDS) view.sound[`model:${c.id}`] = audio.has(c.model.audio);
 
 const recorder = createRecorder({ fake: params.get('fakeMic') === '1' });
 const ui = createUI(document.getElementById('app'), { onAction, onSelect, backUrl: BACK, imageUrl });
+const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = initialSession();
 let task1Elapsed = 0; // active ms in listen + highlight + classify
@@ -361,10 +364,12 @@ raf = requestAnimationFrame(frame);
 
 // For the host page, the dev menu and tests. Read-only: no audio is exposed.
 window.stage6 = {
+  guide: guide.state,
   jump: devJump,
   screen: devScreen,
   unmount() {
     cancelAnimationFrame(raf);
+    guide.destroy();
     audio.stop();
     dropClip();
     ui.destroy();

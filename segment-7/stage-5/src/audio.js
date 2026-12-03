@@ -22,6 +22,7 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
   let token = 0;
   let playing = null; // the id of what is sounding, or null
   let settle = null; // resolves the play() that is in progress
+  let source = null; // which bundled clip is loaded (its file name without the ending); null for the learner's own
   const cache = new Map();
   const urlOf = (src) => (silent ? null : find(src, AUDIO_EXT));
 
@@ -90,10 +91,20 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
       }
     },
     /** A bundled clip, from its start. */
-    play: (id, src) => start(id, urlOf(src), true),
+    play(id, src) {
+      const done = start(id, urlOf(src), true);
+      source = src;
+      return done;
+    },
     /** The learner's own recording (an object URL made on this device). */
-    playUrl: (id, url) => start(id, url, false),
+    playUrl(id, url) {
+      const done = start(id, url, false);
+      source = null;
+      return done;
+    },
     stop,
     playing: () => playing,
+    /** The sound that is loaded now, for the narrator's lip sync: { src, el } or null. */
+    media: () => (el && source ? { src: source, el } : null),
   };
 }

@@ -42,6 +42,10 @@
 .s5 .card {
   box-shadow: 0 3px 0 var(--s5-lip);
 }
+/* the narrator's place beside a card has the same lip as the card */
+.s5 {
+  --guide-shadow: 0 3px 0 var(--s5-lip);
+}
 .s5[data-view='TEACHING'] .sheet,
 .s5[data-view='COMPLETE'] .sheet {
   background: transparent;

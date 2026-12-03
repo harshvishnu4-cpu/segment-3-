@@ -52,7 +52,7 @@ try {
  assert.ok(failed);
  // Open the demo from disk with networking disabled: no server or CDN required.
  await page.context().setOffline(true);
- await page.goto(pathToFileURL(resolve('public/narrator-demo.html')).href);
+ await page.goto(pathToFileURL(resolve('narrator-demo.html')).href);
  await page.evaluate(()=>narrator.ready);
  await page.click('#play');
  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Finished'));

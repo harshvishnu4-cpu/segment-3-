@@ -66,9 +66,38 @@ With no `nextActivityUrl`, Continue on the last screen shows "That is the end of
 
 Development switches, not shown to learners: `?speed=6` (faster scenes), `?budget=20000` (shorter time limit, in ms), `?fakeMic=1` (silent stand-in recorder).
 
+## The narrator (Stages 2 to 7)
+
+The narrator of Segment 7 is the narrator of Segment 3: the same voice (it already was) and now the same lip-synced character. Nothing is copied. Each stage loads `../segment-3/narrator.js` and the thirteen pictures in `../segment-3/assets/narrator/`, and she stands in front of Segment 3's own backdrop (`../segment-3/src/assets/art/bg-narrator.webp`).
+
+| File | Job |
+|---|---|
+| `src/guide.js` | Loads her, puts her in whichever marked place is on screen, and makes her follow the stage's sound. Used by every stage that has narration. |
+| `src/styles.css` (last section) | The three kinds of place and how they change on a phone. |
+| `stage-N/src/mouth-cues.js` | Her mouth shapes for each clip she speaks in that stage. Written by `tools/make-mouth-cues.mjs`. |
+| `tools/make-mouth-cues.mjs` | Works the mouth shapes out from the sound files. Lists which clips are hers. |
+| `../segment-3/narrator.js` | The character. It gained `follow(media, mouthCues)` (lip-sync to a sound the page is playing) and a `gestures` option. |
+
+How it works: the stages play their clips exactly as before, through their own audio module, so "one sound at a time", pause, mute and every timing rule are untouched. Each audio module only gained `media()`, which says which clip is loaded. Every frame `guide.js` asks for it; when the clip has an entry in `mouth-cues.js` it is hers, and she moves her mouth to it. For any other voice (a caller, a shopkeeper, Sana, the model answers, the learner's own recording) she is still.
+
+Where she stands is marked in a stage's markup with `data-guide`:
+
+| Place | Looks like | Used on |
+|---|---|---|
+| `tall` (wrap the card in `withGuide(...)`) | A panel joined to the left of the card, head to waist. In portrait, a round picture on the card's top edge. | Stage 2 intro and end card; Stage 3 intro; the teaching cards of Stages 4, 5 and 6 |
+| `pop` | A round picture in the top-left corner, seen only while she is speaking. | Stage 2 feedback lines over the counters; Stage 4 sentences; Stage 7's Room 12 end card |
+| `badge` | A round picture that stays. | Stage 4's word library, beside the heading |
+
+- **Stage 1 has no narrator lines** (only Ananya and Meera speak, as subtitles), so she does not appear there and her files are not loaded.
+- **If her script or pictures cannot be loaded**, the marked places stay hidden and every card is exactly where it was before; the narration still plays.
+- **Her pictures are fetched two at a time** after the stage has started, so they do not hold up the stage's own pictures and sounds. About 1.9 MB the first time; the browser keeps them for the other stages.
+- **Mouth shapes come from the sound, not the words.** Segment 3 times its cues with Rhubarb Lip Sync, which could not be run here (it is an Intel program and this Mac has no Rosetta). `tools/make-mouth-cues.mjs` reads loudness, hiss and how low the sound is instead. Her mouth opens and closes in step with the voice, but it does not know that an "m" should close the lips.
+- **After replacing or adding a narrator clip**, run `node tools/make-mouth-cues.mjs` (or with `stage-4` to do one stage). A clip that is not listed at the top of that tool has no cues, and she stays still for it.
+
 ## Tests
 
 ```bash
+node tests/guide.mjs                      # the narrator in every stage; server running, Google Chrome
 node --test tests/state-machine.test.js   # 9 tests, no browser
 node tests/browser.mjs                    # needs the server running, Google Chrome and playwright-core
 ```
@@ -89,6 +118,22 @@ node tests/browser.mjs                    # needs the server running, Google Chr
   - No request leaves localhost, GET only, no console errors.
   - Layout at 1280 x 720, 1920 x 1080, 844 x 390, 667 x 375 and 390 x 844 (portrait): no overlap, nothing off screen, nothing over Ananya's face, touch targets at least 44 px.
   - Whole stage finished by keyboard with reduced motion on.
+
+### The narrator (3 December 2026)
+
+`node tests/guide.mjs`: **113 of 113 pass**, in desktop Chrome. Covered:
+
+- In Stages 2 to 7 she is in the right place on each narration screen, speaks the right clip, and her mouth changes shape while it plays and closes when it ends or is stopped.
+- She is still, and out of sight where she only pops in, while another voice plays (the chemist, Sana's voice message).
+- Never more than one sound at once; she starts no sound of her own.
+- Stage 1 never asks for her files.
+- She and her card fit the screen as one piece, with the main button in view, at 1280 x 720, 1920 x 1080, 1024 x 768, 844 x 390 and 390 x 844; in Stage 4 she is clear of the instruction, the dots and the speaker button at all five.
+- Reduced motion: she still lip-syncs.
+- With her pictures or her script blocked: no empty place is shown, the card is in the middle as before, narration plays and the stage carries on.
+
+All seven stage suites were run again afterwards and pass (127, 176, 160, 187, 177, 121, 89), as do Segment 3's unit tests (10), its narrator test and its Stage 2 and Stage 3 checks (35 and 61).
+
+Not verified for the narrator: **nobody has watched her speak**. The tests prove her mouth moves in time with the sound and I looked at still frames; whether the lip sync looks natural needs a person to watch it. Not run in Safari or Firefox or on a real phone.
 
 ### Not verified
 

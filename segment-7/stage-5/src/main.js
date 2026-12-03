@@ -15,6 +15,8 @@ import { createUI } from './ui.js';
 import { createRecorder } from '../../src/recorder.js'; // the plain local recorder Stage 1 uses
 import { createDeadline, createStopwatch } from '../../stage-3/src/timer.js'; // monotonic deadlines
 import { markDone } from '../../src/stages.js';
+import { createGuide } from '../../src/guide.js';
+import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?silent=1 ignores the sound
 // files, ?limit=6000 shortens the part limit, ?cap=3000 the recording cap,
@@ -43,6 +45,7 @@ const audioOf = (audioId) => lines.find((l) => l.audioId === audioId)?.audio;
 
 const recorder = createRecorder({ fake: params.get('fakeMic') === '1' });
 const ui = createUI(document.getElementById('app'), { onAction, onDraft, backUrl: BACK, imageUrl, reducedMotion: () => !!reduced?.matches });
+const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = initialSession();
 const partClock = createDeadline(limitMs); // the part in hand
@@ -426,11 +429,13 @@ raf = requestAnimationFrame(frame);
 
 // For the host page, the dev menu and tests. Read-only: no text or audio is exposed.
 window.stage5 = {
+  guide: guide.state,
   jump: devJump,
   screen: devScreen,
   /** Releases listeners, clocks, sound, the microphone and the recording. */
   unmount() {
     cancelAnimationFrame(raf);
+    guide.destroy();
     clearInterval(beat);
     reset();
     document.removeEventListener('visibilitychange', onVisibility);

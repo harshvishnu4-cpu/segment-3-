@@ -21,6 +21,7 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
   let el = null;
   let token = 0;
   let playing = null; // the id of what is sounding, or null
+  let source = null; // which clip it is (its file name without the ending)
   const cache = new Map();
   const urlOf = (src) => (silent ? null : find(src, AUDIO_EXT));
 
@@ -49,6 +50,7 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
       if (!url) return Promise.resolve('unavailable');
       const mine = token;
       el = cache.get(url) || new Audio(url);
+      source = src;
       cache.set(url, el);
       try {
         el.currentTime = 0;
@@ -72,5 +74,7 @@ export function createAudio({ silent = false, onChange = () => {} } = {}) {
     },
     stop,
     playing: () => playing,
+    /** The sound that is loaded now, for the narrator's lip sync: { src, el } or null. */
+    media: () => (el ? { src: source, el } : null),
   };
 }

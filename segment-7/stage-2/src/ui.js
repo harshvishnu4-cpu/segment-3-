@@ -4,6 +4,7 @@
 
 import { TITLE, SCENES, TEACH, SHARED, NARRATION, RECORD_CAP_MS, scaffolds } from './scenes.js';
 import { P } from './state-machine.js';
+import { withGuide } from '../../src/guide.js';
 
 const svg = (body, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const S = 'fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"';
@@ -43,6 +44,7 @@ export function createUI(app, { onAction, backUrl }) {
           <button class="hud-btn" type="button" data-act="cc" aria-pressed="false" aria-label="Show what was said as text">${ICON.cc}</button>
           <button class="hud-btn" type="button" data-act="mute" aria-pressed="false" aria-label="Sound on. Turn sound off">${ICON.speaker}</button>
         </div>
+        <div class="guide" data-guide="pop"></div>
         <p class="timewarn" hidden></p>
         <p class="subs" hidden></p>
       </div>
@@ -238,12 +240,12 @@ export function createUI(app, { onAction, backUrl }) {
             : `<button class="btn btn--primary btn--big" type="button" data-act="start" ${s.intro === 'done' ? '' : 'disabled'}>Start</button>`;
         openSheet(
           key,
-          card(
+          withGuide(card(
             `<h1 class="title">${esc(TITLE)}</h1>
              <p class="lead s2-narration${s.intro === 'ready' ? ' is-waiting' : ''}">${s.intro === 'playing' ? bars : ''}${esc(NARRATION.text)}</p>
              <div class="actions">${action}</div>`,
             'card--wide s2-intro',
-          ),
+          )),
           '.btn--primary:not(:disabled)',
         );
         if (s.intro === 'done') focusIn(sheet, '[data-act="start"]');
@@ -268,8 +270,8 @@ export function createUI(app, { onAction, backUrl }) {
           <div class="actions"><button class="btn btn--primary btn--big" type="button" data-act="restart">Try again</button></div>`), '.btn--primary');
       } else if (s.phase === P.COMPLETE) {
         dock.hidden = true;
-        openSheet(key, card(`<h2 class="card__title">Great!</h2><p class="lead">${esc(SHARED.complete.text.replace(/^Great!\s*/, ''))}</p>
-          <div class="actions actions--row"><button class="btn btn--ghost" type="button" data-act="replay">${ICON.retry}Replay</button><button class="btn btn--primary" type="button" data-act="exit">Continue</button></div>`), '[data-act="exit"]');
+        openSheet(key, withGuide(card(`<h2 class="card__title">Great!</h2><p class="lead">${esc(SHARED.complete.text.replace(/^Great!\s*/, ''))}</p>
+          <div class="actions actions--row"><button class="btn btn--ghost" type="button" data-act="replay">${ICON.retry}Replay</button><button class="btn btn--primary" type="button" data-act="exit">Continue</button></div>`)), '[data-act="exit"]');
       } else {
         sheet.hidden = true;
         sheet.innerHTML = '';

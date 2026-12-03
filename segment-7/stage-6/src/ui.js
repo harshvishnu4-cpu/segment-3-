@@ -8,6 +8,7 @@
 
 import { TITLE, NARRATION, TEACH_NOTE, TAGS, TAG_ORDER, SANA, INSTRUCTION, TARGETS, TARGET_TOKENS, MAX_SELECTED, FIND, SORT, CARDS, SPEAK, SPEAK_INSTRUCTION, COPY } from './content.js';
 import { P, target, tagDone } from './state-machine.js';
+import { withGuide } from '../../src/guide.js';
 import { tokenize, createHighlighter } from '../../stage-4/src/highlight.js'; // the word-by-word highlighter Stage 4 uses
 
 const svg = (body, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -348,7 +349,7 @@ export function createUI(app, { onAction, onSelect, backUrl, imageUrl }) {
         const had = sheet.contains(document.activeElement) && document.activeElement.dataset.act ? `[data-act="${document.activeElement.dataset.act}"]${document.activeElement.dataset.value ? `[data-value="${document.activeElement.dataset.value}"]` : ''}` : '';
         const on = v.audio.id === 'narrator';
         sheet.hidden = false;
-        sheet.innerHTML = card(
+        sheet.innerHTML = withGuide(card(
           `<h1 class="card__title s6-teach__title">${esc(NARRATION.text)}</h1>
            <ul class="s6-three">${TAG_ORDER.map((id) => {
              const t = TAGS[id];
@@ -366,7 +367,7 @@ export function createUI(app, { onAction, onSelect, backUrl, imageUrl }) {
              <button class="btn btn--primary btn--big" type="button" data-act="start">Start</button>
            </div>`,
           'card--wide s6-teach',
-        );
+        ));
         focusIn(sheet, fresh || !had ? '[data-act="start"]' : `${had}:not(:disabled)`);
       } else if (s.phase === P.LAPSE) {
         if (fresh) {

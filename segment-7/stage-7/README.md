@@ -75,6 +75,12 @@ lapse: time is up; nothing is lost. Resume the chat, or compare what was sent.
 
 Development switches, not shown to learners: `?limit=6000` (time limit in ms), `?fast=1` (no reply delay), `?silent=1` (ignore the sound file).
 
+## The narrator
+
+The narrator is the lip-synced character from Segment 3. In this stage she is in the top-left corner of the Room 12 picture while she speaks the closing line.
+
+She follows the stage's own sound: `src/audio.js` says which clip is loaded (`media()`), and `src/mouth-cues.js` holds her mouth shapes for the clips that are hers. How it works, what happens if she cannot be loaded, and how to remake the mouth shapes after changing a clip are in [the segment README](../README.md#the-narrator-stages-2-to-7). Tested by `node tests/guide.mjs` in `segment-7`.
+
 ## Tests
 
 ```bash

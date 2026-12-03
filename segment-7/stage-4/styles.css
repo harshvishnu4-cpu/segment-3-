@@ -376,6 +376,10 @@
 .s4 .card {
   box-shadow: 0 3px 0 var(--s4-lip);
 }
+/* the narrator's place beside a card has the same lip as the card */
+.s4 {
+  --guide-shadow: 0 3px 0 var(--s4-lip);
+}
 
 /* ---------- teaching card ---------- */
 .s4-teach {
@@ -488,6 +492,15 @@
   justify-content: space-between;
   gap: calc(var(--u) * 2);
 }
+.s4-lib__words {
+  flex: 1;
+  min-width: 0;
+}
+/* the narrator beside the library's title: no taller than the title, so the list keeps its room */
+.s4-lib__head .guide[data-guide='badge'] {
+  width: max(48px, calc(var(--u) * 5.4));
+  margin-block: calc(var(--u) * -0.5);
+}
 .s4-lib__title {
   margin: 0;
   font-family: var(--display);
@@ -570,6 +583,15 @@
   .s4-help {
     min-height: 0;
   }
+  /* the narrator's corner: smaller here, and the instruction keeps clear of it on both sides */
+  .s4 .guide[data-guide='pop'] {
+    top: 6px;
+    left: 8px;
+    width: 48px;
+  }
+  .s4-help:is(.has-guide *) {
+    padding-inline: 56px;
+  }
   .s4-prompt {
     font-size: 12px;
   }
@@ -624,8 +646,24 @@
   .s4-lib__lead {
     display: none;
   }
+  /* the teaching card: wide enough for the whole example sentence, its arrow and its picture */
+  .s4 .s4-teach {
+    width: min(100%, 392px);
+    gap: 6px;
+    padding-block: 10px;
+  }
+  .s4-example {
+    gap: 8px;
+    padding: 6px 10px;
+  }
   .s4-example__line {
-    font-size: 18px;
+    font-size: 17px;
+  }
+  .s4-example__arrow {
+    width: 34px;
+  }
+  .s4-example__img {
+    width: 88px;
   }
 }
 
@@ -643,6 +681,14 @@
   .s4-help {
     flex-wrap: wrap;
     gap: 0 10px;
+  }
+  .s4 .guide[data-guide='pop'] {
+    top: 8px;
+    left: 10px;
+    width: 52px;
+  }
+  .s4-help:is(.has-guide *) {
+    padding-inline: 54px;
   }
   .s4-prompt {
     font-size: 13px;

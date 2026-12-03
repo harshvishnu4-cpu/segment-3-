@@ -11,6 +11,8 @@ import { createRenderer } from './scene-renderer.js';
 import { createUI } from './ui.js';
 import { createRecorder } from '../../src/recorder.js';
 import { markDone } from '../../src/stages.js';
+import { createGuide } from '../../src/guide.js';
+import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?silent=1 ignores the sound
 // files, ?speed=8 shortens text-only waits, ?limit=6000 shortens the scene
@@ -25,6 +27,7 @@ const audio = createAudioManager({ silent });
 const recorder = createRecorder({ fake: params.get('fakeMic') === '1' });
 const ui = createUI(document.getElementById('app'), { onAction, backUrl: BACK });
 const scene = createRenderer(ui.sceneRoot);
+const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = initialSession();
 let remaining = limitMs; // ms left in this place
@@ -430,6 +433,7 @@ requestAnimationFrame(frame);
 
 // For the host page and for tests. Read-only; holds no audio.
 window.stage2 = {
+  guide: guide.state,
   jump: devJump, // dev menu
   screen: devScreen,
   getState: () => ({

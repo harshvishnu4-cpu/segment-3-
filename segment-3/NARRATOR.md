@@ -47,6 +47,16 @@ is also accepted when deploying at a server root.
 - `audio`: exposed HTMLAudioElement. Pausing immediately rests the mouth and keeps
   the Promise pending; resuming continues that line. Call `stop()` to cancel it.
 - `destroy()`: cancel playback, remove DOM/listeners, stop RAF, and close Web Audio.
+- `follow(media, mouthCues)`: lip-sync to a sound the page itself is playing.
+  `media` is that sound's audio element and `mouthCues` a cue list as in a cue
+  file (`[{ start, end, value }]`). The narrator never starts, pauses or stops
+  the sound: her mouth follows `media.currentTime` and rests while it is paused
+  or over. `follow(null)`, `stop()` or `speak()` lets go of it. Throws on a
+  malformed cue list. Segment 7 uses this (`segment-7/src/guide.js`).
+- Option `gestures: true`: the head and arm gestures are fitted to the guide's
+  own artwork and were only switched on when `assetBase` was exactly
+  `./assets/narrator/`. A page that shows the same artwork from another folder
+  passes this to have them too.
 
 Mouth changes follow `audio.currentTime` in RAF. Timed poses blend for up to 42ms,
 with a shorter blend on brief cues. Volume fallback retains a two-frame hold.
