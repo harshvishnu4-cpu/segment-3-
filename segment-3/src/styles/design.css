@@ -1183,6 +1183,29 @@ a.tb-back {
   filter: blur(1.1cqw) brightness(0.88) saturate(0.85);
   transform: scale(1.06);
 }
+/* The puzzled picture: the same scene with the learner looking puzzled and a
+   question mark. It lies over the scene picture and fades in from the question
+   until the learner has asked again. Outside the learner's face and the question
+   mark it is the scene picture pixel for pixel, so nothing else changes. */
+.stage .scene__bg--puzzled {
+  opacity: 0;
+  transition: opacity 0.35s ease, filter 0.7s ease, transform 0.7s ease;
+}
+.stage.is-puzzled .scene__bg--puzzled {
+  opacity: 1;
+}
+.stage .scene__bg--puzzled:not([src]) {
+  display: none;
+}
+/* The learner's moving mouth and eyes on the phone belong to her first face, so
+   they fade out with it and wait until the puzzled face has gone. Opacity, not
+   visibility: each face layer sets its own visibility, which would show through. */
+.stage .phone-learner {
+  transition: opacity 0.35s ease;
+}
+.stage.is-puzzled .phone-learner {
+  opacity: 0;
+}
 .stage .scene__actors > :not(.actor--layered) {
   transition: opacity 0.35s ease;
 }
@@ -1341,6 +1364,21 @@ a.tb-back {
   }
   .panel__body {
     padding: 6px;
+  }
+  /* Bus on a short screen: the reply runs to three lines and no longer fits above
+     the conductor's head, so it sits beside his face, over the door. */
+  .stage[data-scene='bus'] .bubble--reply {
+    left: 78%;
+    top: 20%;
+    width: 21.3%;
+    --tail-origin: 0% 40%;
+  }
+  .stage[data-scene='bus'] .bubble--reply::after {
+    left: -0.7cqw;
+    right: auto;
+    top: 34%;
+    bottom: auto;
+    transform: rotate(45deg);
   }
 }
 

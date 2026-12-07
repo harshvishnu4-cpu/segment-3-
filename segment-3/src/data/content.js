@@ -37,7 +37,7 @@ export const SITUATIONS = [
     id: 'market',
     label: 'Market',
     background: 'bg-market',
-    description: 'A busy market lane. A shopkeeper is at a fruit stall.',
+    description: 'A busy market lane. You are talking to a woman with a shopping bag, who is pointing the way.',
     actors: [
       { art: 'learner-market', role: 'learner' },
       { art: 'shopkeeper', role: 'other' },

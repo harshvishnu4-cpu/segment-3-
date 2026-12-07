@@ -149,9 +149,11 @@ See `public/NARRATOR.md` for replacement and integration details.
 
 **Pictures** (`src/assets/art/stage2/`, WebP):
 
-- `talk`, `left`, `right`, `asks` (1672×941): supplied corridor scenes. `talk` is
+- `talk`, `left`, `right`, `asks` (about 1672×941): supplied corridor scenes. `talk` is
   the senior speaking (also used for "go straight"), `left` is him pointing left,
-  `right` is him gesturing right, `asks` is Ananya with her hand to her ear.
+  `right` is him gesturing right, `asks` is Ananya unsure, one finger raised.
+  Replaced on 7 December 2026 with the versions in the Drive folder below, in which
+  the wall clock sits higher, clear of the two heads.
 - `wrong-way` (1920×1080): generated with Canva's AI image tool as a stand-in; it
   is the only Stage 2 picture not supplied, and its style differs slightly. The
   "Library" sign text is HTML over a blank sign in the picture.
@@ -167,6 +169,85 @@ STAGE2-BUILD.md, including the repeated first sentence in Part A.
 school bell, both kept well below the speech. `senior-fast.gestures.json` and
 `senior-clear.gestures.json` hold the times for the gestures and timed captions.
 Narrator clips have Rhubarb lip-sync JSON.
+
+## Pictures from the Drive folder (7 December 2026)
+
+Folder: https://drive.google.com/drive/folders/1D6KZwqxkoelAiV3jnqapt6CB-1_ISuTE
+
+| Drive file | Shows | Now at | Used in |
+| --- | --- | --- | --- |
+| `image (6).png` | Bus: the learner faces us, the conductor holds up a ticket | `assets/bus-conductor/scene.png` (1670×942) | Stage 1, bus |
+| `image (8).png` | Market: the shopkeeper looks down, arranging tomatoes | Not used (replaced by the later market picture below) | — |
+| `image (13).png` | Phone call: same drawing as before, colours a little softer | `assets/phone-call/scene.png` (1672×941) | Stage 1, phone |
+| `Puzzled couple beneath a teal clock-1.png` | Ananya unsure, question marks | `src/assets/art/stage2/asks.webp` | Stage 2, practise and start of Part B |
+| `Smiling Clipboard Man and Teal Clock-2.png` | Senior talking | `src/assets/art/stage2/talk.webp` | Stage 2, Part A, choice, Part B |
+| `Office duo beneath a teal clock-3.png` | Senior pointing left | `src/assets/art/stage2/left.webp` | Stage 2, "left" |
+| `Office discussion beneath a raised teal clock-4.png` | Senior's arm out to the right | `src/assets/art/stage2/right.webp` | Stage 2, "right" |
+
+The Stage 2 files were converted to WebP (`cwebp -q 84 -m 6`). The Stage 1 scenes
+are the Drive PNGs unchanged. `wrong-way.webp` and the Stage 3 pictures were not
+in the folder and are unchanged.
+
+Four more pictures were added to the folder later the same day. Two files there
+are both called `image (2).png`; the time each was uploaded tells them apart.
+
+| Drive file | Shows | Now at | Used in |
+| --- | --- | --- | --- |
+| `image (2).png` (08:43) | Market: the learner in a yellow kurta asks a woman in a lilac kurta with a tote bag, who points the way | `assets/market-shopkeeper/scene.png` (1672×941) | Stage 1, market |
+| `image (3).png` | The same market picture, the learner puzzled, a question mark by her head | `assets/market-shopkeeper/scene-puzzled.webp` | Stage 1, market, while the learner chooses and practises |
+| `image (2).png` (08:39) | The bus picture, the learner puzzled, a question mark by his head | `assets/bus-conductor/scene-puzzled.webp` | Stage 1, bus, while the learner chooses and practises |
+| `image (1).png` | The phone picture, the learner puzzled, a question mark by her head | `assets/phone-call/scene-puzzled.webp` | Stage 1, phone, while the learner chooses and practises |
+
+The only file in the folder that is not used is `image (8).png`.
+
+### The puzzled pictures in the Stage 1 scenes
+
+Each scene has a second picture, `scene-puzzled.webp`, in which the learner looks
+puzzled. The page fades to it when the unclear line has ended and keeps it while
+the learner chooses, hears the feedback and practises the line (phases `decision`,
+`feedback`, `rehearsal`); the first picture comes back for the clear reply.
+
+The puzzled files are not the Drive files as they came. Each is the scene picture
+itself with only the learner's face and the question mark taken from the puzzled
+drawing, so nothing else moves or changes tone when the two pictures swap, and
+the other person's talking face still fits. The bus and phone puzzled drawings
+also arrived in slightly brighter colours than their scene pictures; the parts
+taken from them are shifted to the scene's colours. To redo one:
+
+```
+node scripts/match-scene-colours.mjs <puzzled drawing.png> assets/<scene folder>/scene.png puzzled.png [--areas "x,y,w,h x,y,w,h"]
+cwebp -q 92 -m 6 puzzled.png -o assets/<scene folder>/scene-puzzled.webp
+```
+
+`--areas` names the parts to take over, one oval per part, by the box around it in
+the scene's pixels. It is needed when the two drawings differ in colour (without
+it the script finds the changed parts itself). Used here: bus
+`"795,150,105,140 880,100,55,72"`, phone `"500,115,225,262 360,55,62,88"`, market
+none. On the phone scene the learner's own talking face is hidden while the
+puzzled picture shows, because its layers belong to her first face.
+
+### The talking faces in the Stage 1 scenes
+
+Each Stage 1 scene has small transparent layers over one face (`mouth_A` … `mouth_X`,
+`eyes_half`, `eyes_closed`) so the character speaks and blinks. They sit on exact
+pixels of the scene, so **a new scene picture needs new layers**:
+
+1. Put the new `scene.png` in place.
+2. In `scripts/pack-bus-conductor.mjs`, set the face's `origin` and `size` (top
+   left corner and size of the face in the scene's own pixels) and adjust the eye
+   and mouth shapes for that face.
+3. Put the same four numbers in `src/styles/main.css` (`.bus-conductor`,
+   `.market-shopkeeper`, `.phone-learner`, `.phone-friend`).
+4. Run `node scripts/pack-bus-conductor.mjs --all` from this folder.
+5. Make the scene's `scene-puzzled.webp` again from the new picture (see "The
+   puzzled pictures" above), then run `node tools/refresh-file-lists.mjs`.
+
+| Face | Patch in the scene (x, y, width × height) | How it speaks | Blink |
+| --- | --- | --- | --- |
+| Conductor | 1110, 150, 150 × 140 | His open mouth in the picture is closed by different amounts | Lids drawn over both eyes |
+| Woman at the market (folder and class are still named `market-shopkeeper`) | 960, 250, 110 × 110 | Her open smile in the picture is closed by different amounts | Lids drawn over both eyes |
+| Learner (phone) | 518, 177, 180 × 180 | Mouth shapes painted over the smile | Lids drawn over both eyes |
+| Friend (phone) | 1350, 125, 145 × 120 | A small opening inside her lips | Lids drawn over both eyes |
 
 ## 6. Stage 3 (Help Ananya Find Room 12)
 

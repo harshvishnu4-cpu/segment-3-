@@ -745,26 +745,29 @@ p {
   .actor--layered.actor--context { animation: none; }
 }
 
-/* Face patches are registered to pixels 1150,75 through 1318,265 of the bus art. */
+/* Face patches sit on exact pixels of each scene picture. The numbers here are
+   the same as in scripts/pack-bus-conductor.mjs: change both together.
+   Conductor: pixels 1110,150 through 1260,290 of the 1670 x 942 bus picture. */
 .stage:is([data-scene="bus"], [data-scene="market"], [data-scene="phone"]) .scene__bg { object-fit: fill; }
 .bus-conductor {
   position: absolute;
-  left: calc(1150 / 1670 * 100%);
-  top: calc(75 / 941 * 100%);
-  width: calc(168 / 1670 * 100%);
-  height: calc(190 / 941 * 100%);
+  left: calc(1110 / 1670 * 100%);
+  top: calc(150 / 942 * 100%);
+  width: calc(150 / 1670 * 100%);
+  height: calc(140 / 942 * 100%);
   pointer-events: none;
 }
 .bus-conductor .narrator, .market-shopkeeper .narrator { height: 100%; }
 .bus-conductor .narrator-layer, .market-shopkeeper .narrator-layer { object-fit: fill; }
 
-/* Registered face patch for the shopkeeper in the full market illustration. */
+/* The woman who gives directions in the market: pixels 960,250 through 1070,360
+   of the 1672 x 941 market picture. (The class keeps its first name.) */
 .market-shopkeeper {
   position: absolute;
-  left: calc(1170 / 1672 * 100%);
-  top: calc(175 / 941 * 100%);
-  width: calc(115 / 1672 * 100%);
-  height: calc(155 / 941 * 100%);
+  left: calc(960 / 1672 * 100%);
+  top: calc(250 / 941 * 100%);
+  width: calc(110 / 1672 * 100%);
+  height: calc(110 / 941 * 100%);
   pointer-events: none;
 }
 
@@ -847,7 +850,7 @@ p {
   border-radius: 6.5cqw;
 }
 
-/* Bus: learner (seen from behind, centre) and conductor (right, by the door). */
+/* Bus: learner (centre, facing us) and conductor (right, by the door). */
 .stage[data-scene='bus'] .bubble--learner {
   left: 21%;
   top: 29%;
@@ -858,17 +861,18 @@ p {
   top: 15%;
   width: 23%;
 }
-/* Market: learner in yellow (centre-left), shopkeeper behind the stall (right). */
+/* Market: learner in yellow (left of centre), the woman giving directions (right
+   of centre). Both bubbles sit above the heads, clear of the faces. */
 .stage[data-scene='market'] .bubble--learner {
-  left: 31%;
-  top: 9%;
+  left: 24.5%;
+  top: 1.8%;
   width: 21%;
 }
 .stage[data-scene='market'] .bubble--learner::after {
-  left: 58%;
+  left: 62%;
 }
 .stage[data-scene='market'] .bubble--reply {
-  left: 60%;
+  left: 49.5%;
   top: 1.8%;
   width: 30%;
 }

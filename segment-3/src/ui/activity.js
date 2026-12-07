@@ -51,6 +51,7 @@ const TEMPLATE = `
   <p class="sr-only" data-ref="sceneDesc"></p>
   <div class="scene" data-ref="scene" aria-hidden="true">
     <img class="scene__bg" data-ref="bg" alt="" draggable="false">
+    <img class="scene__bg scene__bg--puzzled" data-ref="bgPuzzled" alt="" draggable="false">
     <div class="scene__actors" data-ref="actors"></div>
   </div>
 
@@ -164,11 +165,14 @@ export function createActivity(root, config = {}) {
     });
     return [role, { host, rig }];
   }));
+  // `puzzled` is the same picture with the learner looking puzzled. It is laid
+  // over the scene from the question until the learner has asked again.
   const illustratedScenes = {
-    bus: { background: './assets/bus-conductor/scene.png', characters: [conductorHost] },
-    market: { background: './assets/market-shopkeeper/scene.png', characters: [shopkeeperHost] },
-    phone: { background: './assets/phone-call/scene.png', characters: [phoneActors.learner.host, phoneActors.friend.host] },
+    bus: { background: './assets/bus-conductor/scene.png', puzzled: './assets/bus-conductor/scene-puzzled.webp', characters: [conductorHost] },
+    market: { background: './assets/market-shopkeeper/scene.png', puzzled: './assets/market-shopkeeper/scene-puzzled.webp', characters: [shopkeeperHost] },
+    phone: { background: './assets/phone-call/scene.png', puzzled: './assets/phone-call/scene-puzzled.webp', characters: [phoneActors.learner.host, phoneActors.friend.host] },
   };
+  const PUZZLED_PHASES = [P.DECISION, P.FEEDBACK, P.REHEARSAL];
   let narratorFailed = false;
   const audio = new AudioManager({ narrator, conductor, shopkeeper,
     learner: phoneActors.learner.rig, friend: phoneActors.friend.rig, narratorCues: config.narratorCues, sources: config.audioSources || {}, clips: CLIPS, allowTts: config.tts !== false });
@@ -540,11 +544,13 @@ export function createActivity(root, config = {}) {
     const illustration = illustratedScenes[key];
     if (illustration) {
       r.bg.src = illustration.background;
+      r.bgPuzzled.src = illustration.puzzled;
       r.actors.replaceChildren(...illustration.characters);
       r.sceneDesc.textContent = scene.description;
       return;
     }
     r.bg.src = resolveArt(scene.background).url;
+    r.bgPuzzled.removeAttribute('src');
     r.actors.replaceChildren(
       ...scene.actors.map((actor) => {
         const wrap = document.createElement('div');
@@ -657,6 +663,7 @@ export function createActivity(root, config = {}) {
     stage.classList.toggle('is-playing', ui.playing);
     stage.classList.toggle('is-veiled', ph === P.TRANSITION);
     setScene();
+    stage.classList.toggle('is-puzzled', Boolean(illustratedScenes[sceneKey]?.puzzled) && PUZZLED_PHASES.includes(ph));
     syncContextNarrator();
     const inSit = ![P.INTRO, P.WRAP, P.COMPLETE].includes(ph);
     progress.update(state.completed, inSit ? state.situation : -1);
