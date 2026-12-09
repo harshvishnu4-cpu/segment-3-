@@ -161,6 +161,9 @@ mouth shapes for both; a wrong-corridor scene in the same style.
 A listening game on one continuous top-down 3D map, in `stage3.html`,
 `src/stage3/` and `src/styles/stage3.css`.
 
+Full reference (rules, words, layout, colours, type, the map, motion, assets,
+known problems): [STAGE3.md](STAGE3.md), with screenshots in `references/stage3/`.
+
 - `map.js`: the corridor map (floor, low walls, doors) from boxes on a grid; node
   coordinates, room doors and landmark positions.
 - `camera.js`: orthographic camera, fixed north-up, that follows the marker.
