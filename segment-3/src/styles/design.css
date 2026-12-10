@@ -1,3 +1,4 @@
+@import '../../../shared/lesson/lesson.css'; /* the shared screen layout: header, instruction, feedback bar */
 /* ==========================================================================
    Design system from design.md, applied to the Ask Again activity.
    Loaded after main.css, so these rules win. Sizes inside the 16:9 stage are
@@ -1660,4 +1661,138 @@ a.tb-back {
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+}
+
+/* ==========================================================================
+   New look (the Segment 6 design guide, shared/lesson/README.md): navy frame,
+   white cards, navy buttons with soft shadows (no solid lip), blue for
+   "selected" and focus, green for right, amber for "not quite". Outfit only.
+   This block comes last, so it wins over everything above.
+   ========================================================================== */
+:root {
+  --frame: #0e1a40;
+  --text: #0e1a40;
+  --body-2: #3d4560;
+  --ink: #0e1a40;
+  --line: #e3e6ec;
+  --mark: #fff1a8;
+  --mark-2: #ffe08a;
+  --r-xl: 28px;
+  --r-lg: 20px;
+  --r-md: 14px;
+  --shadow: 0 1px 2px rgba(14, 26, 64, 0.06), 0 6px 18px -10px rgba(14, 26, 64, 0.22);
+  --shadow-lift: 0 2px 4px rgba(14, 26, 64, 0.08), 0 14px 30px -14px rgba(14, 26, 64, 0.35);
+  --kw-display: var(--font);
+}
+html,
+body,
+#app {
+  background: var(--frame);
+}
+.topbar,
+.cover {
+  background: var(--frame);
+}
+.stage {
+  border-radius: 20px;
+}
+/* buttons: navy, 14px corners, a soft shadow and no solid lip */
+.btn,
+.btn:active:not(:disabled) {
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.btn.primary,
+.hero-start,
+.stage-primary {
+  background: var(--frame);
+  color: #fff;
+}
+.btn.primary:hover:not(:disabled),
+.hero-start:hover:not(:disabled) {
+  background: #1d2c5e;
+}
+.btn.secondary {
+  background: #fff;
+  color: var(--frame);
+  box-shadow: inset 0 0 0 1.5px #d6dae3;
+}
+.btn.secondary:hover:not(:disabled) {
+  background: #eef1f8;
+}
+.btn:disabled {
+  box-shadow: none;
+}
+.hero-start,
+.hero-start:active:not(:disabled) {
+  border-radius: 20px;
+  box-shadow: var(--shadow-lift);
+}
+.hero-start:disabled {
+  box-shadow: none;
+}
+.stage .round-btn,
+.stage .round-btn:active:not(:disabled),
+.stage.is-playing .round-btn[data-ref='speaker'] {
+  box-shadow: var(--shadow);
+}
+.mic-btn,
+.mic-btn:active:not(:disabled),
+.mic-btn.is-recording,
+.mic-btn.is-recording:active {
+  box-shadow: var(--shadow);
+}
+.tb-primary,
+.tb-primary:active:not(:disabled) {
+  border-radius: 14px;
+  box-shadow: none;
+}
+/* cards and answer options */
+.qcard,
+.stage .bubble {
+  border-radius: 20px;
+}
+.qcard__icon {
+  background: #e9edf8;
+  color: var(--accent);
+}
+.choice,
+.choice:active:not(:disabled) {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  box-shadow: none;
+}
+.choice:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #f5f7fd;
+  box-shadow: none;
+}
+.choice.is-wrong {
+  border-color: var(--fix);
+  box-shadow: none;
+}
+.choice.is-answer {
+  box-shadow: none;
+}
+.choice.is-right {
+  border-color: var(--good);
+  box-shadow: none;
+}
+.sheet,
+.sheet[data-choice='guess'] {
+  border-radius: 20px 20px 0 0;
+}
+.sheet__badge,
+.sheet[data-choice='guess'] .sheet__badge {
+  box-shadow: none;
+}
+.menu__item[aria-current] {
+  background: var(--frame);
+}
+.progress__dot.is-current {
+  background: var(--frame);
+}
+/* the old top bar is replaced by the lesson header (shared/lesson/lesson.js) */
+.lk .topbar {
+  display: none;
 }

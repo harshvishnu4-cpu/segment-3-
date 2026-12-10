@@ -33,27 +33,41 @@ Current Chrome, Edge, Safari and Firefox on desktop and mobile. Recording needs 
 | `src/scene-player.js` | Plays a scene on a clock it is handed, so it can freeze and resume at the same pose. Four media modes behind one interface: supplied video, supplied full-frame pictures, supplied layers, placeholder drawings. |
 | `src/recorder.js` | Microphone permission, capture and cleanup. Clips stay in memory. |
 | `src/review-player.js` | Plays the learner's clips in order with Meera's replies. |
-| `src/ui.js`, `src/styles.css` | Prompt, bubble, microphone ring, hints, subtitles, cards. |
+| `src/ui.js` | Builds the screen with the shared lesson kit (`../shared/lesson/lesson.js`: header with progress dots, Hint, Pause, Listen and the timer; instruction panel; feedback bar) and fills its body: the 16:9 scene with the bubble, subtitles, microphone dock and cards, and for the two questions a picture card and an answers card. |
+| `src/stage1.css` | Stage 1's own layout rules, loaded only by `index.html` after `src/styles.css` (which all Segment 7 stages share) and all under `body.s1`. |
 | `src/art.js` | Placeholder corridor and figures. |
 | `src/assets.js`, `src/asset-list.js` | Which supplied files exist (list written by `tools/refresh-assets.mjs`). |
 
-Phases: `INTRO → GUIDED_PLAY ↔ GUIDED_STOP → GUIDED_END → INDEPENDENT_PLAY ↔ INDEPENDENT_STOP → REVIEW → CHECK_1 → CHECK_2 → COMPLETE`, plus `TIMEOUT`.
-Events: `START, SCENE_END, STOP_REACHED, RECORD_DONE, SKIP, RUN_END, ANSWER, CONTINUE, REPLAY, TIME_LIMIT` (and internal `PERMISSION, RECORD_STATUS, MUTE`). An event that is late, repeated or out of order returns the same session, so a double tap cannot advance twice.
+Phases: `INTRO → GUIDED_PLAY ↔ GUIDED_STOP → GUIDED_END → INDEPENDENT_PLAY ↔ INDEPENDENT_STOP → REVIEW → CHECK_1 → CHECK_2 → COMPLETE`. (`TIMEOUT` and `MUTE` are still in the state machine and its tests, but the page no longer uses them: the header timer and Pause do that job.)
+Events: `START, SCENE_END, STOP_REACHED, RECORD_DONE, SKIP, RUN_END, ANSWER, CONTINUE, REPLAY, TIME_LIMIT` (and internal `PERMISSION, RECORD_STATUS`). `CONTINUE` is no longer a button: the controller sends it when a screen's wait is over. An event that is late, repeated or out of order returns the same session, so a double tap cannot advance twice.
+
+### The screen (shared lesson layout)
+
+| Part | What Stage 1 does with it |
+|---|---|
+| Header | Back to the learning path; five progress dots, one per part: guided run, your turn (it opens with "Now you are Ananya"), listening back, question 1, question 2; the title; Hint, Pause, Listen and the timer. No "Question 1 of 2" or "Check 1 of 2" chips. |
+| Instruction panel | What to say at a stop ("Ask her the way.") and the question on the question screens. Empty while the story plays; during the two runs its space is kept, so the picture is the same size at every stop. |
+| Body | The 16:9 scene with its speech bubble, subtitles and microphone dock. The two questions put the scene away: the scene picture of that moment in a card on the left, the three answers in a card on the right (stacked on a portrait phone). On a phone held sideways the microphone dock and the subtitles sit beside the picture instead of over it. |
+| Feedback bar | Every answer message: "That's it!" (without the brief's leading "Yes."), "Not quite" with the targeted hint, "Hint", and "Here it is" with the answer. Nothing is written inside the answer card. |
 
 ### Decisions where the brief left a choice
 
-- **Recording time:** a five-second ring, then three more seconds on an amber ring with "Still recording · N more seconds". Hard stop at eight seconds.
+- **Recording time:** a five-second ring, then three more seconds on an amber ring with "Still recording · N more seconds". Hard stop at eight seconds. With no recording (no microphone, or "Start without microphone") the same eight-second ring, in blue, is the time to say it aloud; the stop moves on when it is full, or on Done.
 - **Starting the microphone:** Start asks for permission. If allowed, recording begins by itself at each stop. "Start without microphone" skips the request; each stop then offers a microphone button.
-- **Skip** throws that recording away. **Done** keeps it.
+- **Skip** throws that recording away. **Done** keeps it (without a recording, Done just ends the stop). Neither is ever "Continue": the story carries on by itself.
+- **No Continue or Next buttons inside the stage.** "Now you are Ananya" stays for as long as it takes to read and the second round starts by itself; "Listen to your run" plays by itself and the questions come when it ends; after a right answer or the answer shown, the next screen comes once the feedback has had time to be read (`readTime` in the kit, 2.6 to 9 seconds). The title screen keeps Start and "Start without microphone" (the microphone and sound need a tap), and the end card keeps Replay and Continue.
+- **Wrong answers:** first wrong: "Not quite" with the targeted hint from the brief, and Hint appears in the header. Hint shows the picture of the moment that answers the question with the line said there, its key words marked ("speak slowly", "because I'm new"), and puts a pointer in the feedback bar. Second wrong: "Here it is" with the answer and the reason; the answer has a dashed green edge.
+- **Listen** plays the last line said in the story again (the voice file if there is one, otherwise the subtitle for as long as it takes to read). The story holds still meanwhile; at a stop a recording in progress is dropped and starts again afterwards. On a question it plays a recording of the question (`assets/audio/ui/check1`, `check2`), and is greyed out until one is supplied. Greyed out before anything has been said, and on the title, "Now you are Ananya", listening back and end screens.
+- **Sound on and off:** the old mute button on the scene is gone; Pause stops every sound.
 - **Independent round:** Ananya's four lines are replaced by a short silent beat; nothing is played back until the review screen.
 - **Meera's name** appears in subtitles only after she has said it.
-- **Time limit:** seven minutes from Start, stopped once the stage is complete. A "1 minute left" note appears near the end. When time runs out the learner sees "Time is up", recordings are deleted and the stage restarts.
-- **Page hidden:** playback pauses, an active recording is ended and kept, and the learner taps Continue to resume. The time limit does not run while paused.
-- **Presentation:** the same shell and design system as Segment 3 (black top bar with Back, light rounded panel, pill buttons on a solid lip, option cards). The brief asked for a full-screen stage with no page chrome; this was changed on request so both segments look like one product.
+- **Time limit:** the header timer, 10:30 (1.5 times the 7 minutes on the learning path; `TIMING.stageLimitS` in `src/content.js`). It starts when the story starts after the title screen, stops while paused or the page is hidden, turns amber in the last 30 seconds and stops at the end card. At 0 the learner sees "Time is up" with "Start again": recordings are deleted and the stage goes back to the title screen. Replay resets it.
+- **Pause** (the header button, or leaving the tab): the story, every sound, the review playback and the timer stop; a recording in progress is thrown away and the microphone closed. Resume carries on (a stop that records by itself starts recording again); "Start again" restarts the stage.
+- **Presentation:** the shared lesson layout of both segments (`shared/lesson/README.md`): navy frame, light panel, header, instruction panel, white cards, feedback bar; navy buttons with soft shadows (no solid lip), blue for focus and what is playing, amber for "not quite", green for right. The brief asked for a full-screen stage with no page chrome; this was changed on request so both segments look like one product.
 
 ### Privacy
 
-Clips are held in this page's memory only. They are deleted on replay, on timeout and when the page is closed. There is no upload, speech recognition, scoring or storage. The completion event carries only `{ activity, attempts }`.
+Clips are held in this page's memory only. They are deleted on replay, when time is up, on "Start again" and when the page is closed. A recording interrupted by Pause or Listen is never kept. There is no upload, speech recognition, scoring or storage. The completion event carries only `{ activity, attempts }`.
 
 ### Host page
 
@@ -62,9 +76,9 @@ window.lessonConfig = { onComplete(detail) {}, nextActivityUrl: './next.html' };
 window.addEventListener('activityComplete', (e) => {}); // fired once
 ```
 
-With no `nextActivityUrl`, Continue on the last screen shows "That is the end of this part."
+With no `nextActivityUrl`, Continue on the end card goes back to the learning path. `lessonConfig.backUrl` changes where Back goes.
 
-Development switches, not shown to learners: `?speed=6` (faster scenes), `?budget=20000` (shorter time limit, in ms), `?fakeMic=1` (silent stand-in recorder).
+Development switches, not shown to learners: `?speed=6` (faster scenes), `?limit=20` (stage timer in seconds), `?read=300` (how long a screen waits before moving on by itself, in ms), `?fakeMic=1` (silent stand-in recorder). `window.meetMeera` has `jump(id)`, `screen()` and `getState()` for the dev menu and the tests; `getState()` includes `timeLeftS`, `timerRunning`, `paused` and `hintShown`.
 
 ## The narrator (Stages 2 to 7)
 
@@ -98,13 +112,19 @@ Where she stands is marked in a stage's markup with `data-guide`:
 
 ```bash
 node tests/guide.mjs                      # the narrator in every stage; server running, Google Chrome
-node --test tests/state-machine.test.js   # 9 tests, no browser
+node --test tests/state-machine.test.js   # 12 tests, no browser
 node tests/browser.mjs                    # needs the server running, Google Chrome and playwright-core
 ```
 
-`tests/browser.mjs` finds `playwright-core` in this folder or in `../segment-3/node_modules`.
+`tests/browser.mjs` finds `playwright-core` in this folder or in `../segment-3/node_modules`. It expects this folder served at `http://localhost:5177`; with the repository root served instead, run `BASE=http://localhost:5181/segment-7 node tests/browser.mjs` (and `ROOT=http://localhost:5181 node tests/guide.mjs`). The stock `python3 -m http.server` of Python 3.9 has a listen queue of 5 and now and then resets one of Chrome's parallel module requests (`ERR_CONNECTION_RESET`), so a test can stop while opening the page; a server with a longer queue (a `ThreadingHTTPServer` subclass with `request_queue_size = 128`) does not.
 
-### Results (2 December 2026)
+### Stage 1 in the lesson layout (9 December 2026)
+
+- State machine and content: **12 of 12 pass** (the 9 below, plus the timer constant against the learning path's minutes, the feedback-bar wording, and the hint data).
+- Browser: **248 of 248 pass**, in Chrome with its built-in fake microphone. Covered, besides everything listed below: the header (title, five dots, Back, timer at 10:30 waiting on the title screen and starting with the story, stopping at the end card, resetting on Replay); the instruction panel (empty during the story, the exact prompt at each stop, the question on the question screens); no Continue, Play or Next button anywhere; "Now you are Ananya", the review and each answered question moving on by themselves; the two question cards; "Not quite", Hint (bar, picture, marked words), "Here it is" (dashed green answer) and "That's it!" in the bar with nothing in the card; Pause (button, hidden page, Escape, "Start again"), with the recording thrown away and restarted on Resume; Listen at a stop and during the story; "Time is up" and "Start again" with `?limit=5`; a stop with no recording moving on after eight seconds; layout at 1440 x 900, 1280 x 720, 1920 x 1080, 844 x 390, 667 x 375 and 390 x 844 (no overlap, nothing over Ananya's face, the picture the same size in the story and at a stop, the question cards and feedback bar on screen); the whole stage by keyboard with reduced motion.
+- `tests/guide.mjs`, Stage 1 part: **3 of 3 pass** (no narrator files, lesson layout, no script errors). The other stages' parts were not run to the end here: Stage 2 was being changed at the same time and its first check stopped the run.
+
+### Results (2 December 2026, before the lesson layout)
 
 - State machine: **9 of 9 pass**.
 - Browser: **127 of 127 pass**, in Chrome with its built-in fake microphone. Covered:

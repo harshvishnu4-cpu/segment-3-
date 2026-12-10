@@ -24,7 +24,7 @@ test('curriculum copy, word for word, in order', () => {
   assert.equal(COPY.compareLine, "Your replies don't have to match. Check: did you use the joining word to join two ideas?");
   assert.equal(END.narration.text, 'Ananya and Meera found Room 12. Next, they have to fill in a form.');
   assert.equal(END.next, 'Next: Filling the Form');
-  assert.deepEqual([TIMING.stageMs, STORE_KEY], [600000, 'segment7.stage7.v1']);
+  assert.deepEqual([TIMING.stageLimitS, STORE_KEY], [900, 'segment7.stage7.v1']); // 1.5 x the 10 minutes on the learning path
 });
 
 test('validation: whole words only, any case; capital and punctuation are advice', () => {
@@ -69,13 +69,17 @@ test('a reply with the word is sent exactly as typed, even without a capital or 
   assert.deepEqual([s.turnIndex, s.stage, s.attemptsByTurn[1]], [1, 'asking', 0]);
 });
 
-test('Send without the word: neutral first, a hint with the next edit, the example on the second try', () => {
+test('Send without the word: neutral first, the hint only from the Hint button, the example on the second try', () => {
   let s = run(initialSession(), type('I am busy today.'), 'SEND');
   assert.deepEqual([s.feedback, s.attemptsByTurn[0], s.replies[0], s.stage], ['neutral', 1, null, 'asking']); // nothing is appended
   s = run(s, type('I am busy today'));
+  assert.equal(s.feedback, 'neutral'); // typing does not open the hint
+  assert.equal(transition(initialSession(), { type: 'SHOW_HINT' }).feedback, null); // no hint before a wrong try
+  s = run(s, 'SHOW_HINT');
   assert.equal(s.feedback, 'hint');
   s = run(s, 'SEND');
   assert.deepEqual([s.feedback, s.attemptsByTurn[0]], ['reveal', 2]);
+  assert.equal(transition(s, { type: 'SHOW_HINT' }), s); // the example is out: no hint
   assert.equal(transition(initialSession(), { type: 'USE_EXAMPLE' }).draft, ''); // not offered earlier
   const right = run(s, type('I want to, but I am busy.'), 'SEND');
   assert.deepEqual([right.stage, right.replies[0].assisted], ['acking', false]); // still free to write their own
@@ -89,7 +93,7 @@ test('"Use example" fills the box, the learner sends it, and it is marked as ass
   assert.equal(s.exampleUsed, false); // the next turn starts clean
 });
 
-test('Skip moves on without a reply and without an acknowledgement', () => {
+test('Skip (no longer on screen; kept for saved conversations) moves on without a reply and without an acknowledgement', () => {
   let s = run(initialSession(), 'SEND', type('no'), 'SEND', 'SKIP');
   assert.deepEqual([s.stage, s.replies[0]], ['acking', { text: '', assisted: false, skipped: true }]);
   s = run(s, 'ADVANCE');
@@ -97,7 +101,7 @@ test('Skip moves on without a reply and without an acknowledgement', () => {
   assert.equal(transition(initialSession(), { type: 'SKIP' }).replies[0], null); // only after the second try
 });
 
-test('after the fourth reply the composer gives way to Compare; then the end card', () => {
+test('after the fourth reply the comparison, then the end card (main.js moves on by itself)', () => {
   let s = allFour();
   assert.deepEqual([s.turnIndex, s.stage, s.phase], [4, 'done', P.CHAT]);
   assert.equal(messagesOf(s).length, 12); // four questions, four replies, four acknowledgements
@@ -111,20 +115,14 @@ test('after the fourth reply the composer gives way to Compare; then the end car
   assert.equal(s.phase, P.COMPLETE);
 });
 
-test('a lapse erases nothing: resume at the first unsent turn, or compare what was sent', () => {
-  let s = run(reply(reply(initialSession(), 'Yes but late.'), 'pen and ink'), type('half a thought'));
-  const before = JSON.stringify([s.replies, s.draft, s.turnIndex]);
-  s = run(s, 'LAPSE');
-  assert.equal(s.phase, P.LAPSE);
-  assert.equal(JSON.stringify([s.replies, s.draft, s.turnIndex]), before);
-  const back = run(s, 'RESUME');
-  assert.deepEqual([back.phase, back.turnIndex, back.draft], [P.CHAT, 2, 'half a thought']);
-  const cmp = run(s, 'COMPARE');
-  assert.deepEqual([cmp.phase, cmp.replies.map((r) => !!r)], [P.COMPARE, [true, true, false, false]]);
-  assert.equal(transition(cmp, { type: 'LAPSE' }), cmp); // already comparing: stay there
-  // a lapse while Sana is answering does not lose her answer
-  const mid = run(initialSession(), type('ok but no'), 'SEND', 'LAPSE', 'RESUME');
-  assert.deepEqual([mid.turnIndex, mid.stage], [1, 'asking']);
+test('there is no lapse any more: time is the lesson kit\'s, and an old saved lapse comes back as the chat', () => {
+  const s = run(reply(initialSession(), 'Yes but late.'), type('half a thought'));
+  assert.equal(transition(s, { type: 'LAPSE' }), s);
+  assert.equal(transition(s, { type: 'RESUME' }), s);
+  const back = restore({ ...JSON.parse(JSON.stringify(s)), phase: 'lapse' });
+  assert.deepEqual([back.phase, back.turnIndex, back.draft], [P.CHAT, 1, 'half a thought']);
+  assert.equal(transition(s, { type: 'COMPARE' }), s); // the comparison needs all four
+  assert.deepEqual(restore({ ...JSON.parse(JSON.stringify(s)), phase: 'compare' }), initialSession());
 });
 
 test('reload: the conversation is rebuilt from what was saved, with no doubled messages', () => {

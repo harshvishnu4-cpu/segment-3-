@@ -6,9 +6,11 @@
 export const TITLE = 'Write It Joined';
 export const STORE_KEY = 'segment7.stage7.v1';
 
-// Proposed defaults from the brief, in one place.
+// Timing, in one place. The stage timer sits in the header (the shared lesson
+// kit): at 0 it shows "Time is up" and the whole stage starts again. It runs in
+// the chat and the comparison, and stops at the Room 12 end card.
 export const TIMING = {
-  stageMs: 10 * 60 * 1000, // active time for the chat and the comparison
+  stageLimitS: 15 * 60, // the learning path says about 10 minutes; this is 1.5 times that
   replyDelayMs: 450, // Sana's answer follows the learner's message after a short beat
 };
 
@@ -34,25 +36,24 @@ export const CHECKS = [
 ];
 export const NOTES = { capital: 'Start with a capital letter.', punctuation: 'End with a full stop.' };
 
+// Right and wrong go in the lesson kit's feedback bar, under its own first words
+// ("That's it!", "Not quite", "Hint", "Here it is").
 export const COPY = {
+  replyLabel: 'Your reply',
   placeholder: 'Write your reply…',
   send: 'Send',
   neutral: 'Not sent yet. Have another look at your reply.',
-  example: 'An example:',
-  useExample: 'Use example and continue',
-  skip: 'Skip',
-  skipped: 'You skipped this one.',
-  compare: 'Compare',
+  sent: (word) => `You used “${word}” to join your ideas.`,
+  useExample: 'Use the example',
+  skipped: 'You skipped this one.', // only in a conversation saved before Skip was taken away
+  allSent: 'All four replies sent.',
+  allSentNext: 'Next, compare them with the examples.',
   compareTitle: 'Compare your replies',
   compareLine: "Your replies don't have to match. Check: did you use the joining word to join two ideas?",
   yours: 'You wrote',
   theirs: 'Example',
   notAnswered: 'Not answered',
   exampleUsed: 'Example used',
-  lapseTitle: 'You have been here a while',
-  lapse: 'Nothing is lost. You can carry on writing, or compare the replies you have sent.',
-  resume: 'Resume',
-  compareNow: 'Compare completed replies',
   noStorage: 'This browser is not saving your progress. It will be lost if the page is reloaded.',
 };
 

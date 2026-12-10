@@ -2,8 +2,19 @@
 // Playback, recording and UI read this file; none of them hold their own copy.
 
 export const TITLE = 'Meet Meera';
-export const BUDGET_MS = 7 * 60 * 1000; // whole stage, counted from Start
-export const RECORD = { primaryMs: 5000, extraMs: 3000 }; // 5 s ring + 3 s more = 8 s cap
+
+// Timing, kept here so it can be changed in one place.
+export const TIMING = {
+  // The stage timer in the header (shared lesson kit). The learning path says
+  // about 7 minutes; the limit is 1.5 times that. It starts with the story
+  // (after the title screen) and stops at the end card. At 0 the header shows
+  // "Time is up" and the stage starts again. ?limit=<seconds> overrides it.
+  stageLimitS: 1.5 * 7 * 60,
+  afterReviewMs: 1200, // "Listen to your run" stays this long after the last line, then the questions come
+};
+// At a speaking stop: a 5 s ring, then 3 s more (8 s in all). A recording stops
+// there; without a recording the stop moves on there too (or on Done).
+export const RECORD = { primaryMs: 5000, extraMs: 3000 };
 
 // The corridor is drawn 3200 x 1080; the camera looks at a 1920 x 1080 window of it.
 export const WORLD = { w: 3200, h: 1080, floorY: 950, figureH: 560, headY: 130 };
@@ -181,8 +192,16 @@ export const SCENES = [
 ];
 
 // ---------- comprehension checks ----------
+// picture: the still shown beside the question (assets/scenes/<still>).
+// hint:    what the Hint button points at (after a first wrong answer): the
+//          picture of that moment, the line said there with `mark` highlighted,
+//          and `text` in the feedback bar.
+// audio:   an optional recording of the question for the Listen button.
 export const CHECKS = {
   check1: {
+    picture: { still: 'meets', alt: 'Meera talks to Ananya in the corridor.' },
+    hint: { still: 'waves', alt: 'Ananya raises her hand and asks Meera.', line: 'a2', who: 'Ananya', mark: 'speak slowly', text: 'This is what Ananya said after Meera spoke fast.' },
+    audio: 'assets/audio/ui/check1',
     question: 'What did Ananya do when Meera spoke too fast?',
     options: [
       { id: 'A', text: 'She guessed.' },
@@ -198,6 +217,9 @@ export const CHECKS = {
     reason: 'Ananya politely asked Meera to speak slowly instead of guessing.',
   },
   check2: {
+    picture: { still: 'together', alt: 'Meera and Ananya walk down the corridor together.' },
+    hint: { still: 'meets', alt: 'Meera tells Ananya why she is going to Room 12.', line: 'm3', who: 'Meera', mark: "because I'm new", text: "Meera says why she is going. Look for 'because'." },
+    audio: 'assets/audio/ui/check2',
     question: 'Why is Meera going to Room 12?',
     options: [
       { id: 'A', text: 'She works there.' },
@@ -226,12 +248,23 @@ export const COPY = {
   reviewBody: 'Did you ask, ask again, say it back and give your name?',
   noMic: 'You can still say it aloud.',
   tapMic: 'Tap the microphone to record, or say it aloud.',
+  listening: 'Listen…',
+  choose: 'Choose the answer',
   completeTitle: 'Well done',
   completeBody: 'You asked, asked again, said it back and gave your name.',
-  timeoutTitle: 'Time is up',
-  timeoutBody: "Let's start again from the beginning.",
-  pausedTitle: 'Paused',
 };
+
+/** What the feedback bar says for a check, or null. "Yes." is left off: the bar's title says "That's it!". */
+export function checkFeedback(key, check) {
+  const def = CHECKS[key];
+  if (check.status === 'correct') return { kind: 'good', text: def.right.replace(/^Yes\.\s*/, '') };
+  if (check.status === 'hint') return { kind: 'fix', text: `${def.wrong[check.lastWrong]} Try again.` };
+  if (check.status === 'revealed') {
+    const answer = def.options.find((o) => o.id === def.correct);
+    return { kind: 'shown', text: `The answer is ${answer.id}: ${answer.text} ${def.reason}` };
+  }
+  return null;
+}
 
 // ---------- optional sound files ----------
 export const SOUNDS = {

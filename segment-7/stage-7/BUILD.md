@@ -1,5 +1,11 @@
 # Stage 07 — Write It Joined
 
+> **Changed by the shared lesson layout (December 2026).** The stage now uses the lesson kit in `shared/lesson/` (see its README and this stage's README). Where this brief says otherwise, the kit wins:
+> - **Layout:** the kit's header (back, four progress dots, title, Hint, Pause, Listen, timer), instruction panel and feedback bar. The chat is two white cards: the conversation on the left, the reply box (word chip, text box, three checks, Send) on the right; on a narrow screen the reply box sits under the conversation.
+> - **No Next or Continue inside the stage.** After reply 4 the comparison comes by itself (no Compare button); the pairs are gone through one at a time and the Room 12 end card follows by itself. The end card keeps Continue. Typing and Send stay (the learner's answer).
+> - **Wrong tries:** the first Send without the word is "Not quite" and the Hint button (the hint comes from it, not from the next edit); the second is "Here it is" with the example and reason, and "Use the example" (the learner still sends it). **Skip is not offered.**
+> - **Time:** one stage timer of 15 minutes (1.5 × the 10 minutes on the learning path) in the header replaces the 10-minute lapse notice with Resume / Compare completed replies. At 0 the whole stage starts again, and the saved replies and draft are removed. A reload carries on with the time left.
+
 ## Developer brief
 Build a standalone mobile-first interactive HTML writing activity for Segment 7, distinct from Stage 6. Duration: 10 ± 2 minutes. Learning objective G-P3: join ideas with and, but and because in writing. Ungraded. The learner chats with Sana about going to the market and their first day, compares their own four replies with examples, then sees the Room 12 story transition. No microphone, highlighting exercise, speech recognition or required audio input.
 

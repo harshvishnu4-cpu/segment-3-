@@ -1,6 +1,9 @@
 // The controller for Stage 7. It owns the session, sends events to the state
-// machine, saves progress on this device, and counts active time (not while
-// the page is hidden).
+// machine, and saves progress on this device. The header (shared lesson kit)
+// holds the stage timer, Pause, Listen and Hint. There is no Next or Continue
+// inside the stage: after the fourth reply the comparison comes by itself, and
+// the Room 12 end card follows once the comparison has had time to be read.
+// Only the end card keeps its way out (Continue).
 //
 // What the learner writes stays on this device: it is kept in localStorage
 // under segment7.stage7.v1 so a reload does not lose it, and it is never sent
@@ -10,22 +13,26 @@ import { TITLE, TURNS, TIMING, STORE_KEY, COPY, END, SANA, INSTRUCTION, chipText
 import { P, initialSession, transition, messagesOf, restore } from './state-machine.js';
 import { createAudio, imageUrl } from './audio.js';
 import { createStore } from './storage.js';
-import { createUI } from './ui.js';
+import { createUI, feedbackFor } from './ui.js';
+import { readTime } from '../../../shared/lesson/lesson.js';
 import { markDone } from '../../src/stages.js';
 import { createGuide } from '../../src/guide.js';
 import { MOUTH } from './mouth-cues.js';
 
-// Development switches (not shown to learners): ?limit=6000 shortens the time
-// limit (ms); ?fast=1 removes Sana's reply delay; ?silent=1 ignores the sound file.
+// Development switches (not shown to learners): ?limit=20 sets the stage timer
+// in seconds; ?read=300 shortens how long feedback and each compared pair stay
+// (ms); ?fast=1 removes Sana's reply delay; ?silent=1 ignores the sound file.
 const params = new URLSearchParams(window.location.search);
-const limitMs = Number(params.get('limit')) > 0 ? Number(params.get('limit')) : TIMING.stageMs;
+const num = (key, fallback) => (Number(params.get(key)) > 0 ? Number(params.get(key)) : fallback);
+const limitS = num('limit', TIMING.stageLimitS);
+const readMs = (text) => num('read', readTime(text));
 const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const replyDelay = () => (params.get('fast') === '1' || reduced?.matches ? 0 : TIMING.replyDelayMs);
 const BACK = window.lessonConfig?.backUrl || '../path.html';
 
 const store = createStore(STORE_KEY);
 const saved = store.load();
-const view = { audio: { id: null, paused: false }, sound: false, noStorage: !store.available() };
+const view = { audio: { id: null, paused: false }, sound: false, noStorage: !store.available(), canListen: false, comparing: 0, rebuild: false };
 const audio = createAudio({
   silent: params.get('silent') === '1',
   onChange(state) {
@@ -35,17 +42,36 @@ const audio = createAudio({
 });
 view.sound = audio.has(END.narration.audio);
 
-const ui = createUI(document.getElementById('app'), { onAction, onDraft, backUrl: BACK, imageUrl, reducedMotion: () => !!reduced?.matches });
+const ui = createUI(document.getElementById('app'), {
+  onAction,
+  onDraft,
+  backUrl: BACK,
+  imageUrl,
+  reducedMotion: () => !!reduced?.matches,
+  timeLimit: limitS,
+  lessonHooks: {
+    onPause,
+    onResume,
+    onListen: listen,
+    onHint: hint,
+    onTimeUp: restartStage,
+    onRestart: restartStage,
+  },
+});
+const lesson = ui.lesson;
 const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = restore(saved);
-let elapsed = Number.isFinite(saved?.elapsed) && saved.elapsed >= 0 ? saved.elapsed : 0; // active ms in the chat and the comparison
-let ackFor = null; // ms until Sana answers, while a message is on its way
 let saveTimer = 0;
 let completeSent = false;
 let devUsed = false; // after a dev-menu jump nothing is saved
+let devJumping = false;
+let narrating = false; // the end card's line is in hand (played again on Resume)
 
-const draw = () => ui.render(session, view);
+function draw() {
+  view.canListen = (session.phase === P.END || session.phase === P.COMPLETE) && view.sound;
+  ui.render(session, view);
+}
 
 function save() {
   if (devUsed) return;
@@ -53,7 +79,7 @@ function save() {
   saveTimer = 0;
   if (session.phase === P.COMPLETE) return;
   const { phase, turnIndex, stage, replies, attemptsByTurn, draft, feedback, exampleUsed } = session;
-  store.save({ phase, turnIndex, stage, replies, attemptsByTurn, draft, feedback, exampleUsed, elapsed: Math.round(elapsed) });
+  store.save({ phase, turnIndex, stage, replies, attemptsByTurn, draft, feedback, exampleUsed, timeLeftS: Math.round(lesson.timer.left) });
 }
 const saveSoon = () => {
   if (!saveTimer) saveTimer = setTimeout(save, 300); // typing is saved a moment later, not on every key
@@ -69,44 +95,98 @@ function dispatch(ev) {
   return true;
 }
 
-function status(s) {
-  if (s.phase === P.COMPARE) return 'Compare';
-  if (s.phase === P.END || s.phase === P.COMPLETE) return 'Next';
-  return s.stage === 'done' ? 'All sent' : `Reply ${Math.min(s.turnIndex, TURNS.length - 1) + 1} of ${TURNS.length}`;
-}
-
 function react(prev, next, ev) {
-  ui.setStatus(status(next));
   if (ev.type === 'DRAFT') saveSoon();
-  else save(); // after every send, skip and move
+  else save(); // after every send and move
 
   if (next.phase === P.CHAT) {
-    if (next.stage === 'acking' && prev.stage !== 'acking') ackFor = replyDelay(); // Send is locked until she has answered
-    else if (prev.stage === 'acking' && next.stage !== 'acking') {
+    if (next.stage === 'acking' && prev.stage !== 'acking') {
+      // Send is locked until she has answered
+      lesson.after(replyDelay(), () => dispatch({ type: 'ADVANCE' }));
+    } else if (prev.stage === 'acking' && next.stage !== 'acking') {
       const r = next.replies[next.turnIndex - 1];
-      const ask = next.turnIndex < TURNS.length ? ` ${SANA.name} asks: ${TURNS[next.turnIndex].ask} ${chipText(next.turnIndex)}.` : ` Now choose ${COPY.compare}.`;
+      const ask = next.turnIndex < TURNS.length ? ` ${SANA.name} asks: ${TURNS[next.turnIndex].ask} ${chipText(next.turnIndex)}.` : ` ${COPY.allSent}`;
       ui.announce(`${r?.skipped ? COPY.skipped : `${SANA.name} says: ${TURNS[next.turnIndex - 1].ack}`}${ask}`);
     } else if (next.feedback !== prev.feedback && next.feedback) {
       const t = next.turnIndex;
-      ui.announce(next.feedback === 'neutral' ? COPY.neutral : next.feedback === 'hint' ? hintText(t) : `${COPY.example} ${TURNS[t].model} ${TURNS[t].reason}`);
+      ui.announce(next.feedback === 'neutral' ? `${COPY.neutral} Hint is open.` : next.feedback === 'hint' ? hintText(t) : `An example: ${TURNS[t].model} ${TURNS[t].reason}`);
     }
-    if (prev.phase === P.LAPSE) elapsed = 0; // Resume: a fresh stretch of time
-  } else if (next.phase === P.LAPSE && prev.phase !== P.LAPSE) {
-    ackFor = null;
-    ui.announce(`${COPY.lapseTitle}. ${COPY.lapse}`);
+    // all four sent: the comparison comes by itself once her last answer has been read
+    if (next.stage === 'done' && prev.stage !== 'done' && !devJumping) {
+      const fb = feedbackFor(next);
+      lesson.after(readMs(`${TURNS[TURNS.length - 1].ack} ${fb ? fb.text : ''}`), () => dispatch({ type: 'COMPARE' }));
+    }
   } else if (next.phase === P.COMPARE && prev.phase !== P.COMPARE) {
     ui.announce(`${COPY.compareTitle}. ${COPY.compareLine}`);
+    view.comparing = devJumping ? TURNS.length : 0;
+    if (!devJumping) compareStep(0);
   } else if (next.phase === P.END && prev.phase !== P.END) {
+    lesson.timer.stop(); // the end card is not timed
     ui.announce(`${END.narration.text} ${END.next}`);
-    audio.play('end', END.narration.audio); // heard once on arrival if the file is there; the words are always shown
+    narrate(); // heard once on arrival (a dev-menu jump too) if the file is there; the words are always shown
   } else if (next.phase === P.COMPLETE && prev.phase !== P.COMPLETE) {
     finish();
   }
+  // the timer runs in the chat and the comparison (also after a dev-menu jump back from the end card)
+  if ((next.phase === P.CHAT || next.phase === P.COMPARE) && !lesson.timer.running && lesson.timer.left > 0) lesson.timer.start();
   draw();
+}
+
+/** The comparison: one pair at a time, each given time to be read; then the end card. */
+function compareStep(i) {
+  view.comparing = i;
+  const r = session.replies[i];
+  const pair = `${TURNS[i].ask} ${r && !r.skipped ? r.text : COPY.notAnswered} ${TURNS[i].model}`;
+  lesson.after(readMs(pair), () => {
+    if (session.phase !== P.COMPARE) return;
+    if (i + 1 < TURNS.length) {
+      compareStep(i + 1);
+      draw();
+    } else dispatch({ type: 'TO_END' });
+  });
+}
+
+async function narrate() {
+  narrating = true;
+  const how = await audio.play('end', END.narration.audio);
+  if (how === 'stopped' && lesson.isPaused()) return; // played again on Resume
+  narrating = false;
 }
 
 function onDraft(text) {
   dispatch({ type: 'DRAFT', text });
+}
+
+// ---------- header buttons ----------
+function onPause() {
+  audio.stop();
+  save();
+}
+function onResume() {
+  if (narrating && (session.phase === P.END || session.phase === P.COMPLETE)) narrate();
+}
+function listen() {
+  if (session.phase !== P.END && session.phase !== P.COMPLETE) return;
+  if (view.audio.id === 'end') audio.stop();
+  else narrate();
+}
+/** The Hint button (after a first Send without the word): the word to use is marked and the hint is in the bar. */
+function hint() {
+  dispatch({ type: 'SHOW_HINT' });
+  ui.flashHint();
+}
+/** Time is up, or "Start again" in the pause pop-up: the whole stage starts again, and the saved replies and draft are removed. */
+function restartStage() {
+  audio.stop();
+  lesson.cancelWaits();
+  narrating = false;
+  store.clear();
+  lesson.timer.reset(limitS); // the full time, even if this run started from a saved, shorter one
+  const prev = session;
+  session = initialSession();
+  view.rebuild = true;
+  react({ ...prev, phase: 'restart', stage: 'restart' }, session, { type: 'RESTART' });
+  ui.announce(`${INSTRUCTION} ${SANA.name} asks: ${TURNS[0].ask}`);
 }
 
 // ---------- dev menu ----------
@@ -125,12 +205,15 @@ function devJump(target) {
     send('COMPARE', 'TO_END');
   } else return;
   devUsed = true;
+  devJumping = true;
   audio.stop();
-  ackFor = null;
-  elapsed = 0;
+  lesson.cancelWaits();
+  narrating = false;
   const prev = session;
   session = s;
-  react({ ...prev, phase: 'dev' }, s, { type: 'DEV' });
+  view.rebuild = true;
+  react({ ...prev, phase: 'dev', stage: 'dev' }, s, { type: 'DEV' });
+  devJumping = false;
 }
 function devScreen() {
   if (session.phase === P.COMPARE) return 'compare';
@@ -142,6 +225,7 @@ function devScreen() {
 function finish() {
   audio.stop();
   clearTimeout(saveTimer);
+  lesson.timer.stop();
   if (devUsed) return;
   store.clear(); // the stage is over: the saved replies are removed from this device
   markDone('stage7');
@@ -167,22 +251,6 @@ function onAction(act) {
     case 'use-example':
       if (dispatch({ type: 'USE_EXAMPLE' })) ui.focusInput(); // the learner chose it; they still send it themselves
       break;
-    case 'skip':
-      dispatch({ type: 'SKIP' });
-      break;
-    case 'compare':
-      dispatch({ type: 'COMPARE' });
-      break;
-    case 'resume':
-      dispatch({ type: 'RESUME' });
-      break;
-    case 'to-end':
-      dispatch({ type: 'TO_END' });
-      break;
-    case 'narrate':
-      if (view.audio.id === 'end') audio.stop();
-      else audio.play('end', END.narration.audio);
-      break;
     case 'finish':
       if (dispatch({ type: 'FINISH' })) {
         window.dispatchEvent(new CustomEvent('activityContinue', { detail: { activity: 'write-it-joined' } }));
@@ -194,47 +262,28 @@ function onAction(act) {
 }
 
 // ---------- hidden page, leaving ----------
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    audio.stop();
-    save(); // the draft is safe if the tab is closed while away
-  }
-  last = performance.now();
-});
+// (a hidden page also opens the Pause pop-up, which stops the timer and the sound: the lesson kit)
+const onVisibility = () => {
+  if (document.hidden) save(); // the draft is safe if the tab is closed while away
+};
+document.addEventListener('visibilitychange', onVisibility);
 window.addEventListener('pagehide', () => {
   audio.stop();
   save();
 });
 
-// ---------- the one frame loop ----------
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(250, Math.max(0, now - last)); // a long gap (hidden tab) is not counted
-  last = now;
-  if (!document.hidden) {
-    if (ackFor != null && session.phase === P.CHAT && session.stage === 'acking') {
-      ackFor -= dt;
-      if (ackFor <= 0) {
-        ackFor = null;
-        dispatch({ type: 'ADVANCE' });
-      }
-    }
-    // ten minutes of active time for the chat and the comparison; the end card is not timed
-    if (session.phase === P.CHAT || session.phase === P.COMPARE) {
-      elapsed += dt;
-      if (session.phase === P.CHAT && elapsed >= limitMs) dispatch({ type: 'LAPSE' }); // while comparing, the learner simply stays there
-    }
-  }
-  requestAnimationFrame(frame);
-}
-
 // ---------- go ----------
 document.title = TITLE;
 if (session.stage === 'acking') session = transition(session, { type: 'ADVANCE' });
-ui.setStatus(status(session));
+// a reload carries on with the time that was left
+const left = Number(saved?.timeLeftS);
+if (saved && session.phase !== P.END && Number.isFinite(left) && left > 0 && left < limitS) lesson.timer.reset(limitS, left); // the ring shows the time already used
 draw();
+if (session.phase === P.CHAT || session.phase === P.COMPARE) lesson.timer.start(); // the chat is the first screen: the timer starts at once (the end card is not timed)
+if (session.phase === P.CHAT && session.stage === 'done') lesson.after(readMs(COPY.allSent), () => dispatch({ type: 'COMPARE' }));
+if (session.phase === P.COMPARE) compareStep(0);
+if (session.phase === P.END) narrate();
 ui.announce(`${INSTRUCTION} ${SANA.name} asks: ${messagesOf(session).filter((m) => m.from === 'sana').at(-1)?.text || ''}`);
-requestAnimationFrame(frame);
 
 // For the host page, the dev menu and tests. Read-only: the learner's text is not exposed.
 window.stage7 = {
@@ -250,8 +299,12 @@ window.stage7 = {
     draftLength: session.draft.length,
     feedback: session.feedback,
     messages: messagesOf(session).map((m) => m.id),
-    elapsed: Math.round(elapsed),
+    comparing: session.phase === P.COMPARE ? view.comparing : null,
     storage: store.available(),
     playing: view.audio.id,
+    timeLeftS: Math.round(lesson.timer.left),
+    timerRunning: lesson.timer.running,
+    paused: lesson.isPaused(),
+    hintShown: !lesson.els.hint.hidden,
   }),
 };

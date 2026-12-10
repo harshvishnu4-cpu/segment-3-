@@ -1,0 +1,527 @@
+/* ==========================================================================
+   Lesson kit: the screen layout every stage shares, in both segments.
+   Navy frame, one light rounded panel, and inside it from top to bottom:
+     header       back · progress dots · stage title · Hint · Pause · Listen · timer
+     instruction  white card with a blue left edge (only the instruction text)
+     body         the stage's own content (visual card left, answers card right)
+     feedback     green "That's it!" / amber "Not quite" bar; its space is always kept
+   Loaded first by segment-3/src/styles/design.css and segment-7/src/styles.css,
+   so the segment's own rules can follow it. Every class starts with "lk-".
+   ========================================================================== */
+:root {
+  --lk-navy: #0e1a40;
+  --lk-bg: #f3f4f6;
+  --lk-card: #fff;
+  --lk-accent: #3557c5;
+  --lk-accent-2: #1f4fd8;
+  --lk-good: #136c3e;
+  --lk-good-soft: #dcf6e6;
+  --lk-fix: #a3610c;
+  --lk-fix-soft: #fdf2df;
+  --lk-mark: #fff1a8;
+  --lk-mark-2: #ffe08a;
+  --lk-muted: #6a7080;
+  --lk-line: #e3e6ec;
+  --lk-done: #2fae62;
+  --lk-r-panel: 28px;
+  --lk-r-card: 20px;
+  --lk-r-small: 14px;
+  --lk-shadow: 0 1px 2px rgba(14, 26, 64, 0.06), 0 6px 18px -10px rgba(14, 26, 64, 0.22);
+  --lk-shadow-lift: 0 2px 4px rgba(14, 26, 64, 0.08), 0 14px 30px -14px rgba(14, 26, 64, 0.35);
+  --lk-font: 'Outfit Variable', 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --lk-side: 20px; /* inner margin of the panel */
+}
+
+/* ---------- frame and panel ---------- */
+.lk {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  background: var(--lk-navy);
+  color: var(--lk-navy);
+  font-family: var(--lk-font);
+  box-sizing: border-box;
+}
+.lk *,
+.lk *::before,
+.lk *::after {
+  box-sizing: border-box;
+}
+.lk-panel {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: var(--lk-r-panel);
+  background: var(--lk-bg);
+  overflow: hidden;
+}
+.lk :focus-visible {
+  outline: 3px solid var(--lk-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- header ---------- */
+.lk-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding: 10px var(--lk-side) 0;
+}
+.lk-iconbtn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--lk-card);
+  color: var(--lk-navy);
+  box-shadow: var(--lk-shadow);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.lk-iconbtn:hover:not(:disabled) {
+  background: #e9edf8;
+}
+.lk-iconbtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.lk-iconbtn[aria-pressed='true'],
+.lk-iconbtn.is-on,
+.lk-iconbtn[aria-pressed='true']:hover:not(:disabled),
+.lk-iconbtn.is-on:hover:not(:disabled) {
+  background: var(--lk-accent);
+  color: #fff;
+}
+.lk-iconbtn svg {
+  width: 22px;
+  height: 22px;
+}
+.lk-dots {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lk-dots:empty {
+  display: none;
+}
+.lk-dots li {
+  width: 10px;
+  height: 10px;
+  border-radius: 99px;
+  background: #d3d7df;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.lk-dots li.is-done {
+  background: var(--lk-done);
+}
+.lk-dots li.is-current {
+  width: 28px;
+  background: var(--lk-navy);
+}
+.lk-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lk-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lk-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--lk-mark);
+  color: var(--lk-navy);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: var(--lk-shadow);
+  cursor: pointer;
+}
+.lk-hint:hover {
+  background: var(--lk-mark-2);
+}
+.lk-hint svg {
+  width: 22px;
+  height: 22px;
+  color: var(--lk-fix);
+}
+.lk-hint[hidden] {
+  display: none;
+}
+/* timer: a half ring that fills as the time is used */
+.lk-timer {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 44px;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 7px;
+  color: var(--lk-navy);
+}
+.lk-timer[hidden] {
+  display: none;
+}
+.lk-timer svg {
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  width: 56px;
+  height: 30px;
+  overflow: visible;
+}
+.lk-timer__track,
+.lk-timer__fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.lk-timer__track {
+  stroke: #dde1e8;
+}
+.lk-timer__fill {
+  stroke: var(--lk-navy);
+  transition: stroke 0.3s ease;
+}
+.lk-timer__text {
+  position: relative;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.lk-timer.is-low .lk-timer__fill {
+  stroke: #e08a1e;
+}
+.lk-timer.is-low .lk-timer__text {
+  color: var(--lk-fix);
+}
+.lk-timer.is-paused .lk-timer__text {
+  color: var(--lk-muted);
+}
+
+/* ---------- instruction panel ---------- */
+.lk-instr {
+  flex: none;
+  margin: 0 var(--lk-side);
+  padding: 14px 22px;
+  border-radius: var(--lk-r-card);
+  background: var(--lk-card);
+  box-shadow: inset 6px 0 0 var(--lk-accent), var(--lk-shadow);
+}
+.lk-instr[hidden] {
+  display: none;
+}
+.lk-instr p {
+  margin: 0;
+  padding-left: 4px;
+  color: var(--lk-navy);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* ---------- body: the stage's own content ---------- */
+.lk-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--lk-side);
+  container-type: size;
+}
+/* visual on the left, answers on the right */
+.lk-cols {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.lk-card {
+  min-width: 0;
+  min-height: 0;
+  padding: 20px;
+  border-radius: var(--lk-r-card);
+  background: var(--lk-card);
+  box-shadow: var(--lk-shadow);
+}
+
+/* ---------- buttons ---------- */
+.lk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: var(--lk-r-small);
+  background: var(--lk-navy);
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--lk-shadow);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.lk-btn:hover:not(:disabled) {
+  background: #1d2c5e;
+}
+.lk-btn--ghost {
+  background: var(--lk-card);
+  color: var(--lk-navy);
+  box-shadow: inset 0 0 0 1.5px #d6dae3;
+}
+.lk-btn--ghost:hover:not(:disabled) {
+  background: #eef1f8;
+}
+.lk-btn--text {
+  min-height: 44px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--lk-accent);
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lk-btn--text:hover:not(:disabled) {
+  background: transparent;
+  color: var(--lk-accent-2);
+}
+.lk-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- feedback bar ---------- */
+.lk-fb {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  margin: 0 var(--lk-side) 14px;
+  padding: 10px 20px;
+  border-radius: var(--lk-r-card);
+  background: transparent;
+  color: var(--lk-navy);
+  transition: background-color 0.2s ease;
+}
+.lk-fb[data-kind='good'] {
+  background: var(--lk-good-soft);
+}
+.lk-fb[data-kind='fix'] {
+  background: var(--lk-fix-soft);
+}
+.lk-fb[data-kind='info'] {
+  background: var(--lk-card);
+  box-shadow: var(--lk-shadow);
+}
+.lk-fb__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+}
+.lk-fb__icon:empty {
+  display: none;
+}
+.lk-fb__icon svg {
+  width: 24px;
+  height: 24px;
+}
+.lk-fb[data-kind='good'] .lk-fb__icon {
+  color: var(--lk-good);
+}
+.lk-fb[data-kind='fix'] .lk-fb__icon {
+  color: var(--lk-fix);
+}
+.lk-fb[data-kind='info'] .lk-fb__icon {
+  background: #e9edf8;
+  color: var(--lk-accent);
+}
+.lk-fb__text {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.lk-fb__text b {
+  margin-right: 8px;
+  font-size: 19px;
+  font-weight: 750;
+}
+.lk-fb[data-kind='good'] .lk-fb__text b {
+  color: var(--lk-good);
+}
+.lk-fb[data-kind='fix'] .lk-fb__text b {
+  color: var(--lk-fix);
+}
+
+/* ---------- pop-ups: pause, time is up ---------- */
+.lk-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(14, 26, 64, 0.55);
+  backdrop-filter: blur(3px);
+}
+.lk-modal[hidden] {
+  display: none;
+}
+.lk-modal__card {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 30px 28px 26px;
+  border-radius: var(--lk-r-panel);
+  background: var(--lk-card);
+  box-shadow: var(--lk-shadow-lift);
+  text-align: center;
+}
+.lk-modal__icon {
+  justify-self: center;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #e9edf8;
+  color: var(--lk-accent);
+}
+.lk-modal__icon.is-time {
+  background: var(--lk-fix-soft);
+  color: var(--lk-fix);
+}
+.lk-modal__icon svg {
+  width: 30px;
+  height: 30px;
+}
+.lk-modal__title {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+.lk-modal__text {
+  margin: 0 0 8px;
+  color: var(--lk-muted);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 760px), (max-height: 560px) {
+  .lk {
+    padding: 6px;
+  }
+  .lk-panel {
+    gap: 8px;
+    border-radius: 22px;
+  }
+  :root {
+    --lk-side: 12px;
+  }
+  .lk-bar {
+    gap: 8px;
+    height: 54px;
+    padding-top: 8px;
+  }
+  /* buttons stay 44 px: a comfortable finger target */
+  .lk-title {
+    font-size: 16px;
+  }
+  .lk-hint {
+    padding: 0 12px 0 10px;
+    font-size: 15px;
+  }
+  .lk-instr {
+    padding: 10px 16px;
+  }
+  .lk-instr p {
+    font-size: 16px;
+  }
+  .lk-fb {
+    min-height: 56px;
+    margin-bottom: 8px;
+    padding: 8px 14px;
+  }
+  .lk-fb__text {
+    font-size: 15px;
+  }
+  .lk-fb__text b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 520px) {
+  .lk-dots {
+    display: none;
+  }
+  .lk-tools {
+    gap: 6px;
+  }
+  .lk-hint span {
+    display: none;
+  }
+  .lk-hint {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk *,
+  .lk *::before,
+  .lk *::after {
+    transition: none !important;
+  }
+  .lk-modal {
+    backdrop-filter: none;
+  }
+}

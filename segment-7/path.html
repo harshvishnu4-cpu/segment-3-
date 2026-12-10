@@ -3,40 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#f3f4f6" />
     <title>Your learning path</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="../segment-3/src/styles/path.css" />
   </head>
   <body class="path-page">
-    <main id="app" aria-label="Learning path">
-      <header class="topbar">
-        <div class="topbar__side"><a class="tb-back" href="../" aria-label="Back to segments"><span>Segments</span></a></div>
-        <a class="tb-place" href="../" aria-label="Learning path. Go to segments">
-          
-          <span>Learning path</span>
-        </a>
-        <div class="topbar__side topbar__side--end"></div>
-      </header>
-      <div class="panel path">
-        <div class="map" id="map">
-          <div class="map__col">
-            <div class="map__sidebar">
-              <header class="path__head">
-                <p class="crumb">Segment 7</p>
-                <h1 class="path__title">Your learning path</h1>
-                <div class="path__progress"><ol class="path__pips" id="pips" aria-hidden="true"></ol><span id="bar-label"></span></div>
-                <!-- the ten words of this segment, open at any time (Stage 4's library) -->
-                <a class="path__extra" href="./stage-4/index.html?view=library">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.500 2.500 0 0 1 6.500 3H20v15H6.500A2.500 2.500 0 0 0 4 20.500zM4 20.500A2.500 2.500 0 0 0 6.500 21H20M9 8h7"/></svg>
-                  <span>Word library</span>
-                </a>
-              </header>
-              <aside class="map__aside" id="aside" aria-live="polite"></aside>
-            </div>
-            <ol class="map__nodes" id="nodes"></ol>
+    <main id="app" class="road-page" aria-label="Learning path">
+      <a class="road__back" href="../" aria-label="Back to segments"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M14.5 5.5L8 12l6.5 6.5"/></svg></a>
+      <div class="road" id="map">
+        <section class="road__side" aria-labelledby="road-seg">
+          <p class="road__crumb" id="road-crumb">Segment 7 · Communication Skills</p>
+          <h1 class="road__seg" id="road-seg">Meet Meera</h1>
+          <!-- the ten words of this segment, open at any time (Stage 4's library) -->
+          <a class="path__extra" href="./stage-4/index.html?view=library">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.500 2.500 0 0 1 6.500 3H20v15H6.500A2.500 2.500 0 0 0 4 20.500zM4 20.500A2.500 2.500 0 0 0 6.500 21H20M9 8h7"/></svg>
+            <span>Word library</span>
+          </a>
+          <div class="road__track">
+            <h2 class="road__title" id="road-title">Your stages</h2>
+            <ol class="road__list" id="nodes"></ol>
           </div>
-        </div>
+        </section>
+        <aside class="road__card" id="aside" aria-live="polite"></aside>
       </div>
       <div class="cover" id="cover" aria-hidden="true" hidden>
         <p class="cover__kicker"></p>

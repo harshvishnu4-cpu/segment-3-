@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-label="A signpost with two arrows">
+  <defs>
+    <linearGradient id="pole" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c98a52"/><stop offset="0.55" stop-color="#e0a46a"/><stop offset="1" stop-color="#a86c38"/></linearGradient>
+    <linearGradient id="a1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd1c5"/><stop offset="1" stop-color="#14918a"/></linearGradient>
+    <linearGradient id="a2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf70"/><stop offset="1" stop-color="#f0a020"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8bd47a"/><stop offset="1" stop-color="#4fa14a"/></linearGradient>
+    <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#0e1a40" stop-opacity="0.22"/><stop offset="1" stop-color="#0e1a40" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="110" cy="198" rx="80" ry="12" fill="url(#sh)"/>
+  <ellipse cx="110" cy="186" rx="58" ry="14" fill="#3f8a3c"/>
+  <ellipse cx="110" cy="182" rx="58" ry="14" fill="url(#g)"/>
+  <rect x="99" y="30" width="22" height="156" rx="6" fill="url(#pole)"/>
+  <rect x="104" y="34" width="5" height="148" rx="2.5" fill="#fff" opacity="0.3"/>
+  <circle cx="110" cy="30" r="12" fill="#b9773f"/><circle cx="110" cy="28" r="12" fill="#e7ad74"/>
+  <!-- right arrow -->
+  <path d="M60 48h104l26 20-26 20H60a10 10 0 0 1-10-10V58a10 10 0 0 1 10-10z" fill="#0d6f69" transform="translate(4 7)"/>
+  <path d="M60 48h104l26 20-26 20H60a10 10 0 0 1-10-10V58a10 10 0 0 1 10-10z" fill="url(#a1)"/>
+  <path d="M60 52h100l8 6H52a8 8 0 0 1 8-6z" fill="#fff" opacity="0.35"/>
+  <path d="M78 68h56m-14-11 14 11-14 11" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- left arrow -->
+  <path d="M156 104H56l-26 20 26 20h100a10 10 0 0 0 10-10v-20a10 10 0 0 0-10-10z" fill="#c77b0c" transform="translate(4 7)"/>
+  <path d="M156 104H56l-26 20 26 20h100a10 10 0 0 0 10-10v-20a10 10 0 0 0-10-10z" fill="url(#a2)"/>
+  <path d="M60 108h96a8 8 0 0 1 8 6H52z" fill="#fff" opacity="0.4"/>
+  <path d="M144 124H88m14-11-14 11 14 11" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

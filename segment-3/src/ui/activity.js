@@ -1,52 +1,51 @@
 // Activity controller: wires the state machine to the DOM, the single audio
-// manager, the microphone manager, the progress component and the idle timer.
-import { PHASES as P, initialState, transition, isActionable } from '../core/stateMachine.js';
+// manager and the microphone manager.
+//
+// The screen layout is the shared lesson kit (shared/lesson/lesson.js): the
+// header (back to the learning path, one dot per situation, title, Hint, Pause,
+// Listen and the stage timer), the instruction panel and the feedback bar. The
+// 16:9 scene sits in the kit's body; on the question screen it moves into a
+// left card with the two choices in a right card.
+//
+// Screens move on by themselves once their line has been heard (or, without
+// sound, read). The only buttons inside the stage are Tap to listen / Start on
+// the first screen, the rehearsal's mic, "Hear my try" and Done, and the way out
+// on the last screen. Every wait goes through lesson.after/wait, so Pause holds it.
+import { PHASES as P, initialState, transition } from '../core/stateMachine.js';
 import { AudioManager } from '../core/audioManager.js';
 import { MicManager } from '../core/micManager.js';
-import { IdleTimer } from '../core/idleTimer.js';
 import { resolveArt } from '../core/assets.js';
 import {
   ACTIVITY_ID,
+  BACK_URL,
+  CHOOSE_LABEL,
   CLIPS,
   FEEDBACK,
+  HINT,
   NARRATOR_SCENE,
   PHRASE,
   QUESTION,
+  SAY_IT,
   SITUATIONS,
+  TIMING,
+  TITLE,
 } from '../data/content.js';
-import { createProgress } from './progress.js';
 import { icons } from './icons.js';
 import * as Motion from './motion.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
+import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
 
 const COVER_TITLES = { bus: 'On the bus', market: 'At the market', phone: 'On the phone', wrap: 'Wrap-up' };
+const CONTEXT_EXIT_MS = 650; // keep in step with context-guide-leave in main.css
+const PUZZLED_PHASES = [P.DECISION, P.FEEDBACK, P.REHEARSAL];
+const QUESTION_PHASES = [P.DECISION, P.FEEDBACK];
+const NARRATOR_PHASES = [P.INTRO, P.WRAP, P.COMPLETE];
 
-const TEMPLATE = `
-<header class="topbar">
-  <div class="topbar__side">
-    <button type="button" class="tb-back" data-ref="back" aria-label="Back to the previous screen">${icons.back}<span>Back</span></button>
-    <div class="menu" data-ref="menuWrap">
-      <button type="button" class="tb-icon" data-ref="menuBtn" aria-expanded="false" aria-controls="screen-menu" aria-label="Screens menu">${icons.menu}</button>
-      <nav class="menu__panel" id="screen-menu" data-ref="menu" data-anim="drop" aria-label="Go to screen" hidden>
-        <button type="button" class="menu__item" data-goto="intro">Introduction</button>
-        ${SITUATIONS.map((s, i) => `<button type="button" class="menu__item" data-goto="${i}">${i + 1}. ${s.label}</button>`).join('')}
-        <button type="button" class="menu__item" data-goto="wrap">Wrap-up</button>
-      </nav>
-    </div>
-  </div>
-  <a class="tb-place" href="./path.html" aria-label="Ask Again. Go to the learning path">${icons.chat}<span>Ask Again</span></a>
-  <div class="topbar__side topbar__side--end">
-    <span class="tb-status" data-ref="status"></span>
-  </div>
-</header>
-
-<div class="panel">
-  <div class="panel__head">
-    <span class="crumb">Communication Skills · Stage 1</span>
-    <span class="panel__dots" data-ref="progressSlot"></span>
-    <span class="soft-chip">Not graded</span>
-  </div>
-  <div class="panel__body">
+// The kit's body holds this. `.s1` is the scene alone ("scene" layout) or, on
+// the question screen, two kit cards side by side ("question" layout).
+const BODY = `
+<div class="s1" data-layout="scene">
+  <div class="s1-visual" data-ref="visual">
 <div class="stage" data-phase="intro">
   <p class="sr-only" data-ref="sceneDesc"></p>
   <div class="scene" data-ref="scene" aria-hidden="true">
@@ -56,7 +55,6 @@ const TEMPLATE = `
   </div>
 
   <div class="hud hud--top-right">
-    <button type="button" class="round-btn" data-ref="speaker" aria-label="Play the message again">${icons.speaker}</button>
     <button type="button" class="round-btn" data-ref="transcriptBtn" aria-expanded="false" aria-controls="transcript-panel" aria-label="Transcript">${icons.transcript}</button>
   </div>
 
@@ -81,32 +79,11 @@ const TEMPLATE = `
     </div>
   </div>
 
-  <div class="qcard" data-ref="qcard" data-anim="card" hidden>
-    <div class="qcard__head">
-      <span class="qcard__icon">${icons.question}</span>
-      <span class="qcard__label">Your choice</span>
-      <span class="qcard__count" data-ref="qcount"></span>
-    </div>
-    <p class="qcard__q" data-ref="question">${QUESTION}</p>
-    <div class="choices" data-ref="choices" role="group" aria-label="${QUESTION}">
-      <button type="button" class="choice tile" data-ref="ask" data-choice="ask"><span class="choice__icon">${icons.question}</span><span>Ask again</span></button>
-      <button type="button" class="choice tile" data-ref="guess" data-choice="guess"><span class="choice__icon">${icons.shrug}</span><span>Guess</span></button>
-    </div>
-  </div>
-
-  <div class="sheet" data-ref="feedback" data-anim="sheet" hidden>
-    <div class="sheet__inner">
-      <span class="sheet__badge" data-ref="feedbackIcon"></span>
-      <div class="sheet__text"><p class="sheet__title" data-ref="feedbackTitle"></p><p data-ref="feedbackText"></p></div>
-      <button type="button" class="btn go" data-ref="sheetBtn">Practise it</button>
-    </div>
-  </div>
-
   <div class="done-card" data-ref="doneCard" data-anim="pop" hidden>
     <p class="done-card__title">Well done!</p>
     <p>You practised asking again in three places.</p>
     <div class="done-card__actions">
-      <a class="btn primary" href="./path.html" data-ref="toPath">Learning path</a>
+      <a class="btn primary" href="${BACK_URL}" data-ref="toPath">Learning path</a>
       <button type="button" class="btn secondary" data-ref="again">Play again</button>
     </div>
   </div>
@@ -116,31 +93,62 @@ const TEMPLATE = `
     <button type="button" class="btn secondary small" data-ref="skip"></button>
   </div>
 
-  <button type="button" class="btn primary stage-primary" data-ref="primary" hidden><span data-ref="primaryText"></span>${icons.play}</button>
-  <button type="button" class="round-btn round-btn--replay" data-ref="replay" aria-label="Replay">${icons.replay}</button>
+  <button type="button" class="btn primary stage-primary" data-ref="primary" hidden><span>Done</span></button>
 
   <section class="transcript" id="transcript-panel" data-ref="transcript" data-anim="drop" aria-label="Transcript" hidden></section>
   <div class="veil" data-ref="veil" aria-hidden="true"></div>
   <div class="sr-only" aria-live="polite" data-ref="live"></div>
 </div>
   </div>
-</div>
+  <div class="lk-card s1-answers" data-ref="answers" data-anim="card" hidden>
+    <p class="s1-answers__label" id="s1-choose">${CHOOSE_LABEL}</p>
+    <div class="s1-choices" data-ref="choices" role="group" aria-labelledby="s1-choose" aria-describedby="s1-question">
+      <button type="button" class="choice" data-ref="ask" data-choice="ask" aria-pressed="false"><span class="choice__icon">${icons.question}</span><span class="choice__text"><span>Ask again</span><small class="choice__tag" data-ref="askTag"></small></span></button>
+      <button type="button" class="choice" data-ref="guess" data-choice="guess" aria-pressed="false"><span class="choice__icon">${icons.shrug}</span><span class="choice__text"><span>Guess</span><small class="choice__tag" data-ref="guessTag"></small></span></button>
+    </div>
+    <p class="sr-only" id="s1-question">${QUESTION}</p>
+  </div>
+</div>`;
 
+const COVER = `
 <div class="cover" data-ref="cover" aria-hidden="true" hidden>
   <p class="cover__kicker"></p>
   <p class="cover__title"></p>
   <div class="cover__dots"></div>
-</div>
-<p class="rotate-hint">Turn your device sideways for a bigger view.</p>`;
+</div>`;
+
+const MIC_TEXT = {
+  idle: 'Tap the mic and say it. No mic? Say it out loud, then tap Done.',
+  requesting: 'Allow the microphone to record…',
+  recording: 'Recording… tap to stop.',
+  recorded: 'Nice! Kept on this device only. Tap the mic to try again.',
+  denied: 'The microphone is off. Say it out loud, then tap Done.',
+  unsupported: 'No microphone here. Say it out loud, then tap Done.',
+  error: 'The microphone did not work. Say it out loud, then tap Done.',
+};
+
+const CHOICE_TAG = { right: 'That’s it', answer: 'The better choice', wrong: 'Risky' };
 
 export function createActivity(root, config = {}) {
-  root.innerHTML = TEMPLATE;
+  // ---------- the shared lesson layout ----------
+  const lesson = createLesson(root, {
+    title: TITLE,
+    backUrl: BACK_URL,
+    steps: SITUATIONS.length,
+    timeLimit: config.limitSeconds || TIMING.stageLimitS,
+    onPause,
+    onResume,
+    onListen: listen,
+    onHint: hint,
+    onTimeUp: restartStage,
+    onRestart: restartStage,
+  });
+  lesson.body.innerHTML = BODY;
+  root.insertAdjacentHTML('beforeend', COVER); // fixed, over the whole page
+  const wrap = root.querySelector('.s1');
   const stage = root.querySelector('.stage');
   const r = {};
   root.querySelectorAll('[data-ref]').forEach((el) => (r[el.dataset.ref] = el));
-
-  const progress = createProgress(SITUATIONS.map((s) => s.label));
-  r.progressSlot.append(progress.el);
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const narratorHost = document.createElement('div');
@@ -156,7 +164,7 @@ export function createActivity(root, config = {}) {
   const shopkeeper = new window.Narrator(shopkeeperHost, {
     assetBase: './assets/market-shopkeeper/', label: 'Shopkeeper', fixedLayers: true,
   });
-  const phoneActors = Object.fromEntries(['Learner', 'Friend'].map(label => {
+  const phoneActors = Object.fromEntries(['Learner', 'Friend'].map((label) => {
     const role = label.toLowerCase();
     const host = document.createElement('div');
     host.className = `phone-${role}`;
@@ -172,45 +180,36 @@ export function createActivity(root, config = {}) {
     market: { background: './assets/market-shopkeeper/scene.png', puzzled: './assets/market-shopkeeper/scene-puzzled.webp', characters: [shopkeeperHost] },
     phone: { background: './assets/phone-call/scene.png', puzzled: './assets/phone-call/scene-puzzled.webp', characters: [phoneActors.learner.host, phoneActors.friend.host] },
   };
-  const PUZZLED_PHASES = [P.DECISION, P.FEEDBACK, P.REHEARSAL];
   let narratorFailed = false;
   const audio = new AudioManager({ narrator, conductor, shopkeeper,
     learner: phoneActors.learner.rig, friend: phoneActors.friend.rig, narratorCues: config.narratorCues, sources: config.audioSources || {}, clips: CLIPS, allowTts: config.tts !== false });
   const mic = new MicManager({ onChange: onMicChange });
 
   let state = initialState();
-  let run = 0; // identifies the current playback sequence / timed step
+  let run = 0; // identifies the current playback sequence
   let skipCurrent = null;
   let destroyed = false;
   let sceneKey = null;
-  let transitionTimer = null;
   let heroTween = null;
-  let listenTimer = null;
   let coverUntil = 0;
   let coverBusy = false;
-  let primaryWasEnabled = false;
   let leaveTimer = null;
-  const CONTEXT_EXIT_MS = 650; // keep in step with context-guide-leave in main.css
-  let nudgeTimer = null;
+  let rehearsalWait = null; // cancels the move-on after a recording
   let lastAnnounced = '';
+  const shown = { instruction: undefined, step: '' }; // what the kit shows, to avoid repainting it
   const ui = {
     gate: false,
     phraseVisible: false,
     playing: false,
     audioMode: null, // 'file' | 'tts' | 'none'
-    awaitingManual: false,
+    awaitingManual: false, // nothing can play: the words stay up long enough to read
     currentClip: null,
     transcriptOpen: false,
-    menuOpen: false,
     playbackActive: false,
     usedFallbackVoice: false,
+    hinting: false, // the Hint is replaying the unclear line during the feedback
+    resumeLine: false, // Pause cut a line short: Resume plays it again
   };
-
-  const idle = new IdleTimer({
-    limitMs: (config.idleSeconds || 120) * 1000,
-    isHidden: () => document.hidden,
-    onIdle: onIdle,
-  });
 
   // ---------- state machine plumbing ----------
   function send(event) {
@@ -219,7 +218,7 @@ export function createActivity(root, config = {}) {
     const nextState = transition(state, event);
     if (nextState === prev) return false; // invalid / duplicate input: ignore
     state = nextState;
-    // A menu jump always restarts the target screen, even if it is the current one.
+    // A jump always restarts the target screen, even if it is the current one.
     if (event.type === 'GOTO' || prev.phase !== state.phase || prev.situation !== state.situation) enterPhase(prev);
     if (!prev.completionEmitted && state.completionEmitted) emitComplete();
     render();
@@ -240,77 +239,102 @@ export function createActivity(root, config = {}) {
 
   function enterPhase(prev) {
     stopPlayback();
-    clearTimeout(transitionTimer);
-    clearTimeout(listenTimer);
+    lesson.cancelWaits(); // no wait to move on carries over to another screen
+    rehearsalWait = null;
+    ui.resumeLine = false;
+    ui.hinting = false;
+    r.ask.classList.remove('is-hint');
+    r.learnerBubble.classList.remove('is-hint');
     if (prev.phase === P.REHEARSAL) mic.discard(); // recording never outlives rehearsal
-    const id = situation().id;
+    if (state.phase !== P.FEEDBACK) lesson.clearFeedback();
     switch (state.phase) {
       case P.INTRO:
         ui.phraseVisible = false;
+        lesson.timer.reset();
         beginIntro();
         break;
       case P.CONTEXT:
-        afterCover(() => startSequence([`${id}-context`], { onDone: () => send({ type: 'CONTEXT_DONE' }) }));
+        afterCover(playLine);
         break;
-      case P.LISTENING: {
+      case P.LISTENING:
         // Let the narrator fade out and the scene come into focus first.
-        const my = ++run;
-        listenTimer = setTimeout(
-          () => my === run && startSequence([`${id}-unclear`], { onDone: () => send({ type: 'LISTEN_DONE' }) }),
-          reducedMotion?.matches ? 60 : CONTEXT_EXIT_MS + 250,
-        );
+        lesson.after(reducedMotion?.matches ? 60 : CONTEXT_EXIT_MS + 250, playLine);
         break;
-      }
+      case P.DECISION:
+        lesson.timer.start(); // the timer starts at the first question (after the opening)
+        break;
       case P.FEEDBACK:
-        // The feedback sheet has its own button; the line plays once meanwhile.
-        startSequence([`feedback-${state.choice}`]);
+        // Right or wrong goes to the feedback bar; the narrator says it, then the screen moves on.
+        lesson.feedback(state.choice === 'ask' ? 'good' : 'fix', FEEDBACK[state.choice]);
+        playLine();
         break;
       case P.REHEARSAL:
-        if (id === 'phone' && audio.hasFile('phone-ask-again')) {
-          startSequence(['phone-ask-again'], { optional: true });
-        }
-        break;
       case P.CLEAR:
-        startSequence([`${id}-clear`], { onDone: () => send({ type: 'CLEAR_DONE' }) });
+        playLine();
         break;
-      case P.TRANSITION: {
-        const my = ++run;
-        transitionTimer = setTimeout(
-          () => my === run && send({ type: 'TRANSITION_DONE' }),
-          reducedMotion?.matches ? 60 : 450,
-        );
+      case P.TRANSITION:
+        lesson.after(reducedMotion?.matches ? 60 : 450, () => send({ type: 'TRANSITION_DONE' }));
         break;
-      }
       case P.WRAP:
-        afterCover(() => startSequence(['wrap'], { onDone: () => send({ type: 'WRAP_NARRATION_DONE' }) }));
+        lesson.timer.stop(); // the timer stops at the wrap-up
+        afterCover(playLine);
+        break;
+      case P.COMPLETE:
+        lesson.timer.stop();
         break;
       default:
-        break; // decision, rehearsal, complete: wait for the learner
+        break;
     }
   }
 
   // Audio for a new screen waits until the launch cover has lifted.
   function afterCover(start) {
     const wait = coverUntil - performance.now();
-    if (wait <= 0) return start();
-    const my = ++run;
-    listenTimer = setTimeout(() => my === run && start(), wait);
+    if (wait <= 0) start();
+    else lesson.after(wait, start);
   }
 
-  // Start / Next: play the launch cover and change the screen underneath it.
+  // Start (and the move to the next situation): play the launch cover and change the screen underneath it.
   function launch(from, key, index, change) {
     if (coverBusy) return;
     coverBusy = true;
     const total = Motion.launchCover(
       r.cover,
       from,
-      { kicker: key === 'wrap' ? 'Ask Again' : `Ask Again · Situation ${index + 1} of ${SITUATIONS.length}`, title: COVER_TITLES[key], index, total: SITUATIONS.length },
+      { kicker: key === 'wrap' ? TITLE : `${TITLE} · Situation ${index + 1} of ${SITUATIONS.length}`, title: COVER_TITLES[key], index, total: SITUATIONS.length },
       () => {
         coverUntil = performance.now() + (Motion.reducedMotion() ? 0 : 1150);
         change();
       },
     );
     setTimeout(() => (coverBusy = false), total);
+  }
+
+  /** The screen moves on by itself a moment after its line. */
+  function moveOn(event) {
+    const at = `${state.phase}:${state.situation}`;
+    lesson.after(TIMING.afterLineMs, () => {
+      if (destroyed || at !== `${state.phase}:${state.situation}`) return;
+      if (event === 'next') nextSituation();
+      else send(event);
+    });
+  }
+
+  function nextSituation() {
+    if (state.phase !== P.CLEAR || !state.clearDone) return;
+    if (coverBusy) {
+      lesson.after(200, nextSituation);
+      return;
+    }
+    const last = state.situation === SITUATIONS.length - 1;
+    const nextKey = last ? 'wrap' : SITUATIONS[state.situation + 1].id;
+    if (Motion.reducedMotion()) send({ type: 'NEXT' });
+    else {
+      launch(stage, nextKey, last ? SITUATIONS.length : state.situation + 1, () => {
+        // the cover replaces the plain fade between situations
+        if (send({ type: 'NEXT' })) send({ type: 'TRANSITION_DONE' });
+      });
+    }
   }
 
   // ---------- audio sequencing ----------
@@ -328,11 +352,9 @@ export function createActivity(root, config = {}) {
     stopPlayback();
     const my = run;
     let skipped = false;
-    let releaseManual = null;
     skipCurrent = () => {
       skipped = true;
       audio.stop();
-      releaseManual?.();
     };
     for (const id of ids) {
       onClipStart?.(id);
@@ -349,19 +371,19 @@ export function createActivity(root, config = {}) {
         },
       });
       if (my !== run || destroyed) return;
-      if (skipped) break;
+      if (skipped || result === 'stopped') break;
       if (result === 'unavailable') {
         if (optional) break;
-        // Nothing can play on this device: wait for the manual Continue.
+        // Nothing can play on this device: the words (transcript, bubbles,
+        // feedback bar) stay up long enough to read, then the flow goes on.
         ui.playing = false;
         ui.awaitingManual = true;
         ui.audioMode = 'none';
         render();
-        await new Promise((resolve) => (releaseManual = resolve));
+        await lesson.wait(readTime(CLIPS[id]?.text));
         if (my !== run || destroyed) return;
-        break;
+        ui.awaitingManual = false;
       }
-      if (result === 'stopped') break;
     }
     skipCurrent = null;
     ui.playing = false;
@@ -382,23 +404,306 @@ export function createActivity(root, config = {}) {
       ui.gate = true; // respect autoplay rules: wait for a tap
       return;
     }
-    playIntro();
+    ui.gate = false;
+    playLine();
   }
 
-  function playIntro() {
-    ui.gate = false;
-    startSequence(['intro-1', 'intro-2'], {
-      onClipStart: (id) => {
-        if (id === 'intro-2') ui.phraseVisible = true; // reveal the phrase on cue
-      },
-      onDone: () => {
-        ui.phraseVisible = true;
-        send({ type: 'INTRO_NARRATION_DONE' });
-      },
+  const introLine = () => ({
+    ids: ['intro-1', 'intro-2'],
+    onClipStart: (id) => {
+      if (id === 'intro-2') ui.phraseVisible = true; // reveal the phrase on cue
+    },
+    onDone: () => {
+      ui.phraseVisible = true;
+      send({ type: 'INTRO_NARRATION_DONE' });
+    },
+  });
+
+  /** What plays on the current screen, and what happens when it ends. */
+  function phaseLine() {
+    const id = situation().id;
+    switch (state.phase) {
+      case P.INTRO:
+        return ui.gate ? null : introLine();
+      case P.CONTEXT:
+        return { ids: [`${id}-context`], onDone: () => send({ type: 'CONTEXT_DONE' }) };
+      case P.LISTENING:
+        return { ids: [`${id}-unclear`], onDone: () => send({ type: 'LISTEN_DONE' }) };
+      case P.DECISION:
+        return { ids: [`${id}-unclear`] }; // Listen only; the question waits for a choice
+      case P.FEEDBACK:
+        return { ids: [`feedback-${state.choice}`], onDone: () => moveOn({ type: 'FEEDBACK_DONE' }) };
+      case P.REHEARSAL:
+        // On the phone the learner's own voice says the line first.
+        return id === 'phone' && audio.hasFile('phone-ask-again')
+          ? { ids: ['phone-ask-again'], optional: true, onDone: () => armRehearsal(TIMING.afterLineMs) }
+          : null;
+      case P.CLEAR:
+        // CLEAR_DONE is guarded by the machine, so a replay cannot add progress.
+        return {
+          ids: [`${id}-clear`],
+          onDone: () => {
+            send({ type: 'CLEAR_DONE' });
+            moveOn('next');
+          },
+        };
+      case P.WRAP:
+        return {
+          ids: ['wrap'],
+          onDone: () => {
+            send({ type: 'WRAP_NARRATION_DONE' });
+            moveOn({ type: 'WRAP_CONTINUE' });
+          },
+        };
+      default:
+        return null;
+    }
+  }
+
+  /** The line the header's Listen button plays on this screen. */
+  function listenLine() {
+    if (mic.busy || coverBusy) return null;
+    if (state.phase === P.INTRO) return introLine();
+    if (state.phase === P.REHEARSAL && !phaseLine()) {
+      return { ids: [`feedback-${state.choice}`], onDone: () => armRehearsal(TIMING.afterLineMs) };
+    }
+    return phaseLine();
+  }
+
+  function playLine() {
+    if (lesson.isPaused()) {
+      ui.resumeLine = true; // plays when the learner resumes
+      return;
+    }
+    const line = phaseLine();
+    if (line) startSequence(line.ids, line);
+  }
+
+  // ---------- header buttons (lesson kit) ----------
+  /** Listen: the current line again. A pending move-on restarts after it. */
+  function listen() {
+    const line = listenLine();
+    if (!line) return;
+    ui.gate = false; // the tap is the gesture audio needs
+    ui.hinting = false;
+    lesson.cancelWaits();
+    rehearsalWait = null;
+    startSequence(line.ids, line);
+  }
+
+  /** Hint (after a guess): points at the key thing and puts the hint in the feedback bar. */
+  function hint() {
+    if (state.choice !== 'guess') return;
+    const sit = situation();
+    if (state.phase === P.FEEDBACK) {
+      // the line that was too hard to catch, and the choice that fixes it
+      const text = HINT.question(sit);
+      lesson.cancelWaits();
+      flash(r.ask);
+      lesson.feedback('fix', text, 'Hint');
+      announce(`Hint: ${text}`, true);
+      ui.hinting = true;
+      const at = state.situation;
+      startSequence([`${sit.id}-unclear`], {
+        onDone: () => lesson.after(readTime(text), () => {
+          if (state.phase === P.FEEDBACK && state.situation === at) send({ type: 'FEEDBACK_DONE' });
+        }),
+      });
+    } else if (state.phase === P.REHEARSAL) {
+      // the line to say
+      const text = HINT.rehearsal(sit);
+      flash(r.learnerBubble);
+      lesson.feedback('fix', text, 'Hint');
+      announce(`Hint: ${text}`, true);
+    }
+  }
+  function flash(el) {
+    el.classList.remove('is-hint');
+    void el.offsetWidth; // restart the glow
+    el.classList.add('is-hint');
+  }
+
+  /** Pause: all sound and any recording stop; waits hold (the kit). */
+  function onPause() {
+    ui.resumeLine = ui.resumeLine || ui.playing || ui.awaitingManual;
+    const wasPlayback = ui.playbackActive;
+    stopPlayback();
+    if (mic.status === 'recording') mic.stop(); // keeps the take; the move-on waits for Resume
+    if (wasPlayback) armRehearsal(TIMING.afterLineMs);
+    render();
+  }
+  function onResume() {
+    if (ui.resumeLine) {
+      ui.resumeLine = false;
+      playLine(); // the line that was cut short, from its start
+    }
+    render();
+  }
+
+  /** Time is up, or "Start again" in the pause pop-up: the whole stage starts again. */
+  function restartStage() {
+    ui.resumeLine = false;
+    ui.transcriptOpen = false;
+    ui.gate = false; // the tap on "Start again" lets sound play
+    stopPlayback();
+    mic.discard();
+    send({ type: 'GOTO', target: 'intro' });
+  }
+
+  // ---------- microphone ----------
+  function cancelRehearsalWait() {
+    rehearsalWait?.();
+    rehearsalWait = null;
+  }
+  /** After a recording the stage moves on by itself (time first to hear the take). */
+  function armRehearsal(ms = TIMING.afterRecordingMs) {
+    cancelRehearsalWait();
+    if (state.phase !== P.REHEARSAL || mic.status !== 'recorded') return;
+    rehearsalWait = lesson.after(ms, () => {
+      rehearsalWait = null;
+      if (state.phase === P.REHEARSAL && !mic.busy && !ui.playbackActive) send({ type: 'REHEARSAL_DONE' });
     });
   }
 
-  // Clips that belong to what is currently on screen (replay + transcript).
+  function onMicChange(status) {
+    if (destroyed) return;
+    if (status === 'recorded') armRehearsal();
+    else cancelRehearsalWait();
+    render();
+  }
+
+  function onMicButton() {
+    if (state.phase !== P.REHEARSAL) return;
+    if (mic.status === 'recording') {
+      mic.stop();
+    } else if (mic.status !== 'requesting') {
+      cancelRehearsalWait();
+      stopPlayback(); // never record over our own audio
+      mic.start();
+    }
+  }
+
+  async function onPlayback() {
+    if (state.phase !== P.REHEARSAL || !mic.url || mic.busy) return;
+    cancelRehearsalWait();
+    stopPlayback();
+    const my = run;
+    ui.playbackActive = true;
+    render();
+    await audio.playUrl(mic.url);
+    if (my !== run || destroyed) return;
+    ui.playbackActive = false;
+    render();
+    armRehearsal(TIMING.afterLineMs);
+  }
+
+  function promptText() {
+    switch (state.phase) {
+      case P.DECISION:
+        return QUESTION;
+      case P.REHEARSAL:
+        return `Your turn. Say: ${PHRASE} Then choose Done.`;
+      default:
+        return '';
+    }
+  }
+
+  // ---------- rendering ----------
+  function setScene() {
+    const inSituation = !NARRATOR_PHASES.includes(state.phase);
+    // During the transition the outgoing scene stays put under the veil.
+    if (state.phase === P.TRANSITION) return;
+    const scene = inSituation ? situation() : NARRATOR_SCENE;
+    const key = inSituation ? scene.id : 'narrator';
+    if (key === sceneKey) return;
+    sceneKey = key;
+    stage.dataset.scene = key;
+    const illustration = illustratedScenes[key];
+    if (illustration) {
+      r.bg.src = illustration.background;
+      r.bgPuzzled.src = illustration.puzzled;
+      r.actors.replaceChildren(...illustration.characters);
+      r.sceneDesc.textContent = scene.description;
+      return;
+    }
+    r.bg.src = resolveArt(scene.background).url;
+    r.bgPuzzled.removeAttribute('src');
+    r.actors.replaceChildren(
+      ...scene.actors.map((actor) => {
+        const el = document.createElement('div');
+        el.className = `actor actor--${actor.role}`;
+        if (actor.role === 'narrator' && !narratorFailed) return narratorHost;
+        const img = document.createElement('img');
+        img.src = resolveArt(actor.art).url;
+        img.alt = '';
+        img.draggable = false;
+        el.append(img);
+        if (actor.role === 'inset') {
+          const badge = document.createElement('span');
+          badge.className = 'actor__signal';
+          badge.innerHTML = icons.signal;
+          el.append(badge);
+        }
+        return el;
+      }),
+    );
+    r.sceneDesc.textContent = scene.description;
+  }
+
+  // Reuse the same rig/audio element for each introduction, including context replays.
+  // Scene actors remain mounted when the guide leaves for the actual dialogue.
+  function syncContextNarrator() {
+    const narratorScene = NARRATOR_PHASES.includes(state.phase);
+    const introducing = !narratorScene && !narratorFailed &&
+      (state.phase === P.CONTEXT || (ui.playing && ui.currentClip === `${situation().id}-context`));
+    // While she introduces a situation the scene behind her is blurred (CSS on
+    // .is-context-intro). When she finishes she fades out and the scene sharpens.
+    // She also stands centre stage over the blurred scene for the whole
+    // feedback step (and whenever the feedback line is replayed), except while
+    // the Hint replays the unclear line: then the speaker has the scene.
+    const givingFeedback = !narratorFailed && !narratorScene && ((state.phase === P.FEEDBACK && !ui.hinting)
+      || (ui.playing && ui.audioMode !== 'none' && Boolean(ui.currentClip?.startsWith('feedback-'))));
+    stage.classList.toggle('is-context-intro', introducing || givingFeedback);
+    narratorHost.classList.toggle('actor--feedback', Boolean(givingFeedback));
+    if (givingFeedback) {
+      clearTimeout(leaveTimer);
+      narratorHost.classList.remove('actor--context', 'actor--leaving');
+      if (narratorHost.parentElement !== r.actors) r.actors.append(narratorHost);
+      return;
+    }
+    if (introducing) {
+      clearTimeout(leaveTimer);
+      narratorHost.classList.remove('actor--leaving');
+      narratorHost.classList.add('actor--context');
+      if (narratorHost.parentElement !== r.actors) r.actors.append(narratorHost);
+    } else if (narratorScene) {
+      clearTimeout(leaveTimer);
+      narratorHost.classList.remove('actor--context', 'actor--leaving');
+    } else if (narratorHost.classList.contains('actor--context') && !narratorHost.classList.contains('actor--leaving')) {
+      narratorHost.classList.add('actor--leaving');
+      leaveTimer = setTimeout(() => {
+        narratorHost.classList.remove('actor--context', 'actor--leaving');
+        if (!NARRATOR_PHASES.includes(state.phase)) narratorHost.remove();
+      }, reducedMotion?.matches ? 0 : CONTEXT_EXIT_MS);
+    } else if (!narratorHost.classList.contains('actor--leaving')) {
+      narratorHost.remove();
+    }
+  }
+
+  function show(el, visible) {
+    if (el.hidden !== visible) return;
+    el.hidden = !visible;
+    if (visible) Motion.appear(el); // entrance chosen by the element's data-anim
+  }
+
+  function announce(text, force = false) {
+    if (!text || (!force && text === lastAnnounced)) return;
+    lastAnnounced = text;
+    r.live.textContent = '';
+    requestAnimationFrame(() => (r.live.textContent = text));
+  }
+
+  // Clips that belong to what is currently on screen (transcript).
   function phaseClips() {
     const id = situation().id;
     switch (state.phase) {
@@ -421,208 +726,6 @@ export function createActivity(root, config = {}) {
       default:
         return [];
     }
-  }
-
-  function replayCurrent() {
-    if (mic.busy) return;
-    const id = situation().id;
-    switch (state.phase) {
-      case P.INTRO:
-        playIntro();
-        break;
-      case P.CONTEXT:
-        startSequence([`${id}-context`], { onDone: () => send({ type: 'CONTEXT_DONE' }) });
-        break;
-      case P.LISTENING:
-        startSequence([`${id}-unclear`], { onDone: () => send({ type: 'LISTEN_DONE' }) });
-        break;
-      case P.DECISION:
-        startSequence([`${id}-context`, `${id}-unclear`]);
-        break;
-      case P.FEEDBACK:
-      case P.REHEARSAL:
-        if (id === 'phone' && audio.hasFile('phone-ask-again')) startSequence(['phone-ask-again'], { optional: true });
-        else startSequence([`feedback-${state.choice}`]);
-        break;
-      case P.CLEAR:
-        // CLEAR_DONE is guarded by the machine, so progress cannot double-count.
-        startSequence([`${id}-clear`], { onDone: () => send({ type: 'CLEAR_DONE' }) });
-        break;
-      case P.WRAP:
-        startSequence(['wrap'], { onDone: () => send({ type: 'WRAP_NARRATION_DONE' }) });
-        break;
-      case P.COMPLETE:
-        send({ type: 'RESTART' });
-        break;
-      default:
-        break;
-    }
-  }
-
-  // ---------- inactivity ----------
-  function onIdle(count) {
-    // Re-present the prompt without penalty. Audio is repeated at most twice
-    // per prompt; after that only the visual nudge repeats.
-    stage.classList.remove('is-nudging');
-    void stage.offsetWidth;
-    stage.classList.add('is-nudging');
-    clearTimeout(nudgeTimer);
-    nudgeTimer = setTimeout(() => stage.classList.remove('is-nudging'), 2400);
-    const nudge = [r.start, r.primary, r.mic, r.ask, r.guess].filter((el) => !el.hidden && !el.disabled && !el.closest('[hidden]'));
-    if (nudge.length) Motion.pop(nudge, 1.06);
-    if (count > 2) return;
-    if (state.phase === P.INTRO) startSequence(['intro-2']);
-    else if (state.phase === P.DECISION) startSequence([`${situation().id}-unclear`]);
-    else announce(promptText(), true);
-  }
-
-  function promptText() {
-    switch (state.phase) {
-      case P.DECISION:
-        return QUESTION;
-      case P.REHEARSAL:
-        return `Your turn. Say: ${PHRASE} Then choose Done.`;
-      default:
-        return '';
-    }
-  }
-
-  function syncIdle() {
-    const active =
-      isActionable(state) && !ui.playing && !ui.awaitingManual && !ui.playbackActive && !mic.busy;
-    idle.setActive(active, `${state.phase}:${state.situation}`);
-  }
-
-  // ---------- microphone ----------
-  function onMicChange() {
-    if (destroyed) return;
-    render();
-  }
-
-  function onMicButton() {
-    if (state.phase !== P.REHEARSAL) return;
-    if (mic.status === 'recording') {
-      mic.stop();
-    } else if (mic.status !== 'requesting') {
-      stopPlayback(); // never record over our own audio
-      mic.start();
-    }
-  }
-
-  async function onPlayback() {
-    if (state.phase !== P.REHEARSAL || !mic.url || mic.busy) return;
-    stopPlayback();
-    const my = run;
-    ui.playbackActive = true;
-    render();
-    await audio.playUrl(mic.url);
-    if (my !== run) return;
-    ui.playbackActive = false;
-    render();
-  }
-
-  const MIC_TEXT = {
-    idle: 'Tap the mic and say it. No mic? Say it aloud, then tap Done.',
-    requesting: 'Allow the microphone to record…',
-    recording: 'Recording… tap to stop.',
-    recorded: 'Nice! Kept on this device only. Tap the mic to try again.',
-    denied: 'The microphone is off. Say it out loud, then tap Done.',
-    unsupported: 'No microphone here. Say it out loud, then tap Done.',
-    error: 'The microphone did not work. Say it out loud, then tap Done.',
-  };
-
-  // ---------- rendering ----------
-  function setScene() {
-    const inSituation = ![P.INTRO, P.WRAP, P.COMPLETE].includes(state.phase);
-    // During the transition the outgoing scene stays put under the veil.
-    if (state.phase === P.TRANSITION) return;
-    const scene = inSituation ? situation() : NARRATOR_SCENE;
-    const key = inSituation ? scene.id : 'narrator';
-    if (key === sceneKey) return;
-    sceneKey = key;
-    stage.dataset.scene = key;
-    const illustration = illustratedScenes[key];
-    if (illustration) {
-      r.bg.src = illustration.background;
-      r.bgPuzzled.src = illustration.puzzled;
-      r.actors.replaceChildren(...illustration.characters);
-      r.sceneDesc.textContent = scene.description;
-      return;
-    }
-    r.bg.src = resolveArt(scene.background).url;
-    r.bgPuzzled.removeAttribute('src');
-    r.actors.replaceChildren(
-      ...scene.actors.map((actor) => {
-        const wrap = document.createElement('div');
-        wrap.className = `actor actor--${actor.role}`;
-        if (actor.role === 'narrator' && !narratorFailed) return narratorHost;
-        const img = document.createElement('img');
-        img.src = resolveArt(actor.art).url;
-        img.alt = '';
-        img.draggable = false;
-        wrap.append(img);
-        if (actor.role === 'inset') {
-          const badge = document.createElement('span');
-          badge.className = 'actor__signal';
-          badge.innerHTML = icons.signal;
-          wrap.append(badge);
-        }
-        return wrap;
-      }),
-    );
-    r.sceneDesc.textContent = scene.description;
-  }
-
-  // Reuse the same rig/audio element for each introduction, including context replays.
-  // Scene actors remain mounted when the guide leaves for the actual dialogue.
-  function syncContextNarrator() {
-    const narratorScene = [P.INTRO, P.WRAP, P.COMPLETE].includes(state.phase);
-    const introducing = !narratorScene && !narratorFailed &&
-      (state.phase === P.CONTEXT || (ui.playing && ui.currentClip === `${situation().id}-context`));
-    // While she introduces a situation the scene behind her is blurred (CSS on
-    // .is-context-intro). When she finishes she fades out and the scene sharpens.
-    // She also stands centre stage over the blurred scene for the whole
-    // feedback step (and whenever the feedback line is replayed).
-    const givingFeedback = !narratorFailed && !narratorScene && (state.phase === P.FEEDBACK
-      || (ui.playing && ui.audioMode !== 'none' && Boolean(ui.currentClip?.startsWith('feedback-'))));
-    stage.classList.toggle('is-context-intro', introducing || givingFeedback);
-    narratorHost.classList.toggle('actor--feedback', Boolean(givingFeedback));
-    if (givingFeedback) {
-      clearTimeout(leaveTimer);
-      narratorHost.classList.remove('actor--context', 'actor--leaving');
-      if (narratorHost.parentElement !== r.actors) r.actors.append(narratorHost);
-      return;
-    }
-    if (introducing) {
-      clearTimeout(leaveTimer);
-      narratorHost.classList.remove('actor--leaving');
-      narratorHost.classList.add('actor--context');
-      if (narratorHost.parentElement !== r.actors) r.actors.append(narratorHost);
-    } else if (narratorScene) {
-      clearTimeout(leaveTimer);
-      narratorHost.classList.remove('actor--context', 'actor--leaving');
-    } else if (narratorHost.classList.contains('actor--context') && !narratorHost.classList.contains('actor--leaving')) {
-      narratorHost.classList.add('actor--leaving');
-      leaveTimer = setTimeout(() => {
-        narratorHost.classList.remove('actor--context', 'actor--leaving');
-        if (![P.INTRO, P.WRAP, P.COMPLETE].includes(state.phase)) narratorHost.remove();
-      }, reducedMotion?.matches ? 0 : CONTEXT_EXIT_MS);
-    } else if (!narratorHost.classList.contains('actor--leaving')) {
-      narratorHost.remove();
-    }
-  }
-
-  function show(el, visible) {
-    if (el.hidden !== visible) return;
-    el.hidden = !visible;
-    if (visible) Motion.appear(el); // entrance chosen by the element's data-anim
-  }
-
-  function announce(text, force = false) {
-    if (!text || (!force && text === lastAnnounced)) return;
-    lastAnnounced = text;
-    r.live.textContent = '';
-    requestAnimationFrame(() => (r.live.textContent = text));
   }
 
   function renderTranscript() {
@@ -654,21 +757,53 @@ export function createActivity(root, config = {}) {
     );
   }
 
+  function markChoice(btn, tagEl, kind) {
+    btn.classList.toggle('is-right', kind === 'right');
+    btn.classList.toggle('is-answer', kind === 'answer');
+    btn.classList.toggle('is-wrong', kind === 'wrong');
+    btn.setAttribute('aria-pressed', String(kind === 'right' || kind === 'wrong'));
+    const tag = CHOICE_TAG[kind] || '';
+    if (tagEl.textContent !== tag) tagEl.textContent = tag;
+  }
+
   function render() {
     if (destroyed) return;
     const ph = state.phase;
     const sit = situation();
     const focusBefore = document.activeElement;
+    const inSit = !NARRATOR_PHASES.includes(ph);
+    const asking = QUESTION_PHASES.includes(ph);
+
+    // ---- the kit: dots, instruction, Hint, Listen ----
+    const step = `${inSit ? state.situation : -1}|${state.completed}`;
+    if (shown.step !== step) {
+      shown.step = step;
+      lesson.setStep(inSit ? state.situation : -1, state.completed);
+    }
+    const instruction = asking ? QUESTION : ph === P.REHEARSAL ? SAY_IT : null; // none while a scene plays
+    if (shown.instruction !== instruction) {
+      shown.instruction = instruction;
+      lesson.instruction(instruction);
+    }
+    lesson.showHint(state.choice === 'guess' && (ph === P.FEEDBACK || ph === P.REHEARSAL));
+    lesson.setListen(Boolean(listenLine()));
+    lesson.setListening(ui.playing || ui.playbackActive);
+
+    // ---- layout: the scene alone, or the scene card beside the choices card ----
+    const layout = asking ? 'question' : 'scene';
+    if (wrap.dataset.layout !== layout) {
+      wrap.dataset.layout = layout;
+      wrap.classList.toggle('lk-cols', asking);
+      r.visual.classList.toggle('lk-card', asking);
+    }
+    show(r.answers, asking);
+
     stage.dataset.phase = ph;
     stage.classList.toggle('is-playing', ui.playing);
     stage.classList.toggle('is-veiled', ph === P.TRANSITION);
     setScene();
     stage.classList.toggle('is-puzzled', Boolean(illustratedScenes[sceneKey]?.puzzled) && PUZZLED_PHASES.includes(ph));
     syncContextNarrator();
-    const inSit = ![P.INTRO, P.WRAP, P.COMPLETE].includes(ph);
-    progress.update(state.completed, inSit ? state.situation : -1);
-    r.status.innerHTML = `<b>${state.completed}</b> of ${SITUATIONS.length} done`;
-    r.back.disabled = false; // on the introduction, Back returns to the learning path
 
     // narrator screens
     show(r.narratorBubble, (ph === P.INTRO && ui.phraseVisible) || ph === P.WRAP || ph === P.COMPLETE);
@@ -682,39 +817,23 @@ export function createActivity(root, config = {}) {
     }
     show(r.doneCard, ph === P.COMPLETE);
 
-    // situation screens
-    const listening = ph === P.CONTEXT || ph === P.LISTENING;
-    show(r.listenChip, listening);
+    // situation screens: a small caption says who is speaking
+    show(r.listenChip, ph === P.CONTEXT || ph === P.LISTENING);
     r.listenText.textContent = ph === P.CONTEXT ? 'Listen to the situation…' : `Listen to the ${sit.otherName.toLowerCase()}…`;
-    show(r.speaker, ph === P.LISTENING || ph === P.DECISION);
-    r.speaker.disabled = ph !== P.DECISION;
-    // The question card stays up behind the feedback sheet, showing the result.
-    show(r.qcard, ph === P.DECISION || ph === P.FEEDBACK);
-    r.qcount.textContent = `${state.situation + 1} of ${SITUATIONS.length}`;
+
+    // the choices card keeps the result up while the feedback is in the bar
     const picked = ph === P.FEEDBACK ? state.choice : null;
-    r.ask.classList.toggle('is-right', picked === 'ask');
-    r.ask.classList.toggle('is-answer', picked === 'guess');
-    r.guess.classList.toggle('is-wrong', picked === 'guess');
+    markChoice(r.ask, r.askTag, picked === 'ask' ? 'right' : picked === 'guess' ? 'answer' : '');
+    markChoice(r.guess, r.guessTag, picked === 'guess' ? 'wrong' : '');
     r.ask.disabled = r.guess.disabled = ph !== P.DECISION;
+
     show(r.learnerBubble, ph === P.REHEARSAL || ph === P.CLEAR);
     show(r.replyBubble, ph === P.CLEAR);
     r.replyText.textContent = sit.reply;
 
-    const hasFeedback = ph === P.FEEDBACK && state.choice;
-    show(r.feedback, Boolean(hasFeedback));
-    if (hasFeedback) {
-      r.feedback.dataset.choice = state.choice;
-      r.feedbackTitle.textContent = state.choice === 'ask' ? 'That’s it!' : 'Not quite';
-      r.feedbackText.textContent = FEEDBACK[state.choice];
-      const icon = state.choice === 'ask' ? icons.check : icons.info;
-      if (r.feedbackIcon.dataset.icon !== state.choice) {
-        r.feedbackIcon.dataset.icon = state.choice;
-        r.feedbackIcon.innerHTML = icon;
-      }
-    }
-
-    // rehearsal
+    // rehearsal: the speaking task keeps its mic, "Hear my try" and Done
     show(r.rehearsal, ph === P.REHEARSAL);
+    show(r.primary, ph === P.REHEARSAL);
     if (ph === P.REHEARSAL) {
       const recording = mic.status === 'recording';
       r.mic.classList.toggle('is-recording', recording);
@@ -728,100 +847,50 @@ export function createActivity(root, config = {}) {
       show(r.playback, mic.status === 'recorded' && Boolean(mic.url));
     }
 
-    // primary button
-    const primary = {
-      [P.REHEARSAL]: { text: 'Done', enabled: true },
-      [P.CLEAR]: { text: state.situation === SITUATIONS.length - 1 ? 'Continue' : 'Next', enabled: state.clearDone },
-      [P.WRAP]: { text: 'Continue', enabled: state.wrapReady },
-    }[ph];
-    show(r.primary, Boolean(primary));
-    if (primary) {
-      r.primaryText.textContent = primary.text;
-      r.primary.disabled = !primary.enabled;
-      // a button that has just been unlocked settles with a spring
-      if (primary.enabled && !primaryWasEnabled && ph !== P.REHEARSAL) Motion.unlock(r.primary);
-    }
-    primaryWasEnabled = Boolean(primary?.enabled);
-
-    // replay
-    show(r.replay, ph !== P.TRANSITION);
-    r.replay.disabled = mic.busy || (ph === P.INTRO && ui.gate);
-    r.replay.setAttribute('aria-label', ph === P.COMPLETE ? 'Play the activity again' : 'Replay');
-
     // transcript
     show(r.transcriptBtn, ph !== P.TRANSITION);
     renderTranscript();
 
-    // missing-media notice + manual way forward
+    // missing media: a notice (the flow never waits for a button)
     const fallbackVoice = ui.playing && ui.audioMode === 'tts';
     show(r.notice, ui.awaitingManual || fallbackVoice);
+    r.skip.hidden = !fallbackVoice;
     if (ui.awaitingManual) {
-      r.noticeText.textContent = 'Audio is not available on this device. Open the transcript, or continue.';
-      r.skip.textContent = 'Continue without audio';
+      r.noticeText.textContent = 'Audio is not available on this device. The words are in the transcript.';
     } else if (fallbackVoice) {
       r.noticeText.textContent = 'Development fallback voice (recorded audio missing).';
       r.skip.textContent = 'Skip audio';
     }
 
-    // screens menu
-    r.menuBtn.setAttribute('aria-expanded', String(ui.menuOpen));
-    show(r.menu, ui.menuOpen);
-    const here = ph === P.INTRO ? 'intro' : ph === P.WRAP || ph === P.COMPLETE ? 'wrap' : String(state.situation);
-    r.menu.querySelectorAll('[data-goto]').forEach((item) => {
-      if (item.dataset.goto === here) item.setAttribute('aria-current', 'page');
-      else item.removeAttribute('aria-current');
-    });
-
     // screen reader announcements for new prompts
     if (ph === P.DECISION) announce(QUESTION);
-    else if (ph === P.FEEDBACK) announce(FEEDBACK[state.choice]);
+    else if (ph === P.FEEDBACK) announce(`${state.choice === 'ask' ? 'That’s it!' : 'Not quite.'} ${FEEDBACK[state.choice]}`);
     else if (ph === P.REHEARSAL) announce(promptText());
     else if (ph === P.CLEAR) announce(`${sit.otherName} says: ${sit.reply}`);
     else if (ph === P.COMPLETE) announce('Activity complete.');
-    else if (ph === P.CONTEXT) announce(`${sit.label}. Listen.`);
+    else if (ph === P.CONTEXT) announce(`Situation ${state.situation + 1} of ${SITUATIONS.length}: ${sit.label}. Listen.`);
 
     // keep keyboard focus alive when the focused control disappears
     if (focusBefore && focusBefore !== document.body && root.contains(focusBefore)) {
       const gone = focusBefore.hidden || focusBefore.disabled || focusBefore.closest('[hidden]');
       if (gone) {
-        const target = [r.sheetBtn, r.ask, r.mic, r.start, r.primary, r.skip, r.gate, r.replay].find(
+        const target = [r.ask, r.mic, r.start, r.primary, r.gate, lesson.els.hint, lesson.els.listen, lesson.els.pause].find(
           (el) => !el.hidden && !el.disabled && !el.closest('[hidden]'),
         );
         target?.focus({ preventScroll: true });
       }
     }
-    syncIdle();
   }
 
   // ---------- events ----------
   const on = (el, type, fn, opts) => el.addEventListener(type, fn, opts);
 
-  on(r.gate, 'click', () => state.phase === P.INTRO && ui.gate && playIntro());
-  on(r.primary, 'click', () => {
-    switch (state.phase) {
-      case P.REHEARSAL:
-        send({ type: 'REHEARSAL_DONE' });
-        break;
-      case P.CLEAR: {
-        if (!state.clearDone || coverBusy) break;
-        const last = state.situation === SITUATIONS.length - 1;
-        const nextKey = last ? 'wrap' : SITUATIONS[state.situation + 1].id;
-        if (Motion.reducedMotion()) send({ type: 'NEXT' });
-        else {
-          launch(r.primary, nextKey, last ? SITUATIONS.length : state.situation + 1, () => {
-            // the cover replaces the plain fade between situations
-            if (send({ type: 'NEXT' })) send({ type: 'TRANSITION_DONE' });
-          });
-        }
-        break;
-      }
-      case P.WRAP:
-        send({ type: 'WRAP_CONTINUE' });
-        break;
-      default:
-        break;
-    }
+  on(r.gate, 'click', () => {
+    if (state.phase !== P.INTRO || !ui.gate) return;
+    ui.gate = false;
+    playLine();
   });
+  on(r.primary, 'click', () => send({ type: 'REHEARSAL_DONE' })); // Done ends the rehearsal
   on(r.start, 'click', () => {
     if (state.phase !== P.INTRO || !state.introReady) return;
     launch(r.start, SITUATIONS[0].id, 0, () => send({ type: 'START' }));
@@ -833,22 +902,7 @@ export function createActivity(root, config = {}) {
     if (btn.dataset.choice === 'ask') Motion.confetti(btn);
     else Motion.shake(btn);
   });
-  on(r.sheetBtn, 'click', () => send({ type: 'FEEDBACK_DONE' }));
   on(r.again, 'click', () => send({ type: 'RESTART' }));
-  on(r.back, 'click', () => {
-    const ph = state.phase;
-    if (ph === P.INTRO) {
-      stopPlayback();
-      window.location.href = './path.html';
-      return;
-    }
-    const target = ph === P.WRAP || ph === P.COMPLETE ? SITUATIONS.length - 1 : state.situation === 0 ? 'intro' : state.situation - 1;
-    send({ type: 'GOTO', target });
-  });
-  on(r.replay, 'click', replayCurrent);
-  on(r.speaker, 'click', () => {
-    if (state.phase === P.DECISION) startSequence([`${situation().id}-unclear`]);
-  });
   on(r.mic, 'click', onMicButton);
   on(r.playback, 'click', onPlayback);
   on(r.skip, 'click', () => skipCurrent?.());
@@ -856,34 +910,7 @@ export function createActivity(root, config = {}) {
     ui.transcriptOpen = !ui.transcriptOpen;
     render();
   });
-  on(r.menuBtn, 'click', () => {
-    ui.menuOpen = !ui.menuOpen;
-    render();
-    if (ui.menuOpen) (r.menu.querySelector('[aria-current]') || r.menu.querySelector('[data-goto]')).focus();
-  });
-  on(r.menu, 'click', (e) => {
-    const item = e.target.closest('[data-goto]');
-    if (!item) return;
-    const target = /^\d+$/.test(item.dataset.goto) ? Number(item.dataset.goto) : item.dataset.goto;
-    ui.menuOpen = false;
-    ui.gate = false; // the tap on the menu is the gesture audio needs
-    if (!send({ type: 'GOTO', target })) render();
-    r.menuBtn.focus();
-  });
-  // tap anywhere else closes the menu
-  on(root, 'pointerdown', (e) => {
-    if (ui.menuOpen && !r.menuWrap.contains(e.target)) {
-      ui.menuOpen = false;
-      render();
-    }
-  });
   on(root, 'keydown', (e) => {
-    if (e.key === 'Escape' && ui.menuOpen) {
-      ui.menuOpen = false;
-      render();
-      r.menuBtn.focus();
-      return;
-    }
     if (e.key === 'Escape' && ui.transcriptOpen) {
       ui.transcriptOpen = false;
       render();
@@ -891,42 +918,55 @@ export function createActivity(root, config = {}) {
     }
   });
 
-  const onActivity = () => idle.activity();
+  // (A hidden page also opens the kit's Pause pop-up, which stops sound and the timer.)
   const onVisibility = () => {
     audio.setHidden(document.hidden);
     if (document.hidden && mic.status === 'recording') mic.stop();
-    syncIdle();
   };
   // Leaving the page: stop media and recording and discard the recording.
   // (Not destroy(): the page may come back from the back/forward cache, and
-  // Replay then restarts the current step.)
+  // Listen then plays the current line again.)
   const onExit = () => {
     stopPlayback();
     mic.discard();
     render();
   };
-  on(root, 'pointerdown', onActivity, { passive: true });
-  on(root, 'keydown', onActivity);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('pagehide', onExit);
+
+  // ---------- dev menu / tests: jump straight to a screen ----------
+  /** id: 'intro', 0, 1, 2 (the situations) or 'wrap'. Restarts that screen from its first step. */
+  function jump(id) {
+    const target = /^\d+$/.test(String(id)) ? Number(id) : String(id);
+    if (!['intro', 'wrap', ...SITUATIONS.map((_, i) => i)].includes(target)) return false;
+    ui.gate = false; // the tap in the dev menu is the gesture audio needs
+    ui.transcriptOpen = false;
+    ui.resumeLine = false;
+    if (lesson.isPaused()) lesson.resume();
+    return send({ type: 'GOTO', target });
+  }
+  /** The screen in jump() terms: 'intro', '0', '1', '2' or 'wrap'. */
+  function screen() {
+    const ph = state.phase;
+    if (ph === P.INTRO) return 'intro';
+    if (ph === P.WRAP || ph === P.COMPLETE) return 'wrap';
+    return String(state.situation);
+  }
 
   // Stop media and recording, discard the local recording, release everything.
   function destroy() {
     if (destroyed) return;
     stopPlayback();
+    cancelRehearsalWait();
     mic.discard();
     audio.destroy();
     narrator.destroy();
     conductor.destroy();
     shopkeeper.destroy();
     for (const { rig } of Object.values(phoneActors)) rig.destroy();
-    idle.stop();
-    clearTimeout(transitionTimer);
-    clearTimeout(listenTimer);
-    clearTimeout(nudgeTimer);
+    clearTimeout(leaveTimer);
+    lesson.destroy();
     destroyed = true;
-    root.removeEventListener('pointerdown', onActivity);
-    root.removeEventListener('keydown', onActivity);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('pagehide', onExit);
   }
@@ -948,7 +988,7 @@ export function createActivity(root, config = {}) {
   r.gate.disabled = true;
 
   // Arriving from the learning path: its launch cover is still "up"; show it
-  // here and lift it into the top bar (design.md 7.3, cross-page case).
+  // here and lift it away (design.md 7.3, cross-page case).
   try {
     const arriving = JSON.parse(sessionStorage.getItem(COVER_KEY));
     sessionStorage.removeItem(COVER_KEY);
@@ -958,14 +998,15 @@ export function createActivity(root, config = {}) {
   }
 
   // ---------- go ----------
-  idle.start();
   beginIntro();
   render();
 
   return {
     destroy,
     getState: () => state,
+    jump,
+    screen,
     // test/debug hooks (no learner data)
-    _debug: { ui, mic, audio, idle, narrator, conductor, shopkeeper, friend: phoneActors.friend.rig, learner: phoneActors.learner.rig },
+    _debug: { ui, mic, audio, lesson, narrator, conductor, shopkeeper, friend: phoneActors.friend.rig, learner: phoneActors.learner.rig },
   };
 }

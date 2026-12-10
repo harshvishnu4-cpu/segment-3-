@@ -1,0 +1,433 @@
+/* ==========================================================================
+   Stage 1 (Ask Again) on the shared lesson layout (shared/lesson/README.md).
+   The kit draws the header, the instruction panel and the feedback bar; this
+   file fills the kit's body. Imported by activity.css after design.css, so it
+   wins. Every selector starts at .s1, the body wrapper only this stage has.
+
+   Two layouts (data-layout on .s1, set by src/ui/activity.js):
+     scene     the 16:9 scene alone, as large as the body allows
+     question  the scene in a white card on the left, the two choices in a
+               white card on the right (kit .lk-cols + .lk-card)
+   ========================================================================== */
+
+.s1 {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.s1-visual {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.s1[data-layout='scene'] .s1-visual {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- question layout ---------- */
+.s1.lk-cols {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-content: center;
+  place-items: stretch;
+  gap: 16px;
+}
+.s1.lk-cols > .s1-visual.lk-card {
+  padding: 12px;
+}
+/* the picture keeps its 16:9 frame: about 72% of the body's width, or as
+   tall as the body, whichever is smaller (cq units are the kit body's) */
+.s1.lk-cols .stage {
+  width: min(calc(72cqw - 24px), calc((100cqh - 24px) * 16 / 9));
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* the choices card */
+.s1-answers {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+}
+.s1-answers__label {
+  margin: 0;
+  color: var(--lk-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.s1-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.s1-answers .choice,
+.s1-answers .choice:active:not(:disabled) {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 76px;
+  padding: 14px 18px;
+  border: 2px solid var(--lk-line);
+  border-radius: var(--lk-r-small);
+  background: var(--lk-card);
+  color: var(--lk-navy);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: left;
+  box-shadow: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.s1-answers .choice:hover:not(:disabled) {
+  border-color: var(--lk-accent);
+  background: #f5f7fd;
+}
+.s1-answers .choice__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--lk-navy);
+  color: #fff;
+}
+.s1-answers .choice__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.s1-answers .choice__tag {
+  font-size: 14px;
+  font-weight: 700;
+}
+.s1-answers .choice__tag:empty {
+  display: none;
+}
+/* right: green; the better choice shown after a guess: dashed green; wrong: amber */
+.s1-answers .choice.is-right {
+  border-color: var(--lk-good);
+  background: var(--lk-good-soft);
+  color: var(--lk-good);
+}
+.s1-answers .choice.is-answer {
+  border: 2px dashed var(--lk-good);
+  background: #f2fbf5;
+  color: var(--lk-good);
+}
+/* (design.css colours a marked option's icon like its text; here the icon is white on a disc) */
+.s1-answers .choice.is-right .choice__icon,
+.s1-answers .choice.is-answer .choice__icon {
+  background: var(--lk-good);
+  color: #fff;
+}
+.s1-answers .choice.is-wrong {
+  border-color: var(--lk-fix);
+  background: var(--lk-fix-soft);
+  color: var(--lk-fix);
+}
+.s1-answers .choice.is-wrong .choice__icon {
+  background: var(--lk-fix);
+  color: #fff;
+}
+.s1-answers .choice:disabled:not(.is-right):not(.is-answer):not(.is-wrong) {
+  opacity: 0.5;
+}
+
+/* Hint: the thing it points at glows (the better choice, or the line to say) */
+.s1-answers .choice.is-hint,
+.s1 .stage .bubble.is-hint {
+  animation: s1-hint 1.1s ease-in-out 3;
+}
+@keyframes s1-hint {
+  50% {
+    box-shadow: 0 0 0 6px var(--lk-mark-2);
+  }
+}
+
+/* ---------- inside the scene: navy primary, no solid lips ---------- */
+.s1 .mic-btn:not(:disabled):not(.is-recording) {
+  background: var(--lk-navy);
+}
+.s1 .stage .listen-chip {
+  box-shadow: var(--lk-shadow);
+}
+.s1 .stage .done-card {
+  border-radius: var(--lk-r-card);
+  box-shadow: var(--lk-shadow-lift);
+}
+
+/* ---------- short screens (phones held sideways) ---------- */
+@media (max-height: 560px) {
+  .s1.lk-cols {
+    gap: 10px;
+  }
+  .s1.lk-cols > .s1-visual.lk-card {
+    padding: 8px;
+  }
+  .s1.lk-cols .stage {
+    width: min(calc(60cqw - 16px), calc((100cqh - 16px) * 16 / 9));
+  }
+  .s1-answers {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .s1-answers__label {
+    font-size: 13px;
+  }
+  .s1-choices {
+    gap: 8px;
+  }
+  .s1-answers .choice,
+  .s1-answers .choice:active:not(:disabled) {
+    min-height: 48px;
+    gap: 10px;
+    padding: 6px 12px;
+    font-size: 17px;
+  }
+  .s1-answers .choice__icon {
+    width: 30px;
+    height: 30px;
+    padding: 7px;
+  }
+  .s1-answers .choice__tag {
+    font-size: 12px;
+  }
+}
+
+/* ---------- short landscape (phones held sideways): in the scene layout the
+   picture keeps the body's full height on the left, and the words and the
+   controls move into a column to its right (like the portrait layout below,
+   turned on its side). --pic is the picture's width. ---------- */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .s1[data-layout='scene'],
+  .s1[data-layout='scene'] .s1-visual {
+    place-items: stretch;
+  }
+  .s1[data-layout='scene'] .stage {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .s1[data-layout='scene'] .stage > * {
+    --pic: min(calc(100cqh * 16 / 9), 58cqw);
+    --side: calc(var(--pic) + 12px);
+  }
+  .s1[data-layout='scene'] .stage > .scene,
+  .s1[data-layout='scene'] .stage > .veil {
+    inset: 0 auto auto 0;
+    width: var(--pic);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 14px;
+  }
+  .s1[data-layout='scene'] .stage > .scene {
+    box-shadow: var(--lk-shadow);
+  }
+  .s1[data-layout='scene'] .stage .hud--top-right {
+    top: 6px;
+    right: auto;
+    left: calc(var(--pic) - 50px);
+  }
+  /* words: lines at the top of the column, no speech tails */
+  .s1[data-layout='scene'] .stage .bubble {
+    left: var(--side);
+    right: 0;
+    top: 0;
+    width: auto;
+    min-height: 0;
+    padding: 9px 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    line-height: 1.3;
+    text-align: left;
+    place-items: center start;
+  }
+  .s1[data-layout='scene'] .stage .bubble::after {
+    display: none;
+  }
+  .s1[data-layout='scene'] .stage .bubble--learner {
+    background: #e9edf8;
+  }
+  .s1[data-layout='scene'] .stage .bubble--reply {
+    top: 52px;
+  }
+  .s1[data-layout='scene'] .stage .bubble--narrator {
+    padding: 12px 16px;
+    font-size: 21px;
+    line-height: 1.15;
+  }
+  /* controls: at the bottom of the column */
+  .s1[data-layout='scene'] .stage .listen-chip,
+  .s1[data-layout='scene'] .stage .gate-btn,
+  .s1[data-layout='scene'] .stage .hero-start {
+    left: var(--side);
+    right: auto;
+    top: auto;
+    bottom: 0;
+    translate: none;
+    transform: none;
+  }
+  .s1[data-layout='scene'] .stage .listen-chip {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .s1[data-layout='scene'] .stage .rehearsal {
+    left: var(--side);
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: 44px;
+  }
+  .s1[data-layout='scene'] .stage .mic-btn {
+    left: 0;
+    top: 0;
+    translate: none;
+    width: 44px;
+    height: 44px;
+    padding: 11px;
+  }
+  .s1[data-layout='scene'] .stage .stage-primary {
+    left: calc(var(--side) + 54px);
+    bottom: 0;
+    translate: none;
+    min-width: 112px;
+    min-height: 44px;
+  }
+  .s1[data-layout='scene'] .stage .rehearsal__extra {
+    left: 176px;
+    top: 2px;
+    translate: none;
+    transform: none;
+  }
+  .s1[data-layout='scene'] .stage .rehearsal__status {
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
+    translate: none;
+    transform: none;
+    width: auto;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    white-space: normal;
+    text-align: left;
+  }
+  .s1[data-layout='scene'] .stage .done-card {
+    left: var(--side);
+    right: 0;
+    top: auto;
+    bottom: 0;
+    translate: none;
+    transform: none;
+    gap: 6px;
+    padding: 12px 14px 14px;
+    font-size: 14px;
+    white-space: normal;
+    text-align: center;
+  }
+  .s1[data-layout='scene'] .stage .done-card__title {
+    font-size: 22px;
+  }
+  .s1[data-layout='scene'] .stage .done-card__actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .s1[data-layout='scene'] .stage .notice {
+    left: var(--side);
+    right: 0;
+    top: 0;
+    max-width: none;
+  }
+  .s1[data-layout='scene'] .stage .transcript {
+    left: var(--side);
+    right: 0;
+    top: 0;
+    bottom: 0;
+    max-height: none;
+    font-size: 14px;
+  }
+}
+
+/* ---------- portrait: the picture on top, everything else under it ---------- */
+@media (max-aspect-ratio: 1/1) {
+  /* scene layout: the stage takes the whole body; design.css puts the words
+     under the picture and the controls at the bottom */
+  .s1[data-layout='scene'],
+  .s1[data-layout='scene'] .s1-visual {
+    place-items: stretch;
+  }
+  .s1[data-layout='scene'] .stage {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  /* question layout: the scene card, then the choices card */
+  .s1.lk-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 10px;
+  }
+  .s1.lk-cols > .s1-visual.lk-card {
+    padding: 8px;
+  }
+  .s1.lk-cols .stage {
+    width: 100%;
+  }
+  /* the transcript and the notice open over the picture */
+  .s1.lk-cols .stage .transcript {
+    top: 8px;
+    bottom: 8px;
+    left: 8px;
+    right: 60px;
+    max-height: none;
+  }
+  .s1.lk-cols .stage .notice {
+    top: auto;
+    bottom: 8px;
+  }
+  .s1-answers {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .s1-answers .choice,
+  .s1-answers .choice:active:not(:disabled) {
+    min-height: 58px;
+    font-size: 18px;
+  }
+  .s1-answers .choice__icon {
+    width: 34px;
+    height: 34px;
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s1-answers .choice.is-hint,
+  .s1 .stage .bubble.is-hint {
+    animation: none;
+    outline: 4px solid var(--lk-mark-2);
+    outline-offset: 2px;
+  }
+}

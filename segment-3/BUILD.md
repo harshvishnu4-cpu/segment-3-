@@ -8,17 +8,22 @@
 ```
 index.html                  single <main id="app">
 src/main.js                 bootstrap, config, service worker registration
-src/config.js               host config + development URL switches
-src/data/content.js         ALL content: phrase, situations, clip scripts
+src/config.js               host config + development URL switches (?limit, ?tts, ?sw)
+src/data/content.js         ALL content: phrase, situations, clip scripts, hints, TIMING
 src/core/stateMachine.js    pure deterministic flow (see FLOW.md)
 src/core/audioManager.js    the single audio channel + development fallback
 src/core/micManager.js      local-only recording
-src/core/idleTimer.js       inactivity timer (injectable clock)
+src/core/idleTimer.js       inactivity timer (injectable clock); no longer used by the
+                            stage (the lesson timer replaced it), kept for its unit tests
 src/core/assets.js          filename-based lookup of art and audio
-src/ui/activity.js          controller: machine ↔ DOM, audio, mic, idle
-src/ui/progress.js          the one progress-dots component
+src/ui/activity.js          controller: machine ↔ DOM, audio, mic, lesson kit
+src/ui/progress.js          no longer used (the kit's header has the dots); still in
+                            sw.js's file list, so remove it when sw.js is regenerated
 src/ui/icons.js             inline SVG icons
-src/styles/main.css         all styling
+src/styles/main.css         base layout of the 16:9 scene
+src/styles/design.css       design system (shared with the path and Stages 2 and 3)
+src/styles/stage1.css       Stage 1's rules for the shared lesson layout
+../shared/lesson/           the lesson kit: header, instruction, feedback bar, timer
 scripts/make-placeholders.mjs   generates the placeholder SVG layers
 vite.config.js              build + generated, versioned service worker
 tests/unit, tests/e2e       tests
@@ -30,16 +35,35 @@ tests/unit, tests/e2e       tests
   actors, speaker name and reply for each situation. One stage template in
   `activity.js` renders any of them; there is no per-situation code. Scene
   differences (the phone inset) are CSS keyed on `data-scene`.
+- **Lesson kit.** `createLesson()` (`../shared/lesson/lesson.js`) builds the
+  header (back, one dot per situation, title, Hint, Pause, Listen, timer), the
+  instruction panel and the feedback bar; the stage puts its 16:9 scene in
+  `lesson.body`. `render()` sets the dots, the instruction (the question, or
+  "Say it: …"; none while a scene plays), Hint, Listen and the body layout:
+  `scene` (the scene alone) or `question` (scene card + choices card, kit
+  `.lk-cols`/`.lk-card`). Right/wrong goes to `lesson.feedback()`.
 - **State machine.** `send(event)` in the controller calls the pure
   `transition`. If the state object did not change, nothing happens. On a phase
-  change `enterPhase` starts that phase’s audio; `render()` then shows or hides
-  elements from state alone. The reply text element is hidden until
-  `clearResponse`, and choices until `decision`.
+  change `enterPhase` starts that phase’s line (`phaseLine()` says which clips
+  play and what follows); `render()` then shows or hides elements from state
+  alone. The reply text element is hidden until `clearResponse`, and choices
+  until `decision`.
+- **Moving on by itself.** There is no Next or Continue inside the stage. When a
+  line ends the controller waits `TIMING.afterLineMs` (1.2 s) and sends the next
+  event (`FEEDBACK_DONE`, `NEXT`, `WRAP_CONTINUE`); after a recording it waits
+  `TIMING.afterRecordingMs`. Every wait is `lesson.after`/`lesson.wait`, so Pause
+  holds it, and `enterPhase` cancels it (`lesson.cancelWaits()`).
 - **Audio manager.** One channel. `play()` always stops the current sound
   first and resolves with `ended`, `stopped` or `unavailable`; it never
   rejects. Source order: recorded file → development fallback voice → nothing.
   The controller runs clips in sequences tagged with a run number, so a stale
-  sequence (after a replay or phase change) can never advance the flow.
+  sequence (after a replay or phase change) can never advance the flow. When a
+  clip is `unavailable` the words stay up for `readTime(text)` and the flow goes on.
+- **Pause, Listen, Hint.** Pause (header, or leaving the tab) stops the sound and
+  any recording; Resume plays the interrupted line from its start. Listen plays
+  the current line again (on the question, the unclear line). Hint appears after
+  a guess: on the feedback it replays the unclear line, makes "Ask again" glow and
+  puts the hint in the bar; while practising it points at the phrase.
 - **Autoplay.** If the page has had no user gesture
   (`navigator.userActivation`), the intro shows “Tap to listen” instead of
   trying to play. Hosts that already have a gesture can set `autoplay: true`.
@@ -49,11 +73,15 @@ tests/unit, tests/e2e       tests
   tab mid-recording, `pagehide` and `destroy()` stop the tracks and revoke the
   URL. Recording auto-stops after 15 s. Denied, unsupported and failed states
   all show “Say it out loud, then tap Done”; Done is always enabled.
-- **Inactivity.** `IdleTimer` accumulates time only while a prompt is
-  actionable, nothing is playing or recording, and the tab is visible.
-- **Layout.** The stage is a 16:9 box sized to fit the viewport, with
+- **Timer.** The kit's stage timer: `TIMING.stageLimitS` (15 min, 1.5 × the
+  path's 10 min; `?limit=<seconds>` overrides it). It starts on the first
+  `decision`, stops at `wrap`; "Time is up" and "Start again" restart the stage
+  (`GOTO intro`). The old inactivity nudge (`IdleTimer`) is no longer used.
+- **Layout.** The scene is a 16:9 box sized to fit the kit's body, with
   `container-type: inline-size`; every size inside is in `cqw`, so the whole
-  composition scales as one piece. Small text has pixel minimums.
+  composition scales as one piece. Small text has pixel minimums. On portrait
+  screens the words and controls go under the picture, on short landscape screens
+  beside it (`stage1.css`).
 - **Accessibility.** Real `<button>` elements with labels, visible focus
   rings, a polite live region for new prompts, scene descriptions for screen
   readers, focus kept on a sensible control when one disappears, optional
@@ -63,7 +91,10 @@ tests/unit, tests/e2e       tests
   built file and a cache name hashed from their contents. Old `ask-again-*`
   caches are deleted on activate. Cache-first, same-origin GET only.
 - **Completion.** `activityComplete` is dispatched when the machine sets
-  `completionEmitted`, which can only happen once per page load.
+  `completionEmitted` (the wrap-up's line has played), which can only happen
+  once per page load.
+- **Dev hooks.** `window.askAgain.jump(id)` / `.screen()` (ids `intro`, `0`, `1`,
+  `2`, `wrap`) replace the old screens menu for the dev menu and the tests.
 
 ## Changing content
 
@@ -75,34 +106,26 @@ rebuild.
 
 ### Unit (`npm test`, Node’s built-in runner)
 
-10 tests. State machine: full path, all six choice branches, locked Start /
+12 tests. State machine: full path, all six choice branches, locked Start /
 choices / Next / Continue, duplicate and bogus events ignored, progress exactly
 once per situation, completion flag surviving restart. Idle timer: fires at
 120 s, pauses while inactive or hidden, resets on interaction and on a new
-prompt.
+prompt. Timing: the stage timer is 1.5 × the path's minutes.
 
-### Browser (`npm run test:e2e`)
+### Browser (Stage 1)
 
-`tests/e2e/run.mjs` serves `dist/` with `vite preview` and drives the
-installed Google Chrome headlessly through `playwright-core`. It injects short
-silent WAV files as stand-ins for recorded audio so the real file-playback
-path is exercised, and counts concurrently playing audio elements.
+Three scripts drive the installed Google Chrome headlessly through
+`playwright-core`. They need a static server in the repository root
+(`python3 -m http.server 5173`); `BASE_URL` points them at another address
+(default `http://localhost:5173/segment-3/`).
 
-| Section | What it checks |
+| Script | What it checks |
 | --- | --- |
-| Full flow | Tap-to-listen gate, locked Start, hidden choices/reply while listening, equal choice buttons, feedback text per branch, dot fills only after the clear reply, Next/Continue labels, event detail and exactly-once dispatch, Play again with the opposite branches (all six branches), no overlapping audio, no console errors |
-| Rapid clicks and replay | Replay spam, triple Start, clicks on hidden choices, both choices in one tick, double Done, replaying the clear reply after completion |
-| Missing media | No files and no voice: notice, manual Continue through the whole activity, transcript open/collapsed/Esc |
-| Fallback voice | Labelled notice and skip path |
-| Microphone granted | Fake device: record, stop, playback, Done while recording, every object URL revoked, tracks released |
-| Microphone denied | Message and completion without a mic |
-| Inactivity | With `?idle=2`: re-presentation, no state change, audio repeats capped at 2 |
-| Responsive | 568×320, 1024×768, 1920×800: 16:9 stage, no scrollbars, and on every screen no element outside the stage, no text overflow, no overlapping controls |
-| Keyboard only | Tab/Enter through a situation, focus ring present, focus not lost |
-| Reduced motion | No running animations or transitions |
-| Offline | Service worker installs one versioned cache; offline reload renders and plays on |
+| `narrator-activity.mjs` | The lesson layout (title, back link, three dots, no old top bar / sheet / menu / replay / speaker), the narrator's layers, blinking and cue lip sync on the one audio channel, hidden-tab pause, Pause and Resume, the dev hooks, offline reload and playback, `destroy()`, and the stage timer with `?limit=3`: it starts at the first question and "Time is up" → "Start again" restarts the stage |
+| `narrator-context.mjs` | The whole stage with short WAV stand-ins for the intro and wrap: the three narrated contexts and character hand-offs, the dots, no instruction during scenes, the question screen in two cards with the question in the instruction panel, Listen replaying the unclear line (and a choice cancelling it), "That’s it!" / "Not quite" in the feedback bar, the Hint after a guess (on the question and while practising), practice and the next situation coming by themselves, Done, small screens, reduced motion, wrap-up, completion event, offline playback |
+| `narrator.mjs` | The narrator rig on `narrator-demo.html` |
 
-Screenshots of every screen are written to `tests/e2e/screenshots/`.
+Screenshots are written to `tests/e2e/screenshots/`.
 
 ### Not covered by automated tests
 

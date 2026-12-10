@@ -1,21 +1,36 @@
 // Stage 2: "The Senior's Directions" — a short story with one decision.
-// Built to STAGE2-BUILD.md. State machine:
+// Built to STAGE2-BUILD.md, in the shared lesson layout (shared/lesson/README.md):
+// the header holds the progress dots, Hint, Pause, Listen and the stage timer;
+// the instruction panel and the feedback bar belong to the kit; the 16:9 story
+// frame sits in the body. On the choice and practice screens the body splits
+// into two cards: the scene on the left, the choices (or the mic) on the right.
+// Nothing inside the stage says Next or Continue: each part moves on by itself
+// once its line has ended and its words have had time to be read.
+//
 //   intro (S01) -> partA (S02) -> decision (S03)
-//                                   | Guess     -> guess (S04A) -> decision
-//                                   | Ask again -> ask (S04B) -> Practise it -> practise
-//                                                   -> Done -> partB (S06) -> closing (S07)
-//   practise: Ananya says the phrase, then the learner says it (mic is optional).
+//                                   | Guess     -> guess (S04A, "Not quite") -> decision
+//                                   | Ask again -> ask (S04B, "That's it!") -> practise
+//   practise: Ananya says the phrase, then the learner says it (the mic is optional).
+//             Done, or a finished recording, -> partB (S06) -> closing (S07)
 //   closing: Continue -> host callback / URL, or the handoff screen `next` (S08)
-//   Replay: Part A restarts partA; Part B always restarts at Ananya's question.
+//   Listen replays the current line; on Part B it restarts at Ananya's question.
 // Host integration (optional): window.lessonConfig = { nextActivityUrl: null, onComplete: null }
+// Development switches: ?limit=20 sets the stage timer in seconds; ?read=300
+// shortens how long feedback stays before the story moves on.
 import '../offline.js';
 import { gsap } from '../../lib/gsap.min.js';
 import * as Motion from '../ui/motion.js';
 import { icons } from '../ui/icons.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { MicManager } from '../core/micManager.js';
-import { LINES, NARRATOR_CLIPS, PHRASE, ON_SCREEN_INTRO, PROMPT, FEEDBACK, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
+import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
+import { TITLE, TIMING, LINES, NARRATOR_CLIPS, PHRASE, ON_SCREEN_INTRO, PROMPT, INSTRUCTION, FEEDBACK, HINT, SHOWN, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
 import { urls, STAGE2_GESTURES } from '../core/manifest.js';
+
+const params = new URLSearchParams(window.location.search);
+const num = (key, fallback) => (Number(params.get(key)) > 0 ? Number(params.get(key)) : fallback);
+const limitS = num('limit', TIMING.stageLimitS);
+const readMs = (text) => num('read', readTime(text));
 
 const fastGestures = STAGE2_GESTURES.fast;
 const clearGestures = STAGE2_GESTURES.clear;
@@ -34,112 +49,109 @@ const ARROWS = {
   left: arrow('M34 40V24a6 6 0 0 0-6-6H10M20 8L10 18l10 10'),
   right: arrow('M14 40V24a6 6 0 0 1 6-6h18M28 8l10 10-10 10'),
 };
-const pause = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.500" height="14" rx="1.500" fill="currentColor"/><rect x="13.500" y="5" width="4.500" height="14" rx="1.500" fill="currentColor"/></svg>';
 
+// The parts of the story, one progress dot each. The narrator's opening comes
+// before the first dot; the handoff screen comes after the last.
+const STEPS = ['partA', 'choose', 'practise', 'partB', 'closing'];
+const STEP_OF = { partA: 0, decision: 1, guess: 1, ask: 1, practise: 2, partB: 3, closing: 4 };
+const CHOICE = new Set(['decision', 'guess', 'ask']); // the choice screen and its two branches
+const COLS = new Set([...CHOICE, 'practise']); // scene card on the left, answers card on the right
+
+// ---------- the lesson frame (shared kit) and the story inside it ----------
 const root = document.getElementById('app');
-root.insertAdjacentHTML('beforeend', `
-<header class="topbar">
-  <div class="topbar__side"><a class="tb-back" href="./path.html" aria-label="Back to the learning path">${icons.back}<span>Back</span></a></div>
-  <a class="tb-place" href="./path.html" aria-label="The Senior's Directions. Go to the learning path">${icons.chat}<span>The Senior’s Directions</span></a>
-  <div class="topbar__side topbar__side--end"><span class="tb-status" data-ref="status">Story</span></div>
-</header>
-<div class="panel"><div class="panel__body">
-<div class="stage s4" data-scene="intro">
-  <p class="sr-only" aria-live="polite" data-ref="live"></p>
-  <div class="s4-scene" aria-hidden="true">
-    <img class="s4-bg" data-ref="bg" alt="" draggable="false">
-    <img class="s4-bg s4-bg--next" data-ref="bg2" alt="" draggable="false">
-    <div class="s4-narrator" data-ref="narratorHost"></div>
-    <span class="s4-sign" data-ref="sign" hidden>${icons.back}<span>Library</span></span>
-    <span class="s4-arrow" data-ref="arrow" data-anim="pop" hidden></span>
-  </div>
+const lesson = createLesson(root, {
+  title: TITLE,
+  backUrl: './path.html',
+  steps: STEPS.length,
+  timeLimit: limitS,
+  onPause: pauseStory,
+  onResume: resumeStory,
+  onListen: listen,
+  onHint: hint,
+  onTimeUp: restartStage,
+  onRestart: restartStage,
+});
+lesson.body.innerHTML = `
+<div class="s2" data-ref="wrap" data-scene="intro">
+  <div class="s2-visual" data-ref="visual">
+    <div class="stage s4" data-scene="intro">
+      <p class="sr-only" aria-live="polite" data-ref="live"></p>
+      <div class="s4-scene" aria-hidden="true">
+        <img class="s4-bg" data-ref="bg" alt="" draggable="false">
+        <img class="s4-bg s4-bg--next" data-ref="bg2" alt="" draggable="false">
+        <div class="s4-narrator" data-ref="narratorHost"></div>
+        <span class="s4-sign" data-ref="sign" hidden>${icons.back}<span>Library</span></span>
+        <span class="s4-arrow" data-ref="arrow" data-anim="pop" hidden></span>
+      </div>
 
-  <div class="hud hud--top-right">
-    <button type="button" class="round-btn" data-ref="cc" aria-pressed="true" aria-label="Captions">${icons.transcript}</button>
-    <button type="button" class="round-btn" data-ref="mute" aria-pressed="false" aria-label="Mute">${icons.speaker}</button>
-  </div>
+      <div class="hud hud--top-right">
+        <button type="button" class="round-btn" data-ref="cc" aria-pressed="true" aria-label="Captions">${icons.transcript}</button>
+      </div>
 
-  <div class="bubble bubble--narrator s4-bubble-narrator" data-ref="narratorBubble" data-anim="bubble" hidden><p data-ref="narratorText"></p></div>
-  <div class="bubble s4-bubble" data-ref="bubble" data-anim="bubble" hidden><p data-ref="bubbleText"></p></div>
+      <div class="bubble bubble--narrator s4-bubble-narrator" data-ref="narratorBubble" data-anim="bubble" hidden><p data-ref="narratorText"></p></div>
+      <div class="bubble s4-bubble" data-ref="bubble" data-anim="bubble" hidden><p data-ref="bubbleText"></p></div>
 
-  <button type="button" class="hero-start s4-start" data-ref="start" data-anim="pop" hidden>
-    <span class="hero-start__disc">${icons.play}</span><span>Start listening</span>
-  </button>
+      <button type="button" class="hero-start s4-start" data-ref="start" data-anim="pop" hidden>
+        <span class="hero-start__disc">${icons.play}</span><span>Start listening</span>
+      </button>
 
-  <div class="qcard" data-ref="qcard" data-anim="card" hidden>
-    <div class="qcard__head"><span class="qcard__icon">${icons.question}</span><span class="qcard__label">Ananya’s choice</span></div>
-    <p class="qcard__q">${PROMPT}</p>
-    <div class="choices" role="group" aria-label="${PROMPT}">
-      <button type="button" class="choice tile" data-ref="guess" data-choice="guess"><span class="choice__icon">${icons.shrug}</span><span>Guess</span></button>
-      <button type="button" class="choice tile" data-ref="ask" data-choice="ask"><span class="choice__icon">${icons.chat}</span><span>Ask again</span></button>
+      <div class="s4-next" data-ref="nextCard" data-anim="pop" hidden>
+        <svg class="s4-map" viewBox="0 0 120 100" aria-hidden="true">
+          <path d="M8 30l34-12 36 12 34-12v60l-34 12-36-12-34 12z" fill="#fde8b0" stroke="#e2a53a" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M42 18v60M78 30v60" stroke="#e2a53a" stroke-width="2.500"/>
+          <path d="M22 70c14-18 30 6 44-14s20-10 26-18" fill="none" stroke="#2fae62" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+          <path d="M94 8c-8 0-14 6-14 14 0 10 14 24 14 24s14-14 14-24c0-8-6-14-14-14z" fill="#3557c5"/><circle cx="94" cy="22" r="5" fill="#fff"/>
+        </svg>
+        <div>
+          <p class="s4-next__title">${HANDOFF.title}</p><p>${HANDOFF.text}</p>
+          <div class="s4-next__actions">
+            <a class="btn primary" href="./stage3.html" data-ref="toNext">Start the activity</a>
+            <button type="button" class="btn secondary" data-ref="replayAll">${icons.replay}<span>Replay the story</span></button>
+          </div>
+        </div>
+      </div>
+      <p class="s4-note" data-ref="note" hidden>10:00</p>
+
+      <p class="s4-caption" data-ref="caption" hidden></p>
+      <div class="s4-dock" data-ref="dock" hidden>
+        <button type="button" class="btn secondary" data-ref="replayB">${icons.replay}<span>Replay Part B</span></button>
+        <button type="button" class="btn primary" data-ref="primary"><span data-ref="primaryText">Continue</span>${icons.play}</button>
+      </div>
+      <div class="s4-progress" aria-hidden="true"><i data-ref="bar"></i></div>
     </div>
   </div>
 
-  <div class="sheet" data-ref="sheet" data-anim="sheet" hidden>
-    <div class="sheet__inner">
-      <span class="sheet__badge" data-ref="sheetBadge"></span>
-      <div class="sheet__text"><p class="sheet__title" data-ref="sheetTitle"></p><p data-ref="sheetText"></p></div>
-      <button type="button" class="btn go" data-ref="sheetBtn"></button>
+  <div class="s2-answers lk-card" data-ref="answers" hidden>
+    <div class="s2-choose" data-ref="qcard" hidden>
+      <p class="s2-label" id="s2-choice-label">Ananya’s choice</p>
+      <div class="s2-choices" role="group" aria-labelledby="s2-choice-label" data-ref="choices">
+        <button type="button" class="choice s2-choice" data-ref="guess" data-choice="guess"><span class="choice__icon">${icons.shrug}</span><span class="s2-choice__word">Guess</span></button>
+        <button type="button" class="choice s2-choice" data-ref="ask" data-choice="ask"><span class="choice__icon">${icons.chat}</span><span class="s2-choice__word">Ask again</span></button>
+      </div>
     </div>
-  </div>
-
-  <div class="s4-next" data-ref="nextCard" data-anim="pop" hidden>
-    <svg class="s4-map" viewBox="0 0 120 100" aria-hidden="true">
-      <path d="M8 30l34-12 36 12 34-12v60l-34 12-36-12-34 12z" fill="#fde8b0" stroke="#e2a53a" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M42 18v60M78 30v60" stroke="#e2a53a" stroke-width="2.500"/>
-      <path d="M22 70c14-18 30 6 44-14s20-10 26-18" fill="none" stroke="#2fae62" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
-      <path d="M94 8c-8 0-14 6-14 14 0 10 14 24 14 24s14-14 14-24c0-8-6-14-14-14z" fill="#e2262d"/><circle cx="94" cy="22" r="5" fill="#fff"/>
-    </svg>
-    <div>
-      <p class="s4-next__title">${HANDOFF.title}</p><p>${HANDOFF.text}</p>
-      <div class="s4-next__actions">
-        <a class="btn primary" href="./stage3.html" data-ref="toNext">Start the activity</a>
-        <button type="button" class="btn secondary" data-ref="replayAll">${icons.replay}<span>Replay the story</span></button>
+    <div class="s2-practice" data-ref="rehearsal" hidden>
+      <p class="s2-label">Say it like Ananya</p>
+      <p class="s2-phrase" data-ref="phrase">“${PHRASE}”</p>
+      <div class="s2-mic-row">
+        <button type="button" class="s2-mic" data-ref="mic" aria-label="Record yourself saying the phrase">${icons.mic}</button>
+        <p class="s2-status" data-ref="micStatus" aria-live="polite"></p>
+      </div>
+      <div class="s2-practice__actions">
+        <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
+        <button type="button" class="lk-btn" data-ref="done"><span>Done</span></button>
       </div>
     </div>
   </div>
-  <p class="s4-note" data-ref="note" hidden>10:00</p>
-
-  <div class="rehearsal" data-ref="rehearsal" data-anim="rise" hidden>
-    <button type="button" class="mic-btn" data-ref="mic">${icons.mic}</button>
-    <p class="rehearsal__status" data-ref="micStatus"></p>
-    <div class="rehearsal__extra">
-      <button type="button" class="btn secondary small" data-ref="playback" data-anim="pop" hidden>${icons.play}<span>Hear my try</span></button>
-    </div>
-  </div>
-  <button type="button" class="btn primary stage-primary" data-ref="done" hidden><span>Done</span>${icons.play}</button>
-
-  <p class="s4-caption" data-ref="caption" hidden></p>
-  <div class="s4-controls">
-    <button type="button" class="round-btn" data-ref="replay" aria-label="Replay this part">${icons.replay}</button>
-    <button type="button" class="round-btn" data-ref="pause" aria-label="Pause">${pause}</button>
-  </div>
-  <div class="s4-dock" data-ref="dock" hidden>
-    <button type="button" class="btn secondary" data-ref="replayB">${icons.replay}<span>Replay Part B</span></button>
-    <button type="button" class="btn primary" data-ref="primary"><span data-ref="primaryText">Continue</span>${icons.play}</button>
-  </div>
-  <div class="s4-progress" aria-hidden="true"><i data-ref="bar"></i></div>
-</div>
-</div></div>
-<div class="cover" data-ref="cover" aria-hidden="true" hidden><p class="cover__kicker"></p><p class="cover__title"></p><div class="cover__dots"></div></div>`);
+</div>`;
+root.insertAdjacentHTML('beforeend', '<div class="cover" data-ref="cover" aria-hidden="true" hidden><p class="cover__kicker"></p><p class="cover__title"></p><div class="cover__dots"></div></div>');
 
 const r = {};
 root.querySelectorAll('[data-ref]').forEach((el) => (r[el.dataset.ref] = el));
 const stage = root.querySelector('.stage');
 const RM = Motion.reducedMotion();
-let paused = false;
-// A hold between cues. Pausing the story also pauses these holds.
-const wait = (ms) => new Promise((res) => {
-  let left = RM ? Math.min(ms, 60) : ms;
-  let last = performance.now();
-  (function step() {
-    const now = performance.now();
-    if (!paused) left -= now - last;
-    last = now;
-    if (left <= 0) res();
-    else setTimeout(step, 40);
-  })();
-});
+// A hold between cues. It stands still while the lesson is paused, and a scene
+// change (lesson.cancelWaits) drops it.
+const wait = (ms) => lesson.wait(RM ? Math.min(ms, 60) : ms);
 
 function show(el, visible) {
   if (el.hidden !== visible) return;
@@ -163,6 +175,7 @@ try {
 const own = new Audio();
 own.preload = 'auto';
 let current = null; // the element that is playing now (own, or the narrator's)
+let held = null; // the element the Pause pop-up stopped, to carry on with on Resume
 let run = 0; // every scene change / replay gets a new number; stale steps stop
 let captionsOn = true;
 
@@ -175,7 +188,9 @@ function stopAudio() {
     /* ignore */
   }
   current = null;
+  held = null;
   r.bar.style.width = '0%';
+  lesson.setListening(false);
 }
 
 function captionText(text, announce = true) {
@@ -204,16 +219,19 @@ function play(id, { onTime, captionId = id } = {}) {
   stopAudio();
   const my = run;
   if (captionId) caption(captionId);
-  setPaused(false);
+  lesson.setListening(true);
   return new Promise((resolve) => {
     const done = (ok) => {
-      if (my === run) r.bar.style.width = ok ? '100%' : '0%';
+      if (my === run) {
+        r.bar.style.width = ok ? '100%' : '0%';
+        current = null;
+        lesson.setListening(false);
+      }
       resolve(ok && my === run);
     };
     const useRig = rig?.loaded && NARRATOR_CLIPS.includes(id);
     if (useRig) {
       current = rig.audio;
-      rig.audio.muted = muted;
       rig.speak(AUDIO[id], CUES[id] || null).then(() => done(true), (err) => {
         if (err?.name === 'NotAllowedError') needGesture();
         done(false);
@@ -221,7 +239,6 @@ function play(id, { onTime, captionId = id } = {}) {
       return;
     }
     current = own;
-    own.muted = muted;
     own.src = AUDIO[id];
     own.onended = () => done(true);
     own.onerror = () => done(true); // a missing file never blocks the story
@@ -238,30 +255,19 @@ function play(id, { onTime, captionId = id } = {}) {
   requestAnimationFrame(tick);
 })();
 
-function setPaused(value) {
-  paused = value;
-  r.pause.innerHTML = paused ? icons.play : pause;
-  r.pause.setAttribute('aria-label', paused ? 'Play' : 'Pause');
-}
-let muted = false;
-function setMuted(value) {
-  muted = value;
-  own.muted = muted;
-  if (rig?.audio) rig.audio.muted = muted;
-  r.mute.setAttribute('aria-pressed', String(muted));
-  r.mute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
-}
-r.pause.addEventListener('click', () => {
-  if (scene === 'decision') return; // nothing is playing at the decision
-  if (paused) {
-    if (current && !current.ended) current.play().catch(() => {});
-    setPaused(false);
-  } else {
-    if (current && !current.ended) current.pause();
-    setPaused(true);
+// ---------- the header's Pause (the kit stops the timer and every wait) ----------
+function pauseStory() {
+  if (mic.status === 'recording') mic.stop(); // a recording never runs on behind the pop-up
+  if (current && !current.paused && !current.ended) {
+    current.pause();
+    held = current;
   }
-});
-r.mute.addEventListener('click', () => setMuted(!muted));
+}
+function resumeStory() {
+  if (held && held === current && !held.ended) held.play().catch(() => {});
+  held = null;
+}
+
 r.cc.addEventListener('click', () => {
   captionsOn = !captionsOn;
   r.cc.setAttribute('aria-pressed', String(captionsOn));
@@ -304,15 +310,16 @@ function narratorSays(text) {
 function dock(visible) {
   show(r.dock, visible);
 }
-function sheet(kind, title, text, button) {
-  show(r.sheet, false);
-  if (!kind) return;
-  r.sheet.dataset.choice = kind;
-  r.sheetBadge.innerHTML = kind === 'ask' ? icons.check : icons.info;
-  r.sheetTitle.textContent = title;
-  r.sheetText.textContent = text;
-  r.sheetBtn.textContent = button;
-  show(r.sheet, true);
+// The two choices: plain, or one marked right / not quite, or both held.
+function markChoices({ wrong = null, right = null, locked = false } = {}) {
+  for (const btn of [r.guess, r.ask]) {
+    btn.classList.toggle('is-wrong', btn.dataset.choice === wrong);
+    btn.classList.toggle('is-right', btn.dataset.choice === right);
+    btn.classList.remove('is-hint');
+    btn.disabled = locked;
+  }
+  // after a second guess the answer is shown: "Ask again" gets a dashed green edge
+  r.ask.classList.toggle('is-answer', guessAttempts >= 2 && right !== 'ask');
 }
 // The senior's gestures follow his words: at each time the picture changes
 // to that pose and the matching arrow pops in beside him.
@@ -334,19 +341,32 @@ function gestureTrack(times) {
 function clearScene() {
   bubble(null);
   narratorSays(null);
-  sheet(null);
-  show(r.qcard, false);
   show(r.arrow, false);
   show(r.sign, false);
   show(r.nextCard, false);
   show(r.start, false);
   dock(false);
   show(r.note, false);
-  show(r.rehearsal, false);
-  show(r.done, false);
+  show(r.playback, false);
+  cancelMoveOn();
   mic.discard(); // a recording never outlives the practice screen
-  r.ask.className = r.guess.className = 'choice tile';
-  r.ask.disabled = r.guess.disabled = false;
+  markChoices();
+}
+
+// The frame around a scene: one or two cards, the dots, the instruction, Listen.
+function frameFor(name) {
+  const cols = COLS.has(name);
+  r.wrap.dataset.scene = name;
+  r.wrap.classList.toggle('lk-cols', cols);
+  r.visual.classList.toggle('lk-card', cols);
+  r.answers.hidden = !cols;
+  r.qcard.hidden = !CHOICE.has(name);
+  r.rehearsal.hidden = name !== 'practise';
+  if (name === 'practise') r.micStatus.textContent = MIC_TEXT[mic.status] || MIC_TEXT.idle;
+  if (name in STEP_OF) lesson.setStep(STEP_OF[name], STEP_OF[name]);
+  else lesson.setStep(-1, name === 'next' ? STEPS.length : 0);
+  lesson.instruction(name === 'practise' ? INSTRUCTION.practise : CHOICE.has(name) ? INSTRUCTION.choose : null);
+  lesson.setListen(true);
 }
 
 // ---------- the story ----------
@@ -359,26 +379,53 @@ function needGesture() {
   clearScene();
   caption(null);
   show(r.start, true);
+  lesson.setListen(false);
 }
 
 let guessAttempts = 0; // internal only; never shown
 let completed = false;
 let afterPractice = false; // Done on the practice screen: Part B starts at the senior's reply
+let timerDone = false; // the timer stops for good at the closing
 
 // ---------- practice: say the phrase (local only, same as Stage 1) ----------
 const mic = new MicManager({ onChange: renderMic });
+let moveOn = null; // after a recording the story moves on by itself
+function cancelMoveOn() {
+  moveOn?.();
+  moveOn = null;
+}
+function scheduleMoveOn(ms) {
+  cancelMoveOn();
+  const my = run;
+  moveOn = lesson.after(RM ? Math.min(ms, 600) : ms, () => {
+    moveOn = null;
+    if (my === run && scene === 'practise') finishPractice();
+  });
+}
+let shownMic = '';
 function renderMic() {
   if (scene !== 'practise') return;
-  const recording = mic.status === 'recording';
+  const status = mic.status;
+  const recording = status === 'recording';
   r.mic.classList.toggle('is-recording', recording);
-  r.mic.disabled = mic.status === 'requesting' || mic.status === 'unsupported';
+  r.mic.disabled = status === 'requesting' || status === 'unsupported';
   const label = recording ? 'Stop recording' : 'Record yourself saying the phrase';
   if (r.mic.getAttribute('aria-label') !== label) {
     r.mic.setAttribute('aria-label', label);
     r.mic.innerHTML = recording ? icons.stop : icons.mic;
   }
-  r.micStatus.textContent = MIC_TEXT[mic.status] || MIC_TEXT.idle;
-  show(r.playback, mic.status === 'recorded' && Boolean(mic.url));
+  r.micStatus.textContent = MIC_TEXT[status] || MIC_TEXT.idle;
+  show(r.playback, status === 'recorded' && Boolean(mic.url));
+  if (status !== shownMic) {
+    shownMic = status;
+    if (status === 'recorded') scheduleMoveOn(readMs(MIC_TEXT.recorded)); // the take is kept; the Senior answers next
+    else cancelMoveOn();
+  }
+}
+function finishPractice() {
+  if (scene !== 'practise') return;
+  afterPractice = true;
+  go('partB');
 }
 
 const SCENES = {
@@ -386,9 +433,9 @@ const SCENES = {
   async intro(my) {
     setBg('narrator');
     r.narratorHost.hidden = !rig;
-    r.status.textContent = 'Story';
     narratorSays(ON_SCREEN_INTRO);
-    if (!(await play('intro')) || my !== run) return;
+    const [ok] = await Promise.all([play('intro'), wait(readMs(ON_SCREEN_INTRO))]);
+    if (!ok || my !== run) return;
     await wait(700);
     if (my !== run) return;
     cover(stage, 'Part A', 'Ananya asks the way', 'partA');
@@ -397,7 +444,6 @@ const SCENES = {
   async partA(my) {
     setBg('corridor');
     r.narratorHost.hidden = true;
-    r.status.textContent = 'Part A';
     show(r.note, true);
     await wait(500);
     if (my !== run) return;
@@ -410,49 +456,55 @@ const SCENES = {
     if (my !== run) return;
     go('decision');
   },
-  // S03: the story is frozen until the learner chooses; nothing is timed here
+  // S03: the scene waits on the left, the two choices on the right; nothing moves on until one is chosen
   async decision() {
     setBg('corridor');
     r.narratorHost.hidden = true;
-    r.status.textContent = 'Your choice';
     captionText('');
     show(r.note, true);
-    show(r.qcard, true);
+    markChoices();
+    lesson.showHint(guessAttempts > 0);
     r.live.textContent = PROMPT;
   },
-  // S04A: wrong corridor, then back to the choice by itself (or sooner with Try again)
-  async guess(my) {
-    guessAttempts += 1;
+  // S04A: a wrong try. The wrong corridor, "Not quite" in the feedback bar, then
+  // back to the choice by itself. A second guess shows the answer ("Here it is").
+  async guess(my, again) {
+    if (!again) guessAttempts += 1;
     setBg('wrong');
     show(r.sign, true);
-    r.status.textContent = 'Wrong way';
-    sheet('guess', 'That didn’t work.', 'Try asking.', 'Try again');
-    await play('guess', { captionId: null });
+    markChoices({ wrong: 'guess', locked: true });
+    if (!again && !RM) Motion.shake(r.guess, 6);
+    const shown = guessAttempts >= 2;
+    const text = shown ? SHOWN : FEEDBACK.guess;
+    lesson.feedback(shown ? 'shown' : 'fix', text);
+    lesson.showHint(true);
+    r.live.textContent = shown ? `Here it is. ${text}` : `Not quite. ${text}`;
+    await Promise.all([play('guess', { captionId: null }), wait(readMs(text))]);
     if (my !== run) return;
-    await wait(2200);
+    await wait(TIMING.afterLineMs);
     if (my !== run) return;
     go('decision'); // never replays Part A automatically
   },
-  // S04B: calm positive feedback; the learner goes on with "Practise it"
-  async ask() {
+  // S04B: "That's it!" in the feedback bar, then on to the practice by itself
+  async ask(my) {
     setBg('corridor');
     r.narratorHost.hidden = true;
-    show(r.qcard, true);
-    r.ask.classList.add('is-right');
-    r.ask.disabled = r.guess.disabled = true;
-    r.status.textContent = 'Asking';
-    sheet('ask', 'Asking works.', 'Just like you practised.', 'Practise it');
-    await play('ask', { captionId: null });
+    markChoices({ right: 'ask', locked: true });
+    lesson.showHint(false);
+    lesson.feedback('good', FEEDBACK.ask);
+    r.live.textContent = `That’s it! ${FEEDBACK.ask}`;
+    await Promise.all([play('ask', { captionId: null }), wait(readMs(FEEDBACK.ask))]);
+    if (my !== run) return;
+    await wait(TIMING.afterLineMs);
+    if (my !== run) return;
+    cover(r.ask, 'Part B', 'Ananya asks again', 'practise');
   },
-  // S05: Ananya says the phrase once, then it is the learner's turn. Nothing is
-  // timed: the mic is optional and Done is always open.
+  // S05: Ananya says the phrase once, then it is the learner's turn. The mic is
+  // optional: Done is always open, and a finished recording moves on by itself.
   async practise(my) {
     setBg('asks');
     r.narratorHost.hidden = true;
-    r.status.textContent = 'Your turn';
-    bubble('asks', PHRASE);
-    show(r.rehearsal, true);
-    show(r.done, true);
+    shownMic = '';
     renderMic();
     await wait(550);
     if (my !== run || mic.busy) return;
@@ -464,7 +516,6 @@ const SCENES = {
     const practised = afterPractice;
     afterPractice = false;
     r.narratorHost.hidden = true;
-    r.status.textContent = 'Part B';
     if (!practised) {
       setBg('asks');
       await wait(550);
@@ -485,13 +536,13 @@ const SCENES = {
     if (my !== run) return;
     go('closing');
   },
-  // S07: narrator closing; Continue appears only after she finishes
+  // S07: narrator closing; Continue (the way out of the stage) appears once she finishes
   async closing(my) {
     setBg('narrator');
     r.narratorHost.hidden = !rig;
-    r.status.textContent = 'Story';
     narratorSays(LINES.closing.text);
-    if (!(await play('closing')) || my !== run) return;
+    const [ok] = await Promise.all([play('closing'), wait(readMs(LINES.closing.text))]);
+    if (!ok || my !== run) return;
     dock(true);
     Motion.unlock(r.primary);
   },
@@ -499,20 +550,28 @@ const SCENES = {
   async next() {
     setBg('narrator');
     r.narratorHost.hidden = true;
-    r.status.textContent = 'Up next';
     show(r.nextCard, true);
     await play('next', { captionId: null });
   },
 };
 
-function go(name) {
+function go(name, { again = false } = {}) {
   run += 1;
   stopAudio();
-  setPaused(false);
+  lesson.cancelWaits();
   clearScene();
   scene = name;
   stage.dataset.scene = name;
-  SCENES[name](run);
+  frameFor(name);
+  // the feedback bar belongs to the choice; it is cleared everywhere else
+  if (!CHOICE.has(name) || (name === 'decision' && guessAttempts === 0)) lesson.clearFeedback();
+  if (!CHOICE.has(name)) lesson.showHint(false);
+  // the timer runs from the end of the opening to the closing
+  if (name === 'closing' || name === 'next') {
+    timerDone = true;
+    lesson.timer.stop();
+  } else if (name !== 'intro' && !timerDone) lesson.timer.start();
+  SCENES[name](run, again);
 }
 
 // Launch cover between the big parts of the story.
@@ -521,18 +580,73 @@ function cover(from, kicker, title, name) {
   if (coverBusy) return;
   if (RM) return go(name);
   coverBusy = true;
+  lesson.setListen(false);
   const total = Motion.launchCover(r.cover, from, { kicker, title, index: 0, total: 0 }, () => {
     run += 1;
     stopAudio();
     clearScene();
     caption(null);
-    setTimeout(() => go(name), 1100); // the scene's audio starts once the cover has lifted
+    lesson.after(1100, () => go(name)); // the scene's audio starts once the cover has lifted; held while paused
     stage.dataset.scene = name;
+    frameFor(name);
+    lesson.setListen(false);
+    if (!CHOICE.has(name)) {
+      lesson.clearFeedback();
+      lesson.showHint(false);
+    }
     captionText('');
     setBg(name === 'partA' ? 'corridor' : name === 'partB' || name === 'practise' ? 'asks' : 'narrator');
     r.narratorHost.hidden = true;
   });
   setTimeout(() => (coverBusy = false), total);
+}
+
+// ---------- header buttons ----------
+/** Listen: the current line again. Part B starts again at Ananya's question. */
+function listen() {
+  if (coverBusy || !r.start.hidden) return;
+  if (scene === 'decision') return replayFast();
+  if (scene === 'practise') {
+    // hear Ananya's question again; a take the learner has recorded is kept
+    if (mic.busy) return;
+    cancelMoveOn();
+    play('ananya-ask').then(() => {
+      if (scene === 'practise' && mic.status === 'recorded') scheduleMoveOn(readMs(MIC_TEXT.recorded));
+    });
+    return;
+  }
+  go(scene, { again: true });
+}
+// On the choice screen Listen plays the fast directions again, with the
+// senior's gestures in the picture; the choices stay open.
+async function replayFast() {
+  run += 1;
+  const my = run;
+  const gestures = gestureTrack(fastGestures);
+  const ok = await play('senior-fast', { captionId: null, onTime: (t) => gestures(t) });
+  if (!ok || my !== run) return;
+  await wait(400);
+  if (my !== run || scene !== 'decision') return;
+  show(r.arrow, false);
+  setBg('corridor');
+}
+/** Hint (after a first guess): "Ask again" glows and the brief's longer feedback goes in the bar. */
+function hint() {
+  if (scene !== 'decision' && scene !== 'guess') return;
+  if (scene === 'guess') go('decision');
+  r.ask.classList.remove('is-hint');
+  void r.ask.offsetWidth; // restart the glow
+  r.ask.classList.add('is-hint');
+  lesson.feedback('fix', HINT, 'Hint');
+  r.live.textContent = `Hint: ${HINT}`;
+}
+/** Time is up, or "Start again" in the pause pop-up: the whole story starts again. */
+function restartStage() {
+  guessAttempts = 0;
+  afterPractice = false;
+  handedOver = false;
+  timerDone = false;
+  go('intro');
 }
 
 // Continue at the closing: complete the stage, then hand over exactly once.
@@ -553,57 +667,41 @@ r.replayAll.addEventListener('click', () => {
   handedOver = false;
   go('intro');
 });
-root.querySelector('.choices').addEventListener('click', (e) => {
+r.choices.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-choice]');
-  if (!btn || scene !== 'decision') return;
-  Motion.pick(btn);
-  if (btn.dataset.choice === 'guess') {
-    btn.classList.add('is-wrong');
-    Motion.shake(btn);
-    setTimeout(() => scene === 'decision' && go('guess'), RM ? 0 : 500);
-  } else go('ask');
-});
-r.sheetBtn.addEventListener('click', () => {
-  if (scene === 'guess') go('decision'); // go() cancels the automatic return, so this happens once
-  else if (scene === 'ask') cover(r.sheetBtn, 'Part B', 'Ananya asks again', 'practise');
+  if (!btn || btn.disabled || scene !== 'decision') return;
+  go(btn.dataset.choice); // go() cancels anything in flight, so a double tap acts once
 });
 r.mic.addEventListener('click', () => {
   if (scene !== 'practise') return;
   if (mic.status === 'recording') mic.stop();
   else if (mic.status !== 'requesting') {
     stopAudio(); // never record over our own audio
+    cancelMoveOn();
     mic.start();
   }
 });
 r.playback.addEventListener('click', () => {
   if (scene !== 'practise' || !mic.url || mic.busy) return;
+  cancelMoveOn();
   stopAudio();
-  setPaused(false);
+  const my = run;
   current = own;
-  own.muted = muted;
   own.src = mic.url;
-  own.play().catch(() => {});
+  lesson.setListening(true);
+  const after = () => {
+    own.onended = own.onerror = null;
+    if (my !== run) return;
+    current = null;
+    lesson.setListening(false);
+    if (scene === 'practise' && mic.status === 'recorded') scheduleMoveOn(TIMING.afterLineMs * 2);
+  };
+  own.onended = own.onerror = after;
+  own.play().catch(after);
 });
 r.done.addEventListener('click', () => {
   if (scene !== 'practise') return;
-  afterPractice = true;
-  go('partB');
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && mic.status === 'recording') mic.stop();
-});
-r.replay.addEventListener('click', () => {
-  if (coverBusy) return;
-  if (scene === 'practise') {
-    // hear Ananya's question again; a take the learner has recorded is kept
-    if (!mic.busy) play('ananya-ask');
-    return;
-  }
-  // Part A replay restarts the fast directions; Part B replay always restarts
-  // at Ananya's question, never part-way through the directions.
-  const target = { intro: 'intro', partA: 'partA', decision: 'partA', guess: 'partA', ask: 'partA', partB: 'partB', closing: 'partB', next: 'intro' }[scene];
-  if (target === 'intro') handedOver = false;
-  go(target);
+  finishPractice(); // also ends a recording in progress (it is discarded)
 });
 r.start.addEventListener('click', () => go(pending || 'intro'));
 window.addEventListener('pagehide', () => {
@@ -621,6 +719,7 @@ try {
 }
 r.bg.src = BG.narrator;
 bgKey = 'narrator';
+frameFor('intro');
 let begun = false; // the dev menu waits for this before jumping to a scene
 const begin = () => {
   begun = true;
@@ -630,4 +729,19 @@ const begin = () => {
 };
 if (rig) rig.ready.then(begin, begin);
 else begin();
-window.stage2 = { go, isReady: () => begun, getScene: () => scene, getState: () => ({ sceneId: scene, paused, muted, captionsEnabled: captionsOn, guessAttempts, completed, mic: mic.status }) };
+window.stage2 = {
+  go,
+  isReady: () => begun,
+  getScene: () => scene,
+  getState: () => ({
+    sceneId: scene,
+    paused: lesson.isPaused(),
+    captionsEnabled: captionsOn,
+    guessAttempts,
+    completed,
+    mic: mic.status,
+    timeLeftS: Math.round(lesson.timer.left),
+    timerRunning: lesson.timer.running,
+    hintShown: !lesson.els.hint.hidden,
+  }),
+};

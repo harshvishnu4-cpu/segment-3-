@@ -1,7 +1,15 @@
 // Stage 3: "Help Ananya Find Room 12" — a listening game on one continuous 3D map.
-// Built to STAGE3-BUILD.md. One state object, guarded transitions, one
-// animation loop. Every awaited step checks the session id, so Reset can cancel
-// anything in flight without a stale callback moving the game on.
+// STAGE3.md is the reference. One state object, guarded transitions, one
+// animation loop. Every awaited step checks the session id, so a restart can
+// cancel anything in flight without a stale callback moving the game on.
+//
+// The frame is the shared lesson kit (shared/lesson/README.md): one progress
+// dot per decision, the instruction panel for the task, the feedback bar for
+// "That's it!" / "Not quite", Hint after a wrong try, Pause (which also offers
+// "Start again"), Listen (the Senior's directions again) and the stage timer.
+// There is no Next button: the game moves on by itself after each right choice.
+// Development switches: ?limit=20 sets the stage timer in seconds; ?read=300
+// shortens how long a right answer's feedback stays before the next choice.
 import '../offline.js';
 import * as THREE from '../../lib/three.module.min.js';
 import { buildMap, NODES, ROOMS, SIGNS, DOOR_Z } from './map.js';
@@ -10,10 +18,19 @@ import { createAudio } from './audio.js';
 import { buildUi } from './ui.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import * as Motion from '../ui/motion.js';
+import { readTime } from '../../../shared/lesson/lesson.js';
 // The ending: Ananya arrives at the registration desk, then hands over her form.
 const completionArt = ['registration-1-arrives.webp', 'registration-2-hands-over.webp'].map((f) => new URL(`../assets/art/stage3/${f}`, import.meta.url).href);
 
+// The stage timer: 1.5 times the "about 3 minutes" on the learning path.
+const STAGE_LIMIT_S = 270;
+const params = new URLSearchParams(window.location.search);
+const num = (key, fallback) => (Number(params.get(key)) > 0 ? Number(params.get(key)) : fallback);
+const limitS = num('limit', STAGE_LIMIT_S);
+const readMs = (text) => num('read', readTime(text));
+
 // ---------- the route (the curriculum's sequence and feedback, word for word) ----------
+const STOPS = ['START', 'J1', 'J2', 'J3', 'J4', 'J5', 'ROOMS']; // one progress dot each
 const HEADINGS = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] };
 const ROUTE = {
   START: { choices: ['straight', 'left', 'right'], correct: 'straight', path: ['J1'], next: 'J1', ok: ['ok-start', 'That’s right! Go straight.'], no: { left: ['no-start-left', 'Not left. Go straight first.'], right: ['no-start-right', 'Not right. Go straight first.'] } },
@@ -35,6 +52,37 @@ const LINES = {
   'done-ananya': 'Here it is! Room 12.',
   'done-narrator': 'Well done! You listened carefully and followed the directions correctly.',
 };
+// the instruction panel while the learner chooses
+const INSTRUCTION = {
+  junction: 'Which way did the Senior say? Tap an arrow.',
+  rooms: 'Which room is Room 12? Tap its board.',
+};
+// the Hint button (after a wrong try): the Senior's words for this stop
+const HINTS = {
+  START: 'The Senior said: “Go straight.”',
+  J1: 'The Senior said: “Take the second left.” This is the first left.',
+  J2: 'The Senior said: “Take the second left.” This turning is on the right.',
+  J3: 'The Senior said: “Take the second left.” This is the second left.',
+  J4: 'The Senior said: “Then take the first right.” This turning is on the left.',
+  J5: 'The Senior said: “Then take the first right.” This is the first right.',
+  ROOMS: 'The Senior said: “Look for Room 12.” Read the boards.',
+};
+// the feedback bar's "That's it!" stands in for the spoken praise ("Good!", "Well done!")
+const praiseless = (text) => text.replace(/^[^!]*!\s*/, '');
+// Camera framings: [half height in map units, smallest scale in px per unit].
+// The scale floor only matters on short phone screens (see camera.js).
+const VIEW = {
+  overview: [12.5, 0], // the whole building
+  junction: [6.2, 28], // at every junction and on every walk: the arrows stay clear of her portrait
+  rooms: [4.7, 40], // the three doors: their boards must not overlap
+};
+// How far north of her the camera looks. At junctions 0.8 units; on a short
+// stage 0, so the arrow behind her (south at Junction 4) stays on screen. At
+// the rooms 0.9 north of where she stands; on a short stage 1.4, so the boards
+// above the doors stay on screen.
+const short = () => ui.stage.clientHeight < 360;
+const ahead = () => (short() ? 0 : 0.8);
+const roomsAhead = () => (short() ? 1.4 : 0.9);
 // relative direction -> world direction, for a given heading
 function worldDir(heading, rel) {
   const [dx, dz] = HEADINGS[heading];
@@ -45,7 +93,17 @@ function worldDir(heading, rel) {
 
 // ---------- set-up ----------
 const root = document.getElementById('app');
-const ui = buildUi(root, completionArt);
+const ui = buildUi(root, completionArt, {
+  steps: STOPS.length,
+  timeLimit: limitS,
+  onPause: pauseGame,
+  onResume: resumeGame,
+  onListen: askAgain,
+  onHint: hint,
+  onTimeUp: restart,
+  onRestart: restart,
+});
+const lesson = ui.lesson;
 const reduced = Motion.reducedMotion();
 const audio = createAudio();
 const cam = createCamera();
@@ -87,15 +145,19 @@ const state = {
   stars: 0,
   session: 0,
   pos: { x: NODES.START.x, z: NODES.START.z },
+  wrongHere: 0, // wrong tries at this stop: the first says "Not quite", the next ones "Here it is"
   completeFired: false,
 };
 let move = null; // { fx, fz, tx, tz, t, dur, resolve }
 let leaving = false; // the ending: she walks in through the door, so no more trail dots
+let ending = false; // Room 12 has been chosen
+let held = false; // the Pause pop-up (or "Time is up") is open: the walk and the camera stand still
+let pendingHint = false; // Hint tapped while a wrong answer's reason was still being said
 let lastDot = { x: state.pos.x, z: state.pos.z };
 let bobTime = 0;
-let toastTimer = null;
 
-const sleep = (ms) => new Promise((res) => setTimeout(res, reduced ? Math.min(ms, 60) : ms));
+// A wait that stands still while the lesson is paused (lesson.wait); a restart drops it.
+const sleep = (ms) => lesson.wait(reduced ? Math.min(ms, 60) : ms);
 const stale = (s) => s !== state.session;
 
 function setPhase(phase) {
@@ -113,18 +175,16 @@ function setPhase(phase) {
     btn.hidden = !(atRooms && showNav);
     btn.disabled = !ready;
   }
-  ui.ask.disabled = !ready; // never during transit, feedback or another voiceover
-  ui.reset.disabled = phase === 'boot' || phase === 'complete';
+  // the frame: dots, the instruction (not during the opening or the ending), Listen
+  const playing = !ending && ['ready', 'feedback', 'moving', 'replay'].includes(phase);
+  lesson.instruction(playing ? (atRooms ? INSTRUCTION.rooms : INSTRUCTION.junction) : null);
+  if (phase === 'boot') lesson.setStep(-1, 0);
+  else if (ending) lesson.setStep(-1, STOPS.length);
+  else lesson.setStep(STOPS.indexOf(state.node), STOPS.indexOf(state.node));
+  lesson.setListen(ready || phase === 'replay'); // the directions again: only while the game waits for a choice
+  if (ready) lesson.timer.start(); // from the first junction, after the opening
 }
 
-function toast(text, kind) {
-  clearTimeout(toastTimer);
-  ui.toast.textContent = text;
-  ui.toast.dataset.kind = kind;
-  ui.toast.hidden = false;
-  ui.live.textContent = text;
-  toastTimer = setTimeout(() => (ui.toast.hidden = true), 3600);
-}
 function setStars(n) {
   const el = ui.stars;
   [...el.children].forEach((star, i) => {
@@ -139,7 +199,6 @@ function reveal(name) {
   if (!name || state.revealedSigns.includes(name)) return;
   state.revealedSigns.push(name);
   ui.signs[name].hidden = false;
-  if (!reduced) Motion.appear(ui.signs[name]);
 }
 function addDot(x, z) {
   const dot = new THREE.Mesh(dotGeo, dotMat);
@@ -148,6 +207,20 @@ function addDot(x, z) {
   trail.add(dot);
   lastDot = { x, z };
 }
+// A "not quite" shake. It moves the CSS `translate` property, which the frame
+// loop never writes (the loop places every button with `transform`), so the
+// button shakes where it stands instead of jumping.
+function shake(btn) {
+  if (reduced) return;
+  btn.classList.remove('is-shaking');
+  void btn.offsetWidth; // restart the animation
+  btn.classList.add('is-shaking');
+}
+const MARKS = ['is-wrong', 'is-right', 'is-hint', 'is-answer', 'is-shaking'];
+const allButtons = () => [...Object.values(ui.arrows), ...Object.values(ui.rooms)];
+for (const btn of allButtons()) btn.addEventListener('animationend', (e) => e.target === btn && btn.classList.remove('is-shaking'));
+// the right choice at this stop
+const rightButton = () => (state.node === 'ROOMS' ? ui.rooms['12'] : ui.arrows[ROUTE[state.node].correct]);
 
 // Moves the marker along the corridor centre line to a point; resolves on arrival.
 // `seconds` sets the time for a slow, staged walk (the ending).
@@ -168,14 +241,16 @@ async function waitCamera(s) {
 async function opening() {
   const s = state.session;
   setPhase('intro');
-  cam.frame(-3, 3.5, 12.5); // a short overview of the building
+  cam.frame(-3, 3.5, ...VIEW.overview); // a short overview of the building
   cam.snap();
   await sleep(800);
   if (stale(s)) return;
-  cam.frame(state.pos.x, state.pos.z - 0.8, 6.2);
-  toast(LINES.intro, 'info');
-  await audio.play('intro', LINES.intro);
+  cam.frame(state.pos.x, state.pos.z - ahead(), ...VIEW.junction);
+  lesson.feedback('info', LINES.intro); // the narrator's opening line, written as well as spoken
+  ui.live.textContent = LINES.intro;
+  await Promise.all([audio.play('intro', LINES.intro), sleep(readMs(LINES.intro))]);
   if (stale(s)) return;
+  lesson.clearFeedback();
   await sayDirections(s);
   if (stale(s)) return;
   setPhase('ready');
@@ -183,12 +258,34 @@ async function opening() {
 }
 // The directions are for listening: they are only written out if no audio can play.
 async function sayDirections(s) {
-  ui.toast.hidden = true;
+  if (state.phase === 'replay') lesson.setListening(true); // Listen lights up while it plays
   await audio.play('directions', LINES.directions);
   if (stale(s)) return;
+  lesson.setListening(false);
   if (audio.isUnavailable()) {
     ui.transcript.textContent = `Transcript (audio is not available on this device): ${LINES.directions}`;
     ui.transcript.hidden = false;
+  }
+}
+
+// A wrong arrow or board: nothing about the game changes. The control shakes,
+// the reason is said and written in the feedback bar, and Hint appears. From
+// the second wrong try at a stop the right one gets a dashed green edge.
+async function wrongTry(btn, [clip, text], s) {
+  state.wrongHere += 1;
+  const shown = state.wrongHere >= 2;
+  btn.classList.add('is-wrong');
+  shake(btn);
+  lesson.feedback(shown ? 'shown' : 'fix', text);
+  lesson.showHint(true);
+  if (shown) rightButton().classList.add('is-answer');
+  await Promise.all([audio.play(clip, text), sleep(300)]);
+  btn.classList.remove('is-wrong');
+  if (stale(s)) return;
+  setPhase('ready');
+  if (pendingHint) {
+    pendingHint = false;
+    hint();
   }
 }
 
@@ -199,25 +296,18 @@ async function chooseDirection(dir) {
   const s = state.session;
   const btn = ui.arrows[dir];
   setPhase('feedback');
-  if (dir !== step.correct) {
-    // wrong: nothing about the game changes; the control shakes and the reason is given
-    const [clip, text] = step.no[dir];
-    btn.classList.add('is-wrong');
-    if (!reduced) Motion.shake(btn, 6);
-    toast(text, 'no');
-    await Promise.all([audio.play(clip, text), sleep(300)]);
-    btn.classList.remove('is-wrong');
-    if (stale(s)) return;
-    setPhase('ready');
-    return;
-  }
+  if (dir !== step.correct) return wrongTry(btn, step.no[dir], s);
   const [clip, text] = step.ok;
+  pendingHint = false;
+  for (const b of allButtons()) b.classList.remove('is-hint', 'is-answer');
   btn.classList.add('is-right');
+  lesson.showHint(false);
+  lesson.feedback('good', praiseless(text));
+  const read = sleep(readMs(praiseless(text))); // the next choice waits until this has been read
   await sleep(180);
   btn.classList.remove('is-right');
   if (stale(s)) return;
   setPhase('moving');
-  toast(text, 'ok');
   const spoken = audio.play(clip, text); // plays alongside the walk
   if (step.heading) state.heading = step.heading;
   reveal(step.reveal);
@@ -227,9 +317,11 @@ async function chooseDirection(dir) {
     if (step.starAt === name) setStars(state.stars + 1);
   }
   state.node = step.next;
-  if (state.node === 'ROOMS') cam.frame(NODES.ROOMS.x, NODES.ROOMS.z - 0.9, 4.7); // all three doors in view
-  await Promise.all([spoken, waitCamera(s), sleep(250)]);
+  state.wrongHere = 0;
+  if (state.node === 'ROOMS') cam.frame(NODES.ROOMS.x, NODES.ROOMS.z - roomsAhead(), ...VIEW.rooms); // all three doors in view
+  await Promise.all([spoken, waitCamera(s), sleep(250), read]);
   if (stale(s)) return;
+  lesson.clearFeedback();
   setPhase('ready');
   ui.live.textContent = state.node === 'ROOMS' ? 'Which room? Room 2, Room 12 or Room 14.' : 'Which way now?';
 }
@@ -240,27 +332,22 @@ async function chooseRoom(id) {
   const btn = ui.rooms[id];
   const [clip, text] = ROOM_FEEDBACK[id];
   setPhase('feedback');
-  if (id !== '12') {
-    btn.classList.add('is-wrong');
-    if (!reduced) Motion.shake(btn, 6);
-    toast(text, 'no');
-    await Promise.all([audio.play(clip, text), sleep(300)]);
-    btn.classList.remove('is-wrong');
-    if (stale(s)) return;
-    setPhase('ready');
-    return;
-  }
+  if (id !== '12') return wrongTry(btn, ROOM_FEEDBACK[id], s);
+  ending = true;
+  lesson.timer.stop(); // the timer stops when Room 12 is chosen
+  lesson.showHint(false);
+  for (const b of allButtons()) b.classList.remove('is-hint', 'is-answer');
   btn.classList.add('is-right');
+  lesson.feedback('good', praiseless(text));
   await sleep(180);
   if (stale(s)) return;
   setPhase('moving');
-  toast(text, 'ok');
   const spoken = audio.play(clip, text);
   const room = ROOMS.find((r) => r.id === id);
   const atDoor = DOOR_Z + 0.9;
   // The ending is filmed in three shots, then cuts to black and the pictures.
   // Shot 1, tracking: the camera closes in and follows her to the door.
-  ui.stage.classList.add('is-cinema'); // letterbox bars in, controls out
+  ui.stage.classList.add('is-cinema'); // letterbox bars in, the goal out
   await Promise.all([moveTo(room.x, atDoor, 1.7), cam.glide(room.x, atDoor - 0.6, 2.9, 1.7)]);
   if (stale(s)) return;
   map.glowDoor(id);
@@ -269,10 +356,10 @@ async function chooseRoom(id) {
   if (stale(s)) return;
   btn.classList.remove('is-right');
   setPhase('cinema');
-  ui.toast.hidden = true;
+  lesson.clearFeedback();
   if (!reduced) {
     // Shot 2, pan: back along the dotted route she walked, out to the whole building.
-    await cam.glide(-3, 3.5, 12.5, 2.6);
+    await cam.glide(-3, 3.5, VIEW.overview[0], 2.6);
     if (stale(s)) return;
     await sleep(450);
     if (stale(s)) return;
@@ -312,7 +399,7 @@ async function chooseRoom(id) {
   ui.continue.focus({ preventScroll: true });
 }
 
-// Ask again: the full directions from the beginning; nothing else changes.
+// Listen (the old "Ask again"): the full directions from the beginning; nothing else changes.
 async function askAgain() {
   if (state.phase !== 'ready') return;
   const s = state.session;
@@ -321,16 +408,59 @@ async function askAgain() {
   if (stale(s)) return;
   setPhase('ready');
 }
+// Hint (after a wrong try): the right arrow or board lights up for a moment,
+// the Senior's words for this stop go in the feedback bar, and the directions
+// are said again.
+function hint() {
+  if (state.phase === 'feedback' && !ending) {
+    pendingHint = true; // after the reason has been said
+    return;
+  }
+  if (state.phase !== 'ready') return;
+  const target = rightButton();
+  target.classList.remove('is-hint');
+  void target.offsetWidth;
+  target.classList.add('is-hint');
+  const s = state.session;
+  lesson.after(2600, () => !stale(s) && target.classList.remove('is-hint'));
+  lesson.feedback('fix', HINTS[state.node], 'Hint');
+  ui.live.textContent = `Hint: ${HINTS[state.node]}`;
+  askAgain();
+}
+
+// The Pause pop-up stops the voice where it is and freezes the walk and the
+// camera (the frame loop checks `held`); Resume carries on from there.
+function pauseGame() {
+  held = true;
+  audio.pause();
+}
+function resumeGame() {
+  held = false;
+  audio.resume();
+}
+// "Start again" in the pause pop-up, or "Time is up": the game starts again
+// from the opening (the tap on the pop-up also lets the browser play sound).
+function restart() {
+  ui.startOverlay.hidden = true;
+  reset();
+}
 
 function reset() {
   state.session += 1; // every pending step from before now sees a stale session
+  held = false;
+  pendingHint = false;
+  ending = false;
   audio.stop();
-  clearTimeout(toastTimer);
+  lesson.cancelWaits();
+  lesson.timer.reset();
+  lesson.clearFeedback();
+  lesson.showHint(false);
+  lesson.setListening(false);
   if (move) {
     move.resolve();
     move = null;
   }
-  Object.assign(state, { node: 'START', heading: 'N', revealedSigns: [], pos: { x: NODES.START.x, z: NODES.START.z } });
+  Object.assign(state, { node: 'START', heading: 'N', revealedSigns: [], wrongHere: 0, pos: { x: NODES.START.x, z: NODES.START.z } });
   setStars(0);
   trail.clear();
   lastDot = { x: state.pos.x, z: state.pos.z };
@@ -341,8 +471,7 @@ function reset() {
   ui.black.classList.remove('is-on');
   ui.marker.classList.remove('is-leaving');
   for (const sign of Object.values(ui.signs)) sign.hidden = true;
-  for (const btn of [...Object.values(ui.arrows), ...Object.values(ui.rooms)]) btn.classList.remove('is-wrong', 'is-right');
-  ui.toast.hidden = true;
+  for (const btn of allButtons()) btn.classList.remove(...MARKS);
   ui.transcript.hidden = true;
   ui.complete.hidden = true;
   ui.complete.classList.remove('is-on', 'is-step2');
@@ -353,15 +482,15 @@ function reset() {
 // For the dev menu only: stand at a junction as if the route so far had been
 // walked correctly (signs shown, stars earned), ready for the next choice.
 let devNode = null;
-const DEV_ORDER = ['START', 'J1', 'J2', 'J3', 'J4', 'J5', 'ROOMS'];
 function devJump(target) {
   const node = target === 'done' ? 'ROOMS' : target;
-  if (!DEV_ORDER.includes(node)) return;
+  if (!STOPS.includes(node)) return;
   devNode = node;
   ui.startOverlay.hidden = true;
+  if (lesson.isPaused()) lesson.resume();
   reset(); // clears everything, without the opening voiceover
   devNode = null;
-  for (const name of DEV_ORDER.slice(0, DEV_ORDER.indexOf(node))) {
+  for (const name of STOPS.slice(0, STOPS.indexOf(node))) {
     const step = ROUTE[name];
     if (step.heading) state.heading = step.heading;
     reveal(step.reveal);
@@ -370,8 +499,8 @@ function devJump(target) {
   state.node = node;
   state.pos = { x: NODES[node].x, z: NODES[node].z };
   lastDot = { x: state.pos.x, z: state.pos.z };
-  if (node === 'ROOMS') cam.frame(NODES.ROOMS.x, NODES.ROOMS.z - 0.9, 4.7);
-  else cam.frame(state.pos.x, state.pos.z - 0.8, 6.2);
+  if (node === 'ROOMS') cam.frame(NODES.ROOMS.x, NODES.ROOMS.z - roomsAhead(), ...VIEW.rooms);
+  else cam.frame(state.pos.x, state.pos.z - ahead(), ...VIEW.junction);
   cam.snap();
   setPhase('ready');
   if (target === 'done') chooseRoom('12');
@@ -391,8 +520,9 @@ function frame(now) {
   }
   const dt = Math.min(0.05, (now - last) / 1000); // clamped, so a resumed tab never jumps
   last = now;
+  const frozen = held || lesson.isPaused(); // the Pause pop-up: everything stands still
 
-  if (move) {
+  if (move && !frozen) {
     move.t = Math.min(1, move.t + dt / move.dur);
     const e = move.t * move.t * (3 - 2 * move.t); // gentle start and stop
     state.pos.x = move.fx + (move.tx - move.fx) * e;
@@ -406,17 +536,19 @@ function frame(now) {
       done();
     }
   }
-  if (state.phase !== 'intro' && state.phase !== 'boot' && state.node !== 'ROOMS') cam.frame(state.pos.x, state.pos.z - 0.8, 6.2);
-  cam.update(dt, reduced);
+  if (!frozen) {
+    if (state.phase !== 'intro' && state.phase !== 'boot' && state.node !== 'ROOMS') cam.frame(state.pos.x, state.pos.z - ahead(), ...VIEW.junction);
+    cam.update(dt, reduced);
+    bobTime += dt;
+  }
 
   ring.position.set(state.pos.x, 0.03, state.pos.z);
   shadow.position.set(state.pos.x, 0.025, state.pos.z);
-  bobTime += dt;
   const w = ui.stage.clientWidth;
   const h = ui.stage.clientHeight;
   // the portrait stays upright and never turns with the heading
   const [mx, my] = cam.project(state.pos.x, 0.05, state.pos.z, w, h);
-  const bob = move && !reduced ? Math.sin(bobTime * 12) * 2.5 : 0;
+  const bob = move && !reduced && !frozen ? Math.sin(bobTime * 12) * 2.5 : 0;
   ui.marker.style.transform = `translate(${mx.toFixed(1)}px, ${(my + bob).toFixed(1)}px)`;
   // arrows sit on the branch they lead to and point along it (north is up)
   for (const [dir, btn] of Object.entries(ui.arrows)) {
@@ -436,7 +568,7 @@ function fit() {
   const h = ui.stage.clientHeight;
   if (!renderer || !w || !h) return;
   renderer.setSize(w, h, false);
-  cam.setAspect(w / h);
+  cam.setViewport(w, h);
 }
 const resizer = new ResizeObserver(fit);
 resizer.observe(ui.stage);
@@ -445,15 +577,13 @@ fit();
 // ---------- input ----------
 const onKey = (e) => {
   const dir = { ArrowUp: 'straight', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
-  if (dir && state.node !== 'ROOMS' && state.phase === 'ready') {
+  if (dir && state.node !== 'ROOMS' && state.phase === 'ready' && !lesson.isPaused()) {
     e.preventDefault();
     chooseDirection(dir);
   }
 };
 for (const [dir, btn] of Object.entries(ui.arrows)) btn.addEventListener('click', () => chooseDirection(dir));
 for (const [id, btn] of Object.entries(ui.rooms)) btn.addEventListener('click', () => chooseRoom(id));
-ui.ask.addEventListener('click', askAgain);
-ui.reset.addEventListener('click', reset);
 ui.start.addEventListener('click', () => {
   if (state.phase !== 'boot') return;
   ui.startOverlay.hidden = true; // this tap also unlocks audio in the browser
@@ -470,15 +600,21 @@ ui.continue.addEventListener('click', () => {
   else window.location.href = cfg.nextActivityUrl || './path.html';
 });
 window.addEventListener('keydown', onKey);
-window.addEventListener('pagehide', () => audio.stop());
+const onLeave = () => audio.stop();
+window.addEventListener('pagehide', onLeave);
 
 // ---------- arrive ----------
 try {
   const arriving = JSON.parse(sessionStorage.getItem(COVER_KEY));
   sessionStorage.removeItem(COVER_KEY);
-  const cover = document.createElement('div');
   if (arriving) {
+    // The launch cover from the learning path. It starts hidden: liftCover()
+    // shows it only when it is going to lift it (with reduced motion it stays
+    // hidden), so the page is never left under a cover that does not lift.
+    const cover = document.createElement('div');
     cover.className = 'cover';
+    cover.hidden = true;
+    cover.setAttribute('aria-hidden', 'true');
     cover.innerHTML = '<p class="cover__kicker"></p><p class="cover__title"></p><div class="cover__dots"></div>';
     root.append(cover);
     Motion.liftCover(cover, arriving);
@@ -488,13 +624,26 @@ try {
 }
 setPhase('boot');
 setStars(0);
-cam.frame(-3, 3.5, 12.5);
+cam.frame(-3, 3.5, ...VIEW.overview);
 cam.snap();
 requestAnimationFrame(frame);
 
 // For hosts and tests. teardown() releases listeners and GPU memory.
 window.stage3 = {
-  getState: () => ({ node: state.node, heading: state.heading, phase: state.phase, stars: state.stars, revealedSigns: [...state.revealedSigns], pos: { x: +state.pos.x.toFixed(2), z: +state.pos.z.toFixed(2) }, trail: trail.children.length, session: state.session }),
+  getState: () => ({
+    node: state.node,
+    heading: state.heading,
+    phase: state.phase,
+    stars: state.stars,
+    revealedSigns: [...state.revealedSigns],
+    pos: { x: +state.pos.x.toFixed(2), z: +state.pos.z.toFixed(2) },
+    trail: trail.children.length,
+    session: state.session,
+    timeLeftS: Math.round(lesson.timer.left),
+    timerRunning: lesson.timer.running,
+    paused: lesson.isPaused(),
+    hintShown: !lesson.els.hint.hidden,
+  }),
   hasFloor: (x, z) => map?.hasFloor(x, z),
   jump: devJump, // dev menu
   screen: () => (state.phase === 'complete' ? 'done' : state.node),
@@ -503,6 +652,8 @@ window.stage3 = {
     audio.dispose();
     resizer.disconnect();
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pagehide', onLeave);
+    lesson.destroy();
     map?.dispose();
     renderer?.dispose();
   },

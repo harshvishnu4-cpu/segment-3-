@@ -1,5 +1,11 @@
 # Stage 06 — Join Your Ideas: and, but, because
 
+> **Changed by the shared lesson layout (December 2026).** The stage now uses the lesson kit in `shared/lesson/` (see its README and this stage's README). Where this brief says otherwise, the kit wins:
+> - **Layout:** the kit's header (back, progress dots, title, Hint, Pause, Listen, timer), instruction panel and feedback bar; question screens are two white cards (visual left, answers right). The meaning tags are white option cards with a small coloured icon, not coloured blocks.
+> - **No Next or Continue inside the stage.** Start stays on the teaching card; Sana's message plays after it and the words become choosable when it ends; settled checks and answers move on after `readTime`; after a recording, **Done** brings the model by itself and the card moves on once it has been heard. "Hear a model", "Mine is like the model" and "Go on" are gone; Play mine and one Try again stay. "Practise aloud" is now Done after saying it aloud.
+> - **Wrong tries:** first wrong is "Not quite" and the Hint button (the hint and the place to look come from it); second wrong is "Here it is" with the answer.
+> - **Time:** one stage timer of 12 minutes (1.5 × the 8 minutes on the learning path), shown in the header, replaces the Task 1 (3 min) and Task 2 (5 min) limits below. At 0 the whole stage starts again; there is no "restart this task / continue" card. Pause stops the timer, the sound and any recording (discarded).
+
 ## Developer brief
 Build a standalone, mobile-first interactive HTML learning activity for Segment 7. Duration: 8 ± 2 minutes. This is a listening, word-discovery and speaking experience, not a writing exercise. Learning objectives: G-P3, G-T1 reinforcement; rephrase ideas using basic conjunctions. Ungraded.
 

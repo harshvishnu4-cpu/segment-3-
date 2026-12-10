@@ -66,7 +66,7 @@ const labels = $('labels');
 const page = new THREE.Color(PAGE);
 const planets = PLANETS.map(([orbit, size], i) => {
   const open = !!SEGMENTS[i].href;
-  const mat = new THREE.MeshLambertMaterial({ color: open ? 0x1d1f25 : PALE[i % 4] });
+  const mat = new THREE.MeshLambertMaterial({ color: open ? 0x0e1a40 : PALE[i % 4] });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(size, 40, 28), mat);
   scene.add(mesh);
 

@@ -1,29 +1,35 @@
 // The controller for Stage 3. It owns the session, sends events to the state
-// machine, and starts audio and recording when the session changes. Time is
-// read from a monotonic clock in one tick(); nothing counts ticks, so a hidden
-// or throttled tab cannot stretch a limit. Every asynchronous step carries the
-// attempt it belongs to, so a clip or recording that finishes after a retry or
-// timeout cannot push a later call forward.
+// machine, and starts audio and recording when the session changes. The header
+// (shared lesson kit) holds the stage timer, Pause, Listen and Hint; screens
+// move on by themselves when a sound ends or a wait has passed (there is no
+// Next or Continue button inside the stage). Waits go through lesson.after(),
+// so they hold while the lesson is paused. Every asynchronous step carries the
+// attempt it belongs to, so a clip or recording that finishes after a retry,
+// a restart or a jump cannot push a later screen forward.
 
-import { CALLS, NARRATION, COPY, GAP, GAP_SETTLE_MS, MIC_OPEN_LIMIT_MS, CALL_LIMIT_MS, WARN_AT_MS, NO_CLIP_MS } from './calls.js';
-import { P, initialSession, transition, isTimed, isGap, isSpeaking, inCall, gapIndex } from './state-machine.js';
+import { CALLS, NARRATION, COPY, FEEDBACK, GAP, GAP_SETTLE_MS, MIC_OPEN_LIMIT_MS, NO_CLIP_MS, TIMING, TEACH_TEXT, selfCheckFeedback, splitLine } from './calls.js';
+import { P, initialSession, transition, isGap, isSpeaking, isReview, inCall, gapIndex, allAnswered } from './state-machine.js';
 import { createAudio, findAsset, hasAudio } from './audio.js';
 import { createGapRecorder } from './recorder.js';
-import { createDeadline, createStopwatch } from './timer.js';
-import { createUI } from './ui.js';
+import { createStopwatch } from './timer.js';
+import { createUI, hintOffered } from './ui.js';
+import { readTime } from '../../../shared/lesson/lesson.js';
 import { findAsset as findShared, IMAGE_EXT } from '../../src/assets.js';
 import { markDone } from '../../src/stages.js';
 import { createGuide } from '../../src/guide.js';
 import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?silent=1 ignores the sound
-// files, ?speed=8 shortens gaps and text-only waits, ?limit=6000 shortens the
-// call time limit, ?fakeMic=1 uses a stand-in recorder (?fakeMic=silent: one
-// that "hears" nothing).
+// files; ?speed=8 shortens the gaps and the soundless lines; ?limit=20 sets the
+// stage timer in seconds; ?read=300 shortens how long a screen or feedback line
+// stays before moving on (ms); ?fakeMic=1 uses a stand-in recorder
+// (?fakeMic=silent: one that "hears" nothing).
 const params = new URLSearchParams(window.location.search);
+const num = (key, fallback) => (Number(params.get(key)) > 0 ? Number(params.get(key)) : fallback);
 const silent = params.get('silent') === '1';
 const speed = Math.min(20, Math.max(1, Number(params.get('speed')) || 1));
-const limitMs = Number(params.get('limit')) || CALL_LIMIT_MS;
+const limitS = num('limit', TIMING.stageLimitS);
+const readMs = (text) => num('read', readTime(text));
 const BACK = window.lessonConfig?.backUrl || '../path.html';
 
 const IMG = ['webp', 'png', 'jpg'];
@@ -31,25 +37,42 @@ const assetUrl = (base) => (base === 'intro' ? findShared('assets/scenes/togethe
 
 const audio = createAudio({ silent });
 const recorder = createGapRecorder({ fake: params.get('fakeMic') || '' });
-const ui = createUI(document.getElementById('app'), { onAction, backUrl: BACK, assetUrl });
+const ui = createUI(document.getElementById('app'), {
+  onAction,
+  backUrl: BACK,
+  assetUrl,
+  timeLimit: limitS,
+  lessonHooks: {
+    onPause: hold,
+    onResume: carryOn,
+    onListen: listen,
+    onHint: hint,
+    onTimeUp: restartStage,
+    onRestart: restartStage,
+  },
+});
+const lesson = ui.lesson;
 const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = initialSession();
-const callClock = createDeadline(limitMs); // one attempt at one call
-let warned = false;
-let paused = false;
-let muted = false;
+let held = false; // paused, or the "Time is up" pop-up is open
 let captions = false;
 let completeSent = false;
+let devJumping = false;
 // The gap in progress. stage: idle -> settling -> opening -> live -> closing
 const gap = { token: 0, stage: 'idle', recording: false, status: null, settle: createStopwatch(), opening: createStopwatch(), watch: createStopwatch() };
 // Things on screen that are not progress.
 const view = { playing: null, playPaused: false, turn: -1, turnLine: null, gapStage: 'idle', gapRecording: false };
+// The one pending "move on" of each kind, so a replay or a changed answer can call it off.
+let narrationWait = null;
+let reviewWait = null;
+let checkWait = null;
 
 const call = () => CALLS[session.callIndex];
 const mine = () => session.attemptId;
-const draw = () => ui.render(session, view);
+const draw = () => ui.render(session, { ...view, sounding: audio.isPlaying() && !audio.isPaused() });
 const clipKey = (id, i) => `${call().id}:${id}:${i}`;
+const cancel = (fn) => (fn ? fn() : undefined);
 
 // ---------- events in, effects out ----------
 function dispatch(ev) {
@@ -67,15 +90,26 @@ function caption(clip, label) {
   if (captions || noSound) ui.caption({ label, text: clip.text, note: noSound && !silent ? '(no sound file: text shown instead)' : '' });
   else ui.caption(null);
 }
+const lineOf = (s) => ({ [P.OPENING]: CALLS[s.callIndex].open, [P.REPLY]: CALLS[s.callIndex].reply, [P.CONFIRMATION]: CALLS[s.callIndex].close })[s.phase];
 
+/** The other person's line; the call moves on when it ends (or, without sound, once it could be read). */
 function speak(clip, id) {
   caption(clip, call().role);
   audio.play(clip, () => dispatch({ type: 'SPEAKER_END', attemptId: id }));
 }
 
+/** The title card's narration; the teaching card comes by itself a moment after it ends. */
+function playNarration() {
+  const id = mine();
+  narrationWait = cancel(narrationWait);
+  audio.play(NARRATION, () => {
+    narrationWait = lesson.after(TIMING.afterNarrationMs, () => dispatch({ type: 'NARRATION_END', attemptId: id }));
+  });
+  draw();
+}
+
 function stopReviewAudio() {
   if (view.playing) audio.stop();
-  if (view.playPaused) audio.setPaused(paused); // a paused player must not leave the next speaker silent
   view.playing = null;
   view.playPaused = false;
   view.turn = -1;
@@ -85,88 +119,95 @@ function stopReviewAudio() {
 function react(prev, next) {
   const id = next.attemptId;
   const c = CALLS[next.callIndex];
-  if (prev.phase !== next.phase || prev.attemptId !== next.attemptId) {
+  const moved = prev.phase !== next.phase || prev.attemptId !== next.attemptId;
+  if (moved) {
+    lesson.cancelWaits(); // a screen's wait to move on never carries over
+    narrationWait = reviewWait = checkWait = null;
+    lesson.clearFeedback();
     stopReviewAudio();
     if (!isGap(next)) endGapQuietly();
-    ui.setStatus(inCall(next) ? c.title : next.phase === P.COMPLETE ? 'Done' : 'Story');
   }
+  if (inCall(next) && !devJumping) lesson.timer.start(); // the timer starts with the first call, after the title and the teaching card
 
   switch (next.phase) {
     case P.INTRO:
-      if (next.intro === 'ready') {
+      if (moved) {
         audio.stop();
         recorder.cancel();
         recorder.clear();
-        callClock.disarm();
         ui.caption(null);
-        ui.timeWarn(null);
-      } else if (next.intro === 'playing') {
-        audio.play(NARRATION, () => dispatch({ type: 'NARRATION_END', attemptId: id }));
       }
+      if (next.intro === 'playing' && (moved || prev.intro !== 'playing')) playNarration(); // the Start tap
       break;
     case P.TEACH:
-      audio.stop();
-      audio.preload([CALLS[0].open, CALLS[0].reply, CALLS[0].close]);
+      if (moved) {
+        audio.preload([CALLS[0].open, CALLS[0].reply, CALLS[0].close]);
+        ui.announce(TEACH_TEXT);
+        lesson.after(readMs(TEACH_TEXT), () => dispatch({ type: 'CONTINUE', attemptId: id }));
+      }
       break;
-    case P.SETUP:
+    case P.SETUP: {
+      if (!moved) break;
       // a new attempt: nothing from the one before is kept
       audio.stop();
       recorder.cancel();
       recorder.clear();
-      callClock.disarm();
-      warned = false;
       ui.caption(null);
-      ui.timeWarn(null);
       audio.preload([c.open, c.reply, c.close, ...c.models]);
-      ui.announce(`${c.title}. ${c.role}. ${next.micStatus === 'unknown' ? COPY.privacy : ''} Start the call when you are ready.`);
+      const note = next.micStatus === 'unknown' ? COPY.privacy : next.micStatus === 'granted' ? COPY.micReady : COPY.micNone;
+      let words = `${c.title}. ${c.role}. ${note}`;
+      if (next.hintGaps.some(Boolean)) {
+        lesson.feedback('info', COPY.hintReady);
+        words += ` ${COPY.hintReady}`;
+      }
+      ui.announce(`${words} ${COPY.starting}.`);
+      // the call starts by itself once the screen has been read
+      lesson.after(readMs(words), () => dispatch({ type: 'START_CALL', attemptId: id }));
       break;
+    }
     case P.PERMISSION:
+      if (!moved) break;
+      ui.announce(COPY.askingMic);
       askMic(id);
       break;
     case P.OPENING:
-      if (prev.phase === P.SETUP || prev.phase === P.PERMISSION) {
-        callClock.arm(limitMs); // the 180 seconds start with the call, not with the setup screen
-        warned = false;
-      }
-      speak(c.open, id);
-      break;
     case P.REPLY:
-      speak(c.reply, id);
-      break;
     case P.CONFIRMATION:
-      speak(c.close, id);
+      if (!moved || held) break; // when paused, carryOn() plays it once the pause ends
+      speak(lineOf(next), id);
       break;
     case P.GAP_1:
     case P.GAP_2:
       if (prev.phase !== next.phase) {
         audio.stop(); // never record over a speaker
         ui.caption(null);
-        beginGap();
-        ui.announce(`Your turn. ${c.prompts[gapIndex(next)]}`);
+        if (!held) beginGap();
+        ui.announce(`Your turn. ${c.prompts[gapIndex(next)]}${hintOffered(next) ? ' Hint is in the top bar.' : ''}`);
       }
       break;
     case P.REVIEW_OWN:
-      audio.stop();
-      ui.caption(null);
-      ui.announce(COPY.ownTitle);
-      break;
     case P.REVIEW_MODEL:
-      ui.announce(COPY.modelTitle);
+      if (moved) {
+        audio.stop();
+        ui.caption(null);
+        const kind = next.phase === P.REVIEW_OWN ? 'own' : 'model';
+        ui.announce(next.phase === P.REVIEW_OWN ? `${COPY.ownTitle}. It plays now.` : `${COPY.modelTitle}. It plays now.`);
+        reviewWait = lesson.after(TIMING.reviewGapMs, () => {
+          if (!view.playing) playCall(kind);
+        });
+      }
       break;
     case P.SELF_CHECK:
-      if (prev.phase !== P.SELF_CHECK) ui.announce('Tick what you did. Then go on.');
-      break;
-    case P.TIMEOUT:
-      audio.stop();
-      recorder.cancel();
-      recorder.clear();
-      callClock.disarm();
-      ui.caption(null);
-      ui.timeWarn(null);
-      if (paused) setPaused(false);
-      ui.announce(COPY.timeout);
+      if (moved) {
+        ui.announce(COPY.checkAsk);
+        if (next.observedSilence) {
+          const { title, text } = splitLine(FEEDBACK.silence);
+          lesson.feedback('info', text, title); // supportive, not right or wrong
+        }
+      } else if (prev.selfCheck !== next.selfCheck) armCheck();
       break;
     case P.COMPLETE:
+      lesson.timer.stop();
       finish();
       break;
     default:
@@ -174,7 +215,7 @@ function react(prev, next) {
   draw();
 }
 
-// ---------- microphone permission: asked once, on the first Start call ----------
+// ---------- microphone permission: asked once, when the first call starts ----------
 async function askMic(id) {
   const answer = recorder.supported() ? await recorder.requestPermission() : 'unsupported';
   dispatch({ type: 'MIC_RESULT', granted: answer === 'granted', attemptId: id }); // ignored if the learner has gone on without it
@@ -194,7 +235,7 @@ function syncGapView() {
   view.gapStage = gap.stage;
   view.gapRecording = gap.recording;
 }
-/** Leaves a gap without recording a result (timeout, retry, leaving the page). */
+/** Leaves a gap without recording a result (pause, restart, leaving the page). What was caught is thrown away. */
 function endGapQuietly() {
   if (gap.stage === 'idle') return;
   gap.token++;
@@ -256,7 +297,7 @@ async function closeGap() {
   dispatch({ type: 'GAP_END', status, attemptId: id });
 }
 
-// ---------- review: your call, then the model ----------
+// ---------- review: your call, then the model; each plays by itself ----------
 function ownQueue() {
   const c = call();
   const id = mine();
@@ -277,18 +318,14 @@ function modelQueue() {
     { clip: c.close, label: c.role },
   ];
 }
-function togglePlayback(kind) {
-  if (![P.REVIEW_OWN, P.REVIEW_MODEL, P.SELF_CHECK].includes(session.phase)) return;
-  if (kind === 'model' && session.phase === P.REVIEW_OWN) return; // your call comes first
-  if (view.playing === kind) {
-    view.playPaused = !view.playPaused;
-    audio.setPaused(view.playPaused || paused);
-    return draw();
-  }
+/** Plays one of the two calls from the beginning. */
+function playCall(kind) {
   const id = mine();
   const items = kind === 'own' ? ownQueue() : modelQueue();
+  reviewWait = cancel(reviewWait);
+  checkWait = cancel(checkWait); // the self-check waits for a player to finish
   audio.stop(); // the two players never sound together
-  audio.setPaused(paused);
+  audio.setPaused(held);
   view.playing = kind;
   view.playPaused = false;
   audio.playQueue(items, {
@@ -306,18 +343,104 @@ function togglePlayback(kind) {
       view.turn = -1;
       view.turnLine = null;
       // hearing a player to the end moves the review on by itself
-      if (kind === 'own' && session.phase === P.REVIEW_OWN) return void dispatch({ type: 'OWN_DONE', attemptId: id });
-      if (kind === 'model' && session.phase === P.REVIEW_MODEL) return void dispatch({ type: 'MODEL_DONE', attemptId: id });
+      if (kind === 'own' && session.phase === P.REVIEW_OWN) reviewWait = lesson.after(TIMING.reviewGapMs, () => dispatch({ type: 'OWN_DONE', attemptId: id }));
+      else if (kind === 'model' && session.phase === P.REVIEW_MODEL) reviewWait = lesson.after(TIMING.reviewGapMs, () => dispatch({ type: 'MODEL_DONE', attemptId: id }));
+      else if (session.phase === P.SELF_CHECK) armCheck();
       draw();
     },
   });
   draw();
 }
+/** The player buttons. In the review only the player whose turn it is can be used (play and pause); on the self-check either plays again, and a second tap stops it. */
+function tapPlayer(kind) {
+  if (isReview(session)) {
+    if ((kind === 'own') !== (session.phase === P.REVIEW_OWN)) return;
+    if (view.playing === kind) {
+      view.playPaused = !view.playPaused;
+      audio.setPaused(view.playPaused || held);
+      return draw();
+    }
+    return playCall(kind);
+  }
+  if (session.phase !== P.SELF_CHECK) return;
+  if (view.playing === kind) {
+    stopReviewAudio();
+    armCheck();
+    return draw();
+  }
+  playCall(kind);
+}
+
+// ---------- self-check: once every line has an answer, the feedback is read and the stage goes on ----------
+function armCheck() {
+  checkWait = cancel(checkWait);
+  if (session.phase !== P.SELF_CHECK || !allAnswered(session)) return;
+  const fb = selfCheckFeedback(session.selfCheck);
+  lesson.feedback(fb.kind, fb.text, fb.title);
+  ui.announce(`${fb.title} ${fb.text}`.trim());
+  if (view.playing) return; // a call being heard again is let finish first
+  const id = mine();
+  checkWait = lesson.after(readMs(`${fb.title} ${fb.text}`), () => dispatch({ type: 'NEXT', attemptId: id }));
+}
+
+// ---------- header buttons ----------
+function listen() {
+  const s = session;
+  if (s.phase === P.INTRO && s.intro === 'playing') return playNarration();
+  if (isSpeaking(s)) {
+    audio.setPaused(false);
+    return speak(lineOf(s), s.attemptId); // from the start; the call goes on when it ends
+  }
+  if (s.phase === P.REVIEW_OWN) return playCall('own');
+  if (s.phase === P.REVIEW_MODEL) return playCall('model');
+}
+/** Hint (only in a turn missed on the try before): the microphone glows and the model line is put in the bar. */
+function hint() {
+  if (!hintOffered(session)) return;
+  const model = call().models[gapIndex(session)].text;
+  ui.pointAtMic();
+  lesson.feedback('fix', COPY.hintSay(model), 'Hint');
+  ui.announce(`Hint. ${COPY.hintSay(model)}`);
+}
+/** Pause (or "Time is up"): all sound stops, and a turn being recorded is thrown away. */
+function hold() {
+  held = true;
+  audio.setPaused(true);
+  endGapQuietly();
+  draw();
+}
+/** Resume: a line is heard again from its start, and an interrupted turn starts again with its full time. */
+function carryOn() {
+  held = false;
+  const s = session;
+  if ((s.phase === P.INTRO && s.intro === 'playing' && !narrationWait) || isSpeaking(s)) {
+    audio.stop();
+    audio.setPaused(false);
+    if (isSpeaking(s)) speak(lineOf(s), s.attemptId);
+    else playNarration();
+  } else if (isGap(s)) {
+    audio.setPaused(false);
+    beginGap();
+  } else audio.setPaused(view.playPaused);
+  draw();
+}
+/** Time is up, or "Start again" in the pause pop-up: the whole stage starts again from the title. */
+function restartStage() {
+  held = false;
+  audio.stop();
+  audio.setPaused(false);
+  endGapQuietly();
+  stopReviewAudio();
+  recorder.clear(); // nothing from the run before is kept (the stage keeps no other progress)
+  const prev = session;
+  session = transition(prev, { type: 'RESTART' });
+  react(prev, session);
+  dispatch({ type: 'LISTEN' }); // "Start again" was a tap, so the narration can start by itself
+}
 
 // ---------- dev menu: jump straight to a screen ----------
 // The session for any screen is worked out by feeding the (pure) state machine
 // the events a learner would cause on the way there.
-let devJumping = false;
 async function devJump(target) {
   const [callId, part] = target.split(':');
   const index = CALLS.findIndex((c) => c.id === callId);
@@ -326,38 +449,31 @@ async function devJump(target) {
   if (mic === 'unknown' && (target === 'done' || (part && part !== 'setup') || index > 0)) {
     mic = recorder.supported() && (await recorder.requestPermission()) === 'granted' ? 'granted' : 'unavailable';
   }
-  let s = initialSession({ micStatus: mic });
-  const send = (...types) => types.forEach((t) => (s = transition(s, typeof t === 'string' ? { type: t } : t)));
-  const through = (...evs) => evs.forEach((e) => (e === 'SPEAK' ? send('SPEAKER_END') : send(e)));
-  if (target !== 'intro') send('LISTEN', 'NARRATION_END', 'START');
+  let s = initialSession({ micStatus: mic, attemptId: session.attemptId + 1 });
+  const send = (...evs) => evs.forEach((e) => (s = transition(s, typeof e === 'string' ? { type: e } : e)));
+  const gapDone = { type: 'GAP_END', status: 'unavailable' };
+  if (target !== 'intro') send('LISTEN', 'NARRATION_END');
   if (target !== 'intro' && target !== 'teach') {
     send('CONTINUE');
     const upTo = target === 'done' ? CALLS.length : index;
-    for (let k = 0; k < upTo; k++) {
-      send('START_CALL', 'SPEAKER_END', { type: 'GAP_END', status: 'unavailable' }, 'SPEAKER_END', { type: 'GAP_END', status: 'unavailable' }, 'SPEAKER_END', 'OWN_DONE', 'MODEL_DONE', 'NEXT');
-    }
-    const gapDone = { type: 'GAP_END', status: 'unavailable' };
-    if (part === 'gap1') through('START_CALL', 'SPEAK');
-    if (part === 'gap2') through('START_CALL', 'SPEAK', gapDone, 'SPEAK');
-    if (part === 'review') through('START_CALL', 'SPEAK', gapDone, 'SPEAK', gapDone, 'SPEAK');
-    if (part === 'check') through('START_CALL', 'SPEAK', gapDone, 'SPEAK', gapDone, 'SPEAK', 'OWN_DONE', 'MODEL_DONE');
+    for (let k = 0; k < upTo; k++) send('START_CALL', 'SPEAKER_END', gapDone, 'SPEAKER_END', gapDone, 'SPEAKER_END', 'OWN_DONE', 'MODEL_DONE', 'NEXT');
+    if (part === 'gap1') send('START_CALL', 'SPEAKER_END');
+    if (part === 'gap2') send('START_CALL', 'SPEAKER_END', gapDone, 'SPEAKER_END');
+    if (part === 'review') send('START_CALL', 'SPEAKER_END', gapDone, 'SPEAKER_END', gapDone, 'SPEAKER_END');
+    if (part === 'check') send('START_CALL', 'SPEAKER_END', gapDone, 'SPEAKER_END', gapDone, 'SPEAKER_END', 'OWN_DONE', 'MODEL_DONE');
   }
 
   audio.stop();
+  audio.setPaused(held);
   endGapQuietly();
+  stopReviewAudio();
   recorder.clear();
-  if (paused) setPaused(false);
   ui.caption(null);
-  ui.timeWarn(null);
-  callClock.disarm();
+  const prev = session;
   session = s;
   devJumping = true;
-  react({ ...initialSession(), phase: 'DEV', attemptId: -1 }, s);
+  react({ ...prev, phase: 'DEV', attemptId: -1 }, s);
   devJumping = false;
-  if (isTimed(s)) {
-    callClock.arm(limitMs);
-    warned = false;
-  }
 }
 function devScreen() {
   const s = session;
@@ -369,7 +485,7 @@ function devScreen() {
       ? 'gap1'
       : s.phase === P.GAP_2 || s.phase === P.CONFIRMATION
         ? 'gap2'
-        : s.phase === P.REVIEW_OWN || s.phase === P.REVIEW_MODEL
+        : isReview(s)
           ? 'review'
           : s.phase === P.SELF_CHECK
             ? 'check'
@@ -381,9 +497,7 @@ function devScreen() {
 function finish() {
   audio.stop();
   recorder.dispose(); // microphone, clips and object URLs are all released
-  callClock.disarm();
   ui.caption(null);
-  ui.timeWarn(null);
   ui.announce(`${COPY.completeTitle}. ${COPY.complete}`);
   if (devJumping) return; // looking at the last screen is not finishing the stage
   markDone('stage3'); // the learning path shows this stage as done
@@ -403,17 +517,8 @@ function finish() {
 function onAction(act, value) {
   const id = mine();
   switch (act) {
-    case 'listen':
-      dispatch({ type: 'LISTEN' });
-      break;
     case 'start':
-      dispatch({ type: 'START' });
-      break;
-    case 'continue':
-      dispatch({ type: 'CONTINUE', attemptId: id });
-      break;
-    case 'start-call':
-      dispatch({ type: 'START_CALL', attemptId: id });
+      dispatch({ type: 'LISTEN' });
       break;
     case 'no-mic':
       dispatch({ type: 'MIC_RESULT', granted: false, attemptId: id });
@@ -422,97 +527,57 @@ function onAction(act, value) {
       closeGap();
       break;
     case 'play-own':
-      togglePlayback('own');
+      tapPlayer('own');
       break;
     case 'play-model':
-      togglePlayback('model');
+      tapPlayer('model');
       break;
-    case 'review-next':
-      dispatch({ type: session.phase === P.REVIEW_OWN ? 'OWN_DONE' : 'MODEL_DONE', attemptId: id });
+    case 'answer': {
+      const [i, v] = String(value).split(':');
+      dispatch({ type: 'ANSWER', index: Number(i), value: v === 'yes', attemptId: id });
       break;
-    case 'tick':
-      dispatch({ type: 'TICK', index: Number(value), attemptId: id });
-      break;
+    }
     case 'retry':
       dispatch({ type: 'RETRY', attemptId: id });
       break;
-    case 'next':
-      dispatch({ type: 'NEXT', attemptId: id });
-      break;
-    case 'restart':
-      dispatch({ type: 'RESTART_CALL' });
-      break;
     case 'replay':
-      dispatch({ type: 'REPLAY' });
+      lesson.timer.reset();
+      if (dispatch({ type: 'REPLAY' })) dispatch({ type: 'LISTEN' }); // Play again was a tap: the narration starts by itself
       break;
-    case 'exit': {
+    case 'exit':
       window.dispatchEvent(new CustomEvent('activityContinue', { detail: { activity: 'speak-in-the-gap' } }));
       window.location.href = window.lessonConfig?.nextActivityUrl || BACK;
-      break;
-    }
-    case 'mute':
-      muted = !muted;
-      audio.setMuted(muted);
-      ui.setMuted(muted);
       break;
     case 'cc':
       captions = !captions;
       ui.setCaptions(captions);
       if (!captions) ui.caption(null);
-      else if (isSpeaking(session)) caption({ [P.OPENING]: call().open, [P.REPLY]: call().reply, [P.CONFIRMATION]: call().close }[session.phase], call().role);
-      break;
-    case 'resume':
-      setPaused(false);
+      if (isSpeaking(session)) caption(lineOf(session), call().role);
       break;
     default:
   }
 }
 
-// ---------- the page is hidden: stop sound and recording; the call clock keeps running ----------
-function setPaused(on) {
-  if (paused === on) return;
-  paused = on;
-  audio.setPaused(on || view.playPaused);
-  ui.paused(on);
-  if (!on && isGap(session) && gap.stage === 'idle') {
-    beginGap(); // the interrupted turn starts again, with its full time
-    draw();
-  }
-}
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return tick();
-  const busy = isSpeaking(session) || isGap(session) || audio.isPlaying();
-  if (!busy || session.phase === P.TIMEOUT) return;
-  if (isGap(session)) endGapQuietly(); // never record a hidden page; what was caught of this turn is thrown away
-  setPaused(true);
-  draw();
-});
+// (a hidden page opens the Pause pop-up, which stops sound and recording: the lesson kit and hold())
 window.addEventListener('pagehide', () => {
   audio.stop();
   recorder.dispose();
 });
 
-// ---------- the one clock ----------
+// ---------- the one frame loop ----------
 let last = performance.now();
-function tick() {
-  const now = performance.now();
-  const dt = Math.min(1000, Math.max(0, now - last));
+let raf = 0;
+function frame(now) {
+  const dt = Math.min(250, Math.max(0, now - last)); // a long gap (hidden tab) is not counted
   last = now;
-
-  // the 180 seconds for this call: read from the deadline, so time away still counts
-  if (isTimed(session)) {
-    const left = callClock.remaining();
-    if (left <= 0) return void dispatch({ type: 'TIMEOUT' });
-    if (left <= WARN_AT_MS && !warned && limitMs > WARN_AT_MS) {
-      warned = true;
-      ui.timeWarn('30 seconds left for this call');
-      ui.announce('30 seconds left for this call.');
-    }
+  if (!document.hidden && !held && !lesson.isPaused()) {
+    audio.update(dt * speed);
+    ui.setWave(isSpeaking(session) ? audio.level() : 0);
+    gapTick();
   }
-  if (paused) return;
-  audio.update(dt * speed);
-  ui.setWave(isSpeaking(session) ? audio.level() : 0);
-
+  raf = requestAnimationFrame(frame);
+}
+function gapTick() {
   if (!isGap(session)) return;
   if (gap.stage === 'settling' && gap.settle.elapsed() * speed >= GAP_SETTLE_MS) {
     gap.settle.stop();
@@ -534,24 +599,25 @@ function tick() {
     }
   }
 }
-function frame() {
-  tick();
-  requestAnimationFrame(frame);
-}
-// Frames stop in a hidden tab; this keeps the limits honest there. It only
-// calls tick(), which reads the clock, so it can never count time twice.
-setInterval(tick, 500);
 
 // ---------- go ----------
-ui.setStatus('Story');
 draw();
-requestAnimationFrame(frame);
+raf = requestAnimationFrame(frame);
 
-// For the host page and for tests. Read-only; holds no audio.
+// For the host page, the dev menu and tests. Read-only; holds no audio.
 window.stage3 = {
   guide: guide.state,
   jump: devJump, // dev menu
   screen: devScreen,
+  /** Releases the frame loop, sound, microphone and listeners (for a host that swaps the stage out without leaving the page). */
+  unmount() {
+    cancelAnimationFrame(raf);
+    guide.destroy();
+    audio.stop();
+    endGapQuietly();
+    recorder.dispose();
+    lesson.destroy();
+  },
   getState: () => ({
     phase: session.phase,
     intro: session.intro,
@@ -561,18 +627,22 @@ window.stage3 = {
     gaps: [...session.gaps],
     observedSilence: session.observedSilence,
     selfCheck: [...session.selfCheck],
+    hintGaps: [...session.hintGaps],
     retryUsed: { ...session.retryUsed },
     completedCalls: [...session.completedCalls],
     micStatus: session.micStatus,
     micActive: recorder.micActive(),
     clips: recorder.count(),
-    remainingMs: callClock.armed() ? Math.round(callClock.remaining()) : null,
-    audioPlaying: audio.isPlaying(),
+    audioPlaying: audio.isPlaying() && !audio.isPaused(),
     playing: view.playing,
     turn: view.turn,
     gapStage: gap.stage,
     gapRecording: gap.recording,
     gapElapsedMs: Math.round(gap.watch.elapsed()),
-    paused,
+    captions,
+    timeLeftS: Math.round(lesson.timer.left),
+    timerRunning: lesson.timer.running,
+    paused: lesson.isPaused(),
+    hintShown: !lesson.els.hint.hidden,
   }),
 };

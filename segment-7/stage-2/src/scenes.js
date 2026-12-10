@@ -1,11 +1,24 @@
 // Stage 2, "Ask Before You Guess": every word the learner reads or hears.
-// Dialogue, options and feedback are verbatim from BUILD.md section 5.
+// Dialogue, options and feedback are verbatim from BUILD.md section 5. The
+// hints (shown when the learner taps Hint after a first wrong answer) are not in
+// the brief: they point at the number to listen for without giving it away.
 // The four places are data only: one controller and one renderer play them all.
 
 export const TITLE = 'Ask Before You Guess';
-export const SCENE_LIMIT_MS = 150 * 1000; // active time allowed in one place
 export const RECORD_CAP_MS = 8000; // a default: the brief gives no recording limit
-export const WARN_AT_MS = 30 * 1000;
+
+// Timing, kept here so it can be changed in one place. The stage timer sits in
+// the header (shared lesson kit); at 0 it shows "Time is up" and the whole
+// stage starts again. Screens move on by themselves: after a sound ends, or,
+// with no sound, once its words have had time to be read (readTime in the kit).
+export const TIMING = {
+  stageLimitS: 15 * 60, // the learning path says about 10 minutes; this is 1.5 times that
+  beforeFastMs: 900, // a new place settles on screen, then the fast line starts
+  afterNarrationMs: 1200, // the title card stays this long after the narrator stops
+  afterTeachMs: 1500, // the three ways to ask stay this long after the last one is heard
+  afterSlowMs: 700, // after the slow line, the question comes
+  afterLineMs: 600, // after the last feedback line of a place, the next place comes
+};
 
 const A = (path) => `assets/audio/${path}`;
 
@@ -25,7 +38,21 @@ export const SHARED = {
   skipped: { text: 'Guessing is risky. Try asking.', audio: A('feedback/skipped') },
   complete: { text: 'Great! You practised asking instead of guessing.', audio: A('feedback/complete') },
   noMic: 'You can say it aloud without recording.',
-  timeout: 'Time ran out for this place. Let’s try it once more.',
+};
+
+// The words in the instruction panel above each screen the learner acts on.
+// (Not in the brief: written for the shared lesson layout.)
+export const COPY = {
+  ask: (sc) => `Ask the ${sc.speaker.toLowerCase()} to say it again. Tap the microphone and speak.`,
+  recording: 'Ask now. Tap Done when you have finished.',
+  fallback: 'Say it aloud, then tap “I’ve asked”.',
+  check: (sc) => `${sc.question} Choose the number you heard.`,
+  sayLabel: 'You can say',
+  numberLabel: 'Choose the number',
+  slowLabel: 'Not sure?',
+  slow: 'Hear it slowly',
+  fastWait: 'Listen carefully. You will hear it once.',
+  listening: 'Listening…',
 };
 
 const scene = (id, s) => ({
@@ -56,6 +83,7 @@ export const SCENES = Object.freeze(
         7: ['wrong', 'Listen to the slow version again. Count the days.'],
       },
       explanation: 'The chemist said “for five days”, so the answer is 5.',
+      hint: 'Listen to the end of the slow line: “For … days.” Count the days.',
     }),
     scene('bus', {
       place: 'City bus',
@@ -72,6 +100,7 @@ export const SCENES = Object.freeze(
         31: ['wrong-31', "Listen for 'twenty-one'."],
       },
       explanation: 'Twenty-one means 21, not 12 or 31.',
+      hint: 'Listen for the number just after “Take bus”.',
     }),
     scene('bank', {
       place: 'Bank',
@@ -88,6 +117,7 @@ export const SCENES = Object.freeze(
         40: ['wrong', 'Four, not fourteen or forty. Listen to the end of the number.'],
       },
       explanation: 'The clerk said counter four, so choose 4.',
+      hint: 'Listen for the number just after “Go to counter”.',
     }),
     scene('railway', {
       place: 'Railway enquiry',
@@ -104,6 +134,7 @@ export const SCENES = Object.freeze(
         13: ['wrong-13', 'Three, not thirteen. Listen again.'],
       },
       explanation: 'Three is the platform number; four-forty is the time.',
+      hint: 'Listen for the number just after “Platform”. The other number is a time.',
     }),
   ].map(Object.freeze),
 );
@@ -111,5 +142,3 @@ export const SCENES = Object.freeze(
 /** The three speaking scaffolds on an Ask screen: two full phrases and this place's detail question. */
 export const scaffolds = (sc) => [TEACH[0].phrase, TEACH[1].phrase, sc.detailPhrase];
 
-/** With no sound file, a line is held on screen for a time worked out from its length. */
-export const fallbackMs = (text) => Math.max(1800, text.trim().split(/\s+/).length * 380 + 500);

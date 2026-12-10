@@ -4,9 +4,15 @@
 
 export const TITLE = 'Join Your Ideas';
 
-// Proposed defaults from the brief, in one place. Times are active time: they do
-// not run while the page is hidden or the browser is asking about the microphone.
-export const TIMING = { task1Ms: 3 * 60 * 1000, task2Ms: 5 * 60 * 1000, clipCapMs: 30 * 1000 };
+// Timing, in one place. The stage timer sits in the header (the shared lesson
+// kit): at 0 it shows "Time is up" and the whole stage starts again. It does not
+// run while the stage is paused, the page is hidden, or the browser is asking
+// about the microphone.
+export const TIMING = {
+  stageLimitS: 12 * 60, // the learning path says about 8 minutes; this is 1.5 times that
+  clipCapMs: 30 * 1000, // a recording stops by itself after this long
+  afterVoiceMs: 700, // after Sana's message ends, the words become choosable this much later
+};
 export const MAX_SELECTED = 4;
 
 const A = (name) => `assets/audio/${name}`;
@@ -16,10 +22,11 @@ export const NARRATION = line('and, but, because. Three small words that join yo
 export const TEACH_NOTE = 'Joining two ideas can make your message clearer.';
 
 // The three jobs a joining word can do. Colour is never the only sign: each has a label and an icon.
+// `short` is the line under each answer on the classifying screen (the words of the brief's hint).
 export const TAGS = Object.freeze({
-  add: { id: 'add', word: 'and', label: 'Add', icon: 'plus', meaning: 'Add one more thing', example: line('I asked, and she helped me.', 'teach-and') },
-  different: { id: 'different', word: 'but', label: 'Different', icon: 'swap', meaning: 'Show a different or opposite idea', example: line('I asked, but she spoke too fast.', 'teach-but') },
-  reason: { id: 'reason', word: 'because', label: 'Reason', icon: 'question', meaning: 'Give the reason', example: line("I asked again because I didn't understand.", 'teach-because') },
+  add: { id: 'add', word: 'and', label: 'Add', icon: 'plus', meaning: 'Add one more thing', short: 'One more thing', example: line('I asked, and she helped me.', 'teach-and') },
+  different: { id: 'different', word: 'but', label: 'Different', icon: 'swap', meaning: 'Show a different or opposite idea', short: 'A different idea', example: line('I asked, but she spoke too fast.', 'teach-but') },
+  reason: { id: 'reason', word: 'because', label: 'Reason', icon: 'question', meaning: 'Give the reason', short: 'The reason', example: line("I asked again because I didn't understand.", 'teach-because') },
 });
 export const TAG_ORDER = ['add', 'different', 'reason'];
 
@@ -41,16 +48,23 @@ export const TARGETS = Object.freeze([
 ]);
 export const TARGET_TOKENS = TARGETS.map((t) => t.token);
 
+// Feedback goes in the lesson kit's bar, under its own first words ("That's it!",
+// "Not quite", "Here it is"), so a leading "Yes" from the brief is not shown there.
 export const FIND = {
+  label: 'Your four joining words',
+  listenFirst: 'Listen to Sana first.',
   count: (n) => `${n} of ${MAX_SELECTED} chosen`,
+  check: 'Check',
   limit: 'You can choose 4 words. Tap one to take it away first.',
   right: 'Yes, 4 joining words.',
-  retry: 'Not yet. Have another look.',
+  // first wrong check: neutral, no hint (the Hint button gives one)
+  retry: (kept) => (kept ? `You have ${kept} of the 4, and ${kept === 1 ? 'it stays' : 'they stay'} chosen. Have another look.` : 'None of those join two ideas. Have another look.'),
   reveal: 'The four joining words are: but, and, because, and. Each one joins two ideas.',
 };
 export const SORT = {
   ask: (word) => `What does “${word}” do here?`,
-  retry: 'Not this one. Try again.',
+  choose: 'Choose what it does',
+  retry: 'Look at the two ideas it joins, and try again.',
   hint: 'Ask: is it one more thing, a different idea, or a reason?',
 };
 
@@ -63,33 +77,30 @@ export const CARDS = Object.freeze([
   card(4, 'I called her.', 'She didn’t answer.', 'I called her, but she didn’t answer.'),
 ]);
 export const SPEAK = {
+  ideas: 'Two ideas',
   idle: 'Tap the microphone and say it.',
   privacy: 'Your voice stays on this device. Nobody else can hear it.',
   starting: 'Opening the microphone…',
   recording: 'Recording',
+  done: 'Done',
   recorded: 'Recorded.',
   aloud: 'Said aloud.',
+  aloudNote: 'Say it aloud, then choose Done.',
   mine: 'Play mine',
-  model: 'Hear a model',
-  aloudButton: 'Practise aloud',
+  modelLabel: 'One way to say it',
   check: 'Did you use the same joining word?',
-  like: 'Mine is like the model',
   again: 'Try again',
-  goOn: 'Go on',
   other: 'Other correct answers are possible.',
   mic: {
     denied: 'The microphone is off for this page. Say it aloud instead.',
     unsupported: 'This browser cannot record here. Say it aloud instead.',
     failed: 'The recording did not work. Try again, or say it aloud.',
     hidden: 'Recording stopped because the page was hidden. Record again when you are ready.',
+    paused: 'Recording stopped because the stage was paused. Record again when you are ready.',
   },
 };
 
 export const COPY = {
-  lapse1Title: 'Let’s start this task again',
-  lapse1: 'Time ran out for the listening task. It can start again, with your choices cleared. Or you can go on to speaking.',
-  lapse2Title: 'Let’s start the speaking again',
-  lapse2: 'Time ran out for the speaking cards. They can start again from card 1, with your recordings cleared. Or you can finish here.',
   completeTitle: 'Well done',
   complete: 'and, but, because: three small words that join your ideas.',
 };

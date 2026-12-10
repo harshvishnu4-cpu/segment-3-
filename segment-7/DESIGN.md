@@ -1,5 +1,7 @@
 # Segment 7 "Meet Meera": design reference
 
+> **Changed on 9 December 2026: new layout and look.** Every stage in both segments, both learning paths and the home page now use the shared lesson layout in [`shared/lesson/README.md`](../shared/lesson/README.md): navy frame, a header with progress dots, Hint, Pause, Listen and a stage timer, an instruction panel, white cards (visual on the left, answers on the right), a feedback bar, navy buttons with soft shadows, Outfit only, and no Next buttons inside a stage. The learning path is now a list of stages with an overview card. Where this file describes the black frame, the 72 px top bar, buttons on a solid lip, Switzer headings or the winding learning path, the new guide wins. Content, pictures, sound and the story of each stage are unchanged.
+
 Everything about how Segment 7 looks and is laid out, in one file: the page shell, the frame sizes, fonts and text styles, colours, shadows, every shared component, the learning path, and all seven stages screen by screen with their words, motion and pictures. Use it to build a new stage or a new segment in the same style, or to rebuild Segment 7 in a design tool.
 
 Every position, size, colour, font size and text in it was measured on the running pages in Chrome, or copied from the code, on 3 December 2026. The type is the real type of the pages. (The repository's `FIGMA.md` covers the whole site and deliberately uses a smaller 12 to 14 px type scale; this file does not.)

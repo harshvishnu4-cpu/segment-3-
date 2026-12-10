@@ -24,69 +24,82 @@ intro ──START──▶ context ──CONTEXT_DONE──▶ listening ──L
                     ▲                                                    │ CHOOSE(ask | guess)
                     │                                                    ▼
                     │                                                 feedback
-                    │                                                    │ FEEDBACK_DONE
+                    │                                                    │ FEEDBACK_DONE (by itself)
                     │                                                    ▼
                     │                                                 rehearsal
-                    │                                                    │ REHEARSAL_DONE (Done)
+                    │                                                    │ REHEARSAL_DONE (Done, or by itself after a recording)
                     │                                                    ▼
                     │  situation < 3                                clearResponse ── CLEAR_DONE fills the dot
-                    └────TRANSITION_DONE──── transition ◀──NEXT──────────┘ (Next / Continue)
+                    └────TRANSITION_DONE──── transition ◀──NEXT──────────┘ (by itself)
                                                  │ after situation 3
                                                  ▼
-                                               wrap ──WRAP_CONTINUE──▶ complete ──RESTART──▶ intro
+                                               wrap ──WRAP_CONTINUE (by itself)──▶ complete ──RESTART──▶ intro
 ```
+
+The screen is the shared lesson layout (header with the dots, Hint, Pause,
+Listen and the timer; instruction panel; feedback bar). “Moves on by itself”
+means 1.2 s after the line ends (`TIMING.afterLineMs`), or, when nothing can
+play, once the words have had time to be read (`readTime`). Every such wait
+holds while the stage is paused.
 
 | Phase | On screen | Audio | Leaves when |
 | --- | --- | --- | --- |
-| `intro` | Narrator, 3 empty dots, Start locked. Phrase bubble appears when `intro-2` starts. If the browser needs a gesture first, a “Tap to listen” button is shown. | `intro-1`, `intro-2` | narration ends → `INTRO_NARRATION_DONE` unlocks Start; Start → `START` |
-| `context` | Scene and characters, “Listen to the situation…”. Choices and reply hidden. | `<id>-context` | audio ends → `CONTEXT_DONE` |
-| `listening` | Same scene, “Listen to the conductor…”. Choices and reply hidden. Speaker button visible but disabled. | `<id>-unclear` | audio ends → `LISTEN_DONE` |
-| `decision` | “Do you guess, or ask?” and two equal buttons. Speaker replays the unclear line. | none (waits) | `CHOOSE` |
-| `feedback` | Feedback pill for the chosen branch. | `feedback-ask` or `feedback-guess` | audio ends → `FEEDBACK_DONE` |
-| `rehearsal` | Phrase bubble, mic button, status line, Done. Reply still hidden. | none (waits) | Done → `REHEARSAL_DONE` (recording is stopped and discarded) |
-| `clearResponse` | Reply bubble revealed, Next locked. | `<id>-clear` | audio ends → `CLEAR_DONE` (dot fills, Next unlocks); Next/Continue → `NEXT` |
+| `intro` | Narrator, 3 grey dots, Start locked, no instruction. Phrase bubble appears when `intro-2` starts. If the browser needs a gesture first, a “Tap to listen” button is shown. | `intro-1`, `intro-2` | narration ends → `INTRO_NARRATION_DONE` unlocks Start; Start → `START` (launch cover) |
+| `context` | Scene, narrator over the blurred scene, caption “Listen to the situation…”. No instruction. | `<id>-context` | audio ends → `CONTEXT_DONE` |
+| `listening` | Same scene, caption “Listen to the conductor…”. No instruction. | `<id>-unclear` | audio ends → `LISTEN_DONE` |
+| `decision` | Question screen: the scene in a left card, “Ask again” and “Guess” in a right card, “Do you guess, or ask?” in the instruction panel. The stage timer starts here. Listen replays the unclear line. | none (waits) | `CHOOSE` |
+| `feedback` | Same two cards with the choice marked; “That’s it!” (green) or “Not quite” (amber) in the feedback bar; the narrator says it. After a guess the Hint button appears. | `feedback-ask` or `feedback-guess` | moves on by itself → `FEEDBACK_DONE` |
+| `rehearsal` | Scene again, “Say it: “Sorry, could you say that again?”” in the instruction panel, phrase bubble, mic, status line, “Hear my try” (after a recording) and Done. Reply still hidden. | `phone-ask-again` on the phone, else none | Done → `REHEARSAL_DONE`, or by itself 4 s after a recording (1.2 s after “Hear my try”); the recording is discarded |
+| `clearResponse` | Reply bubble revealed. No instruction, no button. | `<id>-clear` | audio ends → `CLEAR_DONE` (dot fills); moves on by itself → `NEXT` (launch cover) |
 | `transition` | Short fade (near-instant with reduced motion). | none | timer → `TRANSITION_DONE` → next `context`, or `wrap` after situation 3 |
-| `wrap` | Narrator, phrase, 3 filled dots, Continue locked. | `wrap` | narration ends → `WRAP_NARRATION_DONE`; Continue → `WRAP_CONTINUE` |
-| `complete` | “Well done!” message. `activityComplete` fired once. | none | Replay button → `RESTART` (event is not fired again) |
+| `wrap` | Narrator, phrase, 3 green dots. The stage timer stops. | `wrap` | narration ends → `WRAP_NARRATION_DONE`; moves on by itself → `WRAP_CONTINUE` |
+| `complete` | “Well done!” card with “Learning path” and “Play again”. `activityComplete` fired once. | none | Play again → `RESTART` (event is not fired again) |
 
 ## Both branches
 
-Ask again and Guess differ only in the feedback line and pill colour. Both go
-to the same rehearsal, and neither changes progress. The Guess pill is a
-neutral lavender with an info icon, never a cross or red.
+Ask again and Guess differ in the feedback line and colour, and Guess counts as
+the wrong try: “Not quite” in amber (never red, never a cross) and the Hint
+button. Both then go to the same rehearsal, and neither changes progress.
 
 ## Guards worth knowing
 
 - `START` needs `introReady`; `CHOOSE` only works in `decision`; `NEXT` needs
-  `clearDone`; `WRAP_CONTINUE` needs `wrapReady`.
+  `clearDone`; `WRAP_CONTINUE` needs `wrapReady`. The controller sends `NEXT` and
+  `WRAP_CONTINUE` itself once the line has ended.
 - `CLEAR_DONE` is accepted once per situation, so replaying the clear reply
   cannot add progress.
 - `completionEmitted` is carried through `RESTART`, so the host event fires
   once per page load.
 
-## Replay, speaker, missing audio
+## Listen, Hint, Pause, missing audio
 
-- **Replay** (bottom left) restarts the audio of the current phase. Any new
-  playback stops the previous one first. In `complete` it becomes Play again.
-- **Speaker** (top right, decision only) replays just the unclear line.
+- **Listen** (header) plays the current screen's line again; on the question it
+  plays the unclear line. A screen waiting to move on waits again after it. It is
+  greyed out while recording, during the fade and on the last card.
+- **Hint** (header, after a guess). On the feedback: the unclear line plays again,
+  “Ask again” glows, and the hint is in the bar (“Hint …”); the screen then moves
+  on to the practice. While practising: the phrase bubble glows and the bar says
+  what to say.
+- **Pause** (header, or leaving the tab) stops the sound, any recording, the
+  timer and every wait. Resume plays the interrupted line from its start.
 - If a clip has no recorded file, the development fallback voice plays and a
-  labelled notice offers **Skip audio**. If nothing can play at all, the notice
-  offers **Continue without audio**. Either way the flow is never blocked.
+  labelled notice offers **Skip audio**. If nothing can play at all, a notice says
+  so and the words stay up long enough to read; the flow never waits for a button.
 
-## Inactivity
+## Timer
 
-After 120 s without input on an actionable prompt (Start unlocked, decision,
-rehearsal, Next unlocked, wrap Continue unlocked) the prompt is re-presented:
-the controls pulse, and on intro and decision the prompt audio plays again.
-Audio repeats at most twice per prompt; later timeouts only pulse. The timer
-does not run during playback, recording, permission prompts or hidden tabs,
-and nothing is ever marked wrong.
+The kit's stage timer in the header: 15 minutes (`TIMING.stageLimitS`, 1.5 × the
+10 minutes on the learning path; `?limit=<seconds>` for testing). It starts at the
+first `decision` and stops at `wrap`. At 0, “Time is up” → “Start again” restarts
+the whole stage (`GOTO intro`); “Start again” in the Pause pop-up does the same.
+The old inactivity nudge is gone (the `IdleTimer` module stays for its unit tests).
 
-## Screens menu
+## Dev hooks
 
-The menu button (top left) lists Introduction, the three situations and Wrap-up.
-Choosing one sends `GOTO` with the target, which works from any phase: it stops
-audio and recording and restarts that screen from its first step. Jumping to
-situation N shows the earlier dots as filled so the progress matches the screen;
-jumping to Wrap-up shows all three. `completionEmitted` is preserved, so the
-host event still fires at most once per page load.
+The screens menu is gone. `window.askAgain.jump(id)` (ids `intro`, `0`, `1`, `2`,
+`wrap`) sends `GOTO` with the target, which works from any phase: it stops audio
+and recording and restarts that screen from its first step. Jumping to situation
+N shows the earlier dots as done so the progress matches the screen; jumping to
+the wrap-up shows all three. `window.askAgain.screen()` says where the stage is,
+in the same ids. `completionEmitted` is preserved, so the host event still fires
+at most once per page load.

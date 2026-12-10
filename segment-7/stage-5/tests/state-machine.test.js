@@ -1,8 +1,8 @@
 // node --test stage-5/tests/state-machine.test.js   (inside segment-7)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { V, initialSession, transition, isTimed, isSuccess, choiceOf } from '../src/state-machine.js';
-import { PARTS, CHECKLIST, NARRATION, QUESTION, situationText, PART_LIMIT_MS, RECORD_CAP_MS } from '../src/content.js';
+import { V, initialSession, transition, isSuccess, choiceOf, canChoose } from '../src/state-machine.js';
+import { PARTS, CHECKLIST, NARRATION, QUESTION, TIMING, situationText, successFeedback, revealedFeedback } from '../src/content.js';
 
 const run = (s, ...events) => events.reduce((acc, e) => transition(acc, typeof e === 'string' ? { type: e } : e), s);
 const pick = (choiceId) => ({ type: 'SELECT', choiceId });
@@ -34,7 +34,20 @@ test('curriculum copy: the narrator, the checklist and both conversations, word 
   assert.equal(c.opening.text, 'Kahan? Where?');
   assert.equal(c.model.text, 'Gandhi Hospital. The big hospital. Near the bus stand. Is that clear?');
   assert.deepEqual([a, b].flatMap((p) => p.choices.map((x) => x.audioId)), ['delivery_a', 'delivery_b', 'delivery_c', 'shop_a', 'shop_b', 'shop_c']);
-  assert.deepEqual([PART_LIMIT_MS, RECORD_CAP_MS], [180000, 30000]);
+});
+
+test('the bar: "Yes." is dropped from the good reply; a shown reply carries its words and why', () => {
+  assert.equal(successFeedback(PARTS[0].choices[1]), 'You used a landmark, a detail and a check.');
+  assert.equal(successFeedback(PARTS[1].choices[1]), "Short words, the key word 'phone', and you showed it.");
+  assert.equal(revealedFeedback(PARTS[0]), '“The vegetable market. My house is just past the temple. Blue gate. Is that clear?” It has a landmark, a detail and a check.');
+  assert.equal(revealedFeedback(PARTS[1]), "“A phone charger. For this phone. Type-C.” Short words, the key word 'phone', and you show your phone.");
+  // each hint points at one checklist point, and names it
+  assert.deepEqual(PARTS.slice(0, 2).map((p) => [p.hint.item, p.hint.text.startsWith(`Point ${p.hint.item + 1}:`)]), [[2, true], [1, true]]);
+});
+
+test('the stage timer is 1.5 times the learning path’s 9 minutes, in one place', () => {
+  assert.equal(TIMING.stageLimitS, 810);
+  assert.equal(TIMING.recordCapMs, 30000);
 });
 
 test('a chat part: situation, the opening line, three replies; replies are locked while a line plays', () => {
@@ -46,42 +59,51 @@ test('a chat part: situation, the opening line, three replies; replies are locke
   assert.deepEqual(s.chatMessages.map((m) => [m.from, m.text]), [['npc', "Madam, I'm near the market. Where is your house?"]]);
   assert.equal(transition(s, pick('b')), s); // the opening line is still playing
   s = run(s, 'OPENING_END');
-  assert.equal(s.view, V.CHOICE);
+  assert.deepEqual([s.view, canChoose(s)], [V.CHOICE, true]);
 });
 
-test('each wrong reply: its own answer, expression and feedback, then back to the first line with every reply open', () => {
+test('a first wrong reply: its answer and face, "not quite", and the other two replies stay open', () => {
   for (const [partIndex, start] of [[0, toChoice()], [1, run(partDone(run(initialSession(), 'START')), 'CONTINUE', 'OPENING_END')]]) {
     for (const id of ['a', 'c']) {
       const c = PARTS[partIndex].choices.find((x) => x.id === id);
       let s = run(start, pick(id));
-      assert.deepEqual([s.view, s.selectedChoice, s.portrait], [V.REPLY, id, c.portrait]);
+      assert.deepEqual([s.view, s.selectedChoice, s.portrait, s.tried, s.attemptCount], [V.REPLY, id, c.portrait, [id], 1]);
       assert.deepEqual(s.chatMessages.map((m) => [m.from, m.text]).slice(1), [['me', c.learnerText], ['npc', c.npcText]]);
       assert.equal(transition(s, pick('b')), s); // no second reply while the answer plays
       s = run(s, 'REPLY_END');
-      assert.deepEqual([s.view, isSuccess(s), choiceOf(s).feedback], [V.RESULT, false, c.feedback]);
-      assert.equal(transition(s, { type: 'NEXT' }), s); // a wrong reply never opens Next
-      s = run(s, 'RETRY');
-      assert.deepEqual([s.view, s.selectedChoice, s.portrait, s.chatMessages.length, s.attemptCount, s.partIndex], [V.CHOICE, null, 'neutral', 1, 1, partIndex]);
-      assert.equal(run(s, pick(id)).view, V.REPLY); // the same reply may be tried again: nothing is taken away
+      assert.deepEqual([s.view, s.resolved, isSuccess(s), choiceOf(s).feedback, canChoose(s)], [V.RESULT, null, false, c.feedback, true]);
+      assert.equal(transition(s, { type: 'NEXT' }), s); // a first wrong reply never moves on
+      assert.equal(transition(s, pick(id)), s); // the same wrong reply cannot be chosen again
+      const other = id === 'a' ? 'c' : 'a';
+      const again = run(s, pick(other));
+      assert.deepEqual([again.view, again.tried, again.chatMessages.length, again.chatMessages[1].text], [V.REPLY, [id, other], 3, PARTS[partIndex].choices.find((x) => x.id === other).learnerText]); // the abandoned branch is cleared
+      assert.equal(run(s, pick('b'), 'REPLY_END').resolved, 'correct');
     }
   }
 });
 
-test('the good reply finishes the part; only then does Next move on, and it moves exactly one part', () => {
+test('the good reply finishes the part; NEXT then moves exactly one part', () => {
   let s = run(toChoice(), pick('b'), 'REPLY_END');
-  assert.deepEqual([isSuccess(s), s.portrait, s.completedParts], [true, 'happy', []]);
-  assert.equal(transition(s, { type: 'RETRY' }), s);
+  assert.deepEqual([isSuccess(s), s.resolved, s.portrait, s.completedParts, canChoose(s)], [true, 'correct', 'happy', [], false]);
+  assert.equal(transition(s, pick('a')), s);
   const before = s.sessionId;
   s = run(s, 'NEXT');
-  assert.deepEqual([s.view, s.partIndex, s.completedParts, s.sessionId, s.attemptCount], [V.INTRO, 1, ['A'], before + 1, 0]);
-  assert.equal(transition(s, { type: 'NEXT', sessionId: before }), s); // a second tap from the screen before
+  assert.deepEqual([s.view, s.partIndex, s.completedParts, s.sessionId, s.attemptCount, s.tried], [V.INTRO, 1, ['A'], before + 1, 0, []]);
+  assert.equal(transition(s, { type: 'NEXT', sessionId: before }), s); // a late wait from the screen before
   assert.equal(transition(s, { type: 'NEXT' }), s);
 });
 
-test('retries are unlimited and never choose for the learner', () => {
-  let s = toChoice();
-  for (let i = 0; i < 6; i++) s = run(s, pick(i % 2 ? 'a' : 'c'), 'REPLY_END', 'RETRY');
-  assert.deepEqual([s.view, s.attemptCount, s.selectedChoice], [V.CHOICE, 6, null]);
+test('a second wrong reply: the good reply is shown in the chat with the happy answer, then the part moves on', () => {
+  for (const order of [['a', 'c'], ['c', 'a']]) {
+    let s = run(toChoice(), pick(order[0]), 'REPLY_END', pick(order[1]));
+    assert.deepEqual([s.view, s.attemptCount], [V.REPLY, 2]);
+    s = run(s, 'REPLY_END');
+    assert.deepEqual([s.view, s.resolved, s.portrait, canChoose(s)], [V.RESULT, 'revealed', 'happy', false]);
+    assert.deepEqual(s.chatMessages.map((m) => [m.from, m.text, !!m.shown]).slice(1), [['me', PARTS[0].choices[1].learnerText, true], ['npc', PARTS[0].choices[1].npcText, false]]);
+    assert.equal(transition(s, pick('b')), s); // nothing more to choose
+    s = run(s, 'NEXT');
+    assert.deepEqual([s.view, s.partIndex, s.completedParts], [V.INTRO, 1, ['A']]);
+  }
 });
 
 test('part C: the microphone is not opened on entry; Speak and Type keep their own work', () => {
@@ -101,17 +123,21 @@ test('part C: the microphone is not opened on entry; Speak and Type keep their o
   assert.equal(spoken.view, V.CHECKLIST);
 });
 
-test('an empty response is never wrong: a gentle note, and a way on to the model', () => {
-  let s = run(toInput(), 'SUBMIT');
+test('an empty response is never wrong: a gentle note, and sending nothing again goes on to the model', () => {
+  let s = run(toInput(), { type: 'SET_MODE', mode: 'type' }, 'SUBMIT');
   assert.deepEqual([s.view, s.emptyNotice], [V.INPUT, true]);
-  s = run(s, { type: 'SET_MODE', mode: 'type' }, { type: 'DRAFT', text: '   ' }, 'SUBMIT');
-  assert.deepEqual([s.view, s.emptyNotice], [V.INPUT, true]);
-  s = run(s, 'SKIP_RESPONSE');
+  const typed = run(s, { type: 'DRAFT', text: 'Hospital' });
+  assert.equal(typed.emptyNotice, false); // typing clears the note
+  assert.equal(run(typed, 'SUBMIT').view, V.CHECKLIST);
+  s = run(s, { type: 'DRAFT', text: '   ' }, 'SUBMIT');
+  assert.deepEqual([s.view, s.emptyNotice], [V.INPUT, true]); // only spaces: the same note
+  s = run(s, 'SUBMIT');
   assert.deepEqual([s.view, s.submittedResponse], [V.MODEL, { kind: 'none' }]);
+  assert.equal(run(toInput(), 'SKIP_RESPONSE').view, V.MODEL);
 });
 
-test('a refused or failed microphone leaves the learner free to type or record again', () => {
-  for (const reason of ['denied', 'unsupported', 'failed', 'hidden']) {
+test('a refused, failed or interrupted microphone leaves the learner free to type or record again', () => {
+  for (const reason of ['denied', 'unsupported', 'failed', 'hidden', 'paused']) {
     const s = run(toInput(), 'REC_START', { type: 'REC_FAIL', reason });
     assert.deepEqual([s.view, s.recording, s.micNote], [V.INPUT, 'none', reason]);
     assert.equal(run(s, { type: 'SET_MODE', mode: 'type' }).inputMode, 'type');
@@ -140,40 +166,22 @@ test('self-check: every combination is accepted, none is needed, and the model c
   assert.equal(transition(input, { type: 'SHOW_MODEL' }), input); // the model cannot be reached without going through the response step
 });
 
-test('finishing: all three parts are marked, once', () => {
+test('finishing: all three parts are marked, once; Play again starts afresh with a new session id', () => {
   let s = run(toInput(), 'SKIP_RESPONSE', 'NEXT');
   assert.deepEqual([s.view, s.completedParts, s.typedDraft, s.submittedResponse], [V.COMPLETE, ['A', 'B', 'C'], '', null]);
   assert.equal(transition(s, { type: 'NEXT' }), s);
-  assert.equal(run(s, 'REPLAY').view, V.TEACHING);
+  const again = run(s, 'REPLAY');
+  assert.deepEqual([again.view, again.completedParts, again.sessionId > s.sessionId], [V.TEACHING, [], true]);
 });
 
-test('timeout: only the part in hand restarts, and what was typed, recorded or ticked in it is cleared', () => {
+test('time is up, or Start again: the whole stage starts again and nothing is kept', () => {
   let s = run(toInput(), { type: 'SET_MODE', mode: 'type' }, { type: 'DRAFT', text: 'abc' }, 'SUBMIT', { type: 'TICK', index: 0 });
   const stale = s.sessionId;
-  s = run(s, 'TIMEOUT');
-  assert.deepEqual([s.view, s.partIndex, s.completedParts, s.typedDraft, s.submittedResponse, s.checkedItems.some(Boolean), s.sessionId], [V.TIMEOUT, 2, ['A', 'B'], '', null, false, stale + 1]);
+  s = run(s, 'RESTART');
+  assert.deepEqual([s.view, s.partIndex, s.completedParts, s.typedDraft, s.submittedResponse, s.checkedItems.some(Boolean), s.sessionId > stale], [V.TEACHING, 0, [], '', null, false, true]);
   assert.equal(transition(s, { type: 'SHOW_MODEL', sessionId: stale }), s);
   assert.equal(transition(s, { type: 'REC_READY', sessionId: stale }), s); // a late permission answer
-  s = run(s, 'RESTART_PART');
-  assert.deepEqual([s.view, s.partIndex, s.completedParts], [V.INTRO, 2, ['A', 'B']]);
-  // part A, in the middle of an answer
-  let a = run(toChoice(), pick('a'));
-  a = run(a, 'TIMEOUT', 'RESTART_PART');
-  assert.deepEqual([a.view, a.partIndex, a.chatMessages, a.attemptCount], [V.INTRO, 0, [], 0]);
-});
-
-test('the clock: runs from the situation, through wrong replies, and stops once a part is won', () => {
-  assert.equal(isTimed(initialSession()), false); // the teaching card is outside the limit
-  const intro = run(initialSession(), 'START');
-  assert.equal(isTimed(intro), true);
-  const wrong = run(toChoice(), pick('a'), 'REPLY_END');
-  assert.equal(isTimed(wrong), true);
-  assert.equal(isTimed(run(wrong, 'RETRY')), true);
-  const won = run(toChoice(), pick('b'), 'REPLY_END');
-  assert.equal(isTimed(won), false);
-  assert.equal(transition(won, { type: 'TIMEOUT' }), won); // a finished part is never restarted
-  const model = run(toInput(), 'SKIP_RESPONSE');
-  assert.equal(isTimed(model), true); // part C is timed until Continue
-  const done = run(model, 'NEXT');
-  assert.equal(transition(done, { type: 'TIMEOUT' }), done);
+  // in the middle of a reply
+  const a = run(toChoice(), pick('a'), 'RESTART');
+  assert.deepEqual([a.view, a.chatMessages, a.attemptCount, a.tried], [V.TEACHING, [], 0, []]);
 });

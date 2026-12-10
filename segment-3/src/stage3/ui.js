@@ -1,6 +1,12 @@
-// The HTML layer over the 3D map: HUD, direction arrows, room boards, landmark
-// labels, the portrait marker, feedback toast, start and completion overlays.
+// The page around the map and the HTML over it. The frame is the shared lesson
+// kit (shared/lesson/lesson.js): its header holds the progress dots, Hint,
+// Pause (with "Start again"), Listen (the Senior's directions again) and the
+// timer; its instruction panel says what to do; its feedback bar says "That's
+// it!" or "Not quite". The map fills the body. Over the map: the goal, the
+// stars, the landmark labels, the portrait marker, the direction arrows, the
+// room boards, the no-sound transcript, and the start and completion overlays.
 import { icons } from '../ui/icons.js';
+import { createLesson } from '../../../shared/lesson/lesson.js';
 import { ROOMS, SIGNS } from './map.js';
 const face = new URL('../assets/art/stage3/ananya-face.png', import.meta.url).href;
 
@@ -8,14 +14,9 @@ const arrow = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 38V11M13
 const star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.500 6.100 20.600l1.200-6.500L2.500 9.500l6.600-.900z"/></svg>';
 export const DIR_LABEL = { straight: 'Go straight', left: 'Turn left', right: 'Turn right' };
 
-export function buildUi(root, completionArt) {
-  root.insertAdjacentHTML('beforeend', `
-<header class="topbar">
-  <div class="topbar__side"><a class="tb-back" href="./path.html" aria-label="Back to the learning path">${icons.back}<span>Back</span></a></div>
-  <a class="tb-place" href="./path.html" aria-label="Find Room 12. Go to the learning path">${icons.chat}<span>Find Room 12</span></a>
-  <div class="topbar__side topbar__side--end"></div>
-</header>
-<div class="panel"><div class="panel__body">
+export function buildUi(root, completionArt, lessonOptions) {
+  const lesson = createLesson(root, { title: 'Find Room 12', backUrl: './path.html', ...lessonOptions });
+  lesson.body.innerHTML = `
 <div class="stage g3" data-phase="boot">
   <canvas class="g3-canvas" data-ref="canvas" aria-hidden="true"></canvas>
   <p class="sr-only" aria-live="polite" data-ref="live"></p>
@@ -29,11 +30,7 @@ export function buildUi(root, completionArt) {
 
   <p class="g3-goal" data-ref="goal">Help Ananya reach <b>Room 12</b></p>
   <div class="g3-stars" data-ref="stars" role="img" aria-label="0 of 3 stars">${[0, 1, 2].map(() => `<i>${star}</i>`).join('')}</div>
-  <p class="g3-toast" data-ref="toast" hidden></p>
   <p class="g3-transcript" data-ref="transcript" hidden></p>
-
-  <button type="button" class="btn secondary g3-reset" data-ref="reset">${icons.replay}<span>Reset</span></button>
-  <button type="button" class="btn secondary g3-ask" data-ref="ask">${icons.speaker}<span>Ask again</span></button>
 
   <div class="g3-start" data-ref="startOverlay">
     <div class="g3-start__card">
@@ -55,10 +52,10 @@ export function buildUi(root, completionArt) {
     </div>
   </div>
   <p class="g3-fallback" data-ref="fallback" hidden>This game needs 3D graphics, which this device or browser has turned off.</p>
-</div>
-</div></div>`);
+</div>`;
   const r = {};
   root.querySelectorAll('[data-ref]').forEach((el) => (r[el.dataset.ref] = el));
+  r.lesson = lesson;
   r.stage = root.querySelector('.stage');
   r.arrows = Object.fromEntries([...root.querySelectorAll('.g3-arrow')].map((b) => [b.dataset.dir, b]));
   r.rooms = Object.fromEntries([...root.querySelectorAll('.g3-room')].map((b) => [b.dataset.room, b]));

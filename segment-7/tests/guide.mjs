@@ -90,12 +90,14 @@ const inside = (a, b, slack = 1) => a && b && a.x >= b.x - slack && a.y >= b.y -
 const apart = (a, b) => !a || !b || a.r <= b.x || b.r <= a.x || a.b <= b.y || b.b <= a.y;
 const opacity = (p, sel) => p.evaluate((s) => Number(getComputedStyle(document.querySelector(s)).opacity), sel);
 
-/** Jump to a screen, press its narration button, and check she speaks it. */
+/** Jump to a screen, press its narration button (in the lesson layout often Listen in the header, '.lk-listen'), and check she speaks it.
+ *  A screen whose narration has already started by itself is not pressed again. */
 async function speaks(p, label, { screen, press, place, clip, during = null }) {
   await jump(p, screen);
   await p.waitForFunction(([h, want]) => window[h].guide().place === want, [`stage${p.n}`, place], { timeout: 8000 }).catch(() => {});
   check(`${label}: she is ${place === 'tall' ? 'beside the card' : place === 'badge' ? 'in the round picture' : 'in the corner'}`, (await guide(p)).place === place, JSON.stringify(await guide(p)));
-  if (press) await p.click(press);
+  await p.waitForTimeout(300);
+  if (press && !(await guide(p)).speaking) await p.click(press);
   const on = await speaking(p, true);
   const g = await guide(p);
   check(`${label}: she speaks ${clip}`, on && g.clip === `assets/audio/${clip}`, JSON.stringify(g));
@@ -112,12 +114,13 @@ console.log('\n# Stage 2: Ask Before You Guess');
 {
   const p = await open(browser, 2);
   await ready(p);
-  await speaks(p, 'intro', { screen: 'intro', press: '[data-act="listen"]', place: 'tall', clip: 'intro/narrator' });
+  await speaks(p, 'intro', { screen: 'intro', press: '[data-act="start"]', place: 'tall', clip: 'intro/narrator' });
   check('intro: when the line ends her mouth closes', (await speaking(p, false)) && (await guide(p)).mouth === 'X');
-  check('intro: the stage itself moved on (Start is ready)', await p.isEnabled('[data-act="start"]'));
+  check('intro: the stage moves on by itself after her line', await p.waitForFunction(() => window.stage2.screen() === 'teach', null, { timeout: 8000 }).then(() => true, () => false));
 
   await jump(p, 'chemist:fast');
-  await p.click('[data-act="play-fast"]');
+  // the fast line plays by itself now (no button); Listen plays it if the browser held it back
+  if (!(await p.waitForFunction(() => window.__sound.now.size === 1, null, { timeout: 3000 }).then(() => true, () => false))) await p.click('.lk-listen');
   await p.waitForFunction(() => window.__sound.now.size === 1);
   await p.waitForTimeout(500);
   let g = await guide(p);
@@ -130,7 +133,7 @@ console.log('\n# Stage 2: Ask Before You Guess');
     clip: 'chemist/correct',
     during: async () => check('answer feedback: she comes into view while she speaks', await p.waitForFunction(() => Number(getComputedStyle(document.querySelector('.stage > .guide')).opacity) > 0.9, null, { timeout: 1000 }).then(() => true, () => false)),
   });
-  check('answer feedback: she covers neither the progress dots nor the sound buttons', apart(await box(p, '.stage > .guide'), await box(p, '.s2-dots')) && apart(await box(p, '.stage > .guide'), await box(p, '.hud')));
+  check('answer feedback: she covers neither the answers nor the captions button', apart(await box(p, '.stage > .guide'), await box(p, '[data-act="answer"]')) && apart(await box(p, '.stage > .guide'), await box(p, '[data-act="cc"]')));
   await speaking(p, false);
   await p.waitForTimeout(400);
   check('answer feedback: she leaves when the line is over', (await opacity(p, '.stage > .guide')) === 0);
@@ -147,7 +150,7 @@ console.log('\n# Stage 3: Speak in the Gap');
 {
   const p = await open(browser, 3);
   await ready(p);
-  await speaks(p, 'intro', { screen: 'intro', press: '[data-act="listen"]', place: 'tall', clip: 'intro' });
+  await speaks(p, 'intro', { screen: 'intro', press: '[data-act="start"]', place: 'tall', clip: 'intro' });
   check('no script errors', p.errors.length === 0, p.errors.join(' | '));
   await p.context().close();
 }
@@ -157,7 +160,7 @@ console.log('\n# Stage 4: Words Around the Word');
 {
   const p = await open(browser, 4);
   await ready(p);
-  await speaks(p, 'teaching card', { screen: 'teach', press: '[data-act="narrate"]', place: 'tall', clip: 'intro' });
+  await speaks(p, 'teaching card', { screen: 'teach', press: '.lk-listen', place: 'tall', clip: 'intro' });
   await speaks(p, 'sentence', { screen: 'corridor:ask', press: '[data-act="speak"]', place: 'pop', clip: 'questions/corridor' });
   await speaks(p, 'word library', { screen: 'library', press: '[data-act="say"]', place: 'badge', clip: 'vocab/excuse-me' });
   check('word library: the whole list still fits under the heading', inside(await box(p, '.s4-cards li:last-child'), await box(p, '.frame')));
@@ -170,7 +173,7 @@ console.log('\n# Stage 4: Words Around the Word');
     await q.click('[data-act="speak"]');
     await speaking(q, true);
     const words = await q.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.s4-prompt')); const b = r.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; });
-    check(`sentence at ${sizeName(viewport)}: she is clear of the instruction, the dots and the speaker button`, apart(await box(q, '.s4-q > .guide'), words) && apart(await box(q, '.s4-q > .guide'), await box(q, '.s4-dots')) && apart(await box(q, '.s4-q > .guide'), await box(q, '.s4-speak')));
+    check(`sentence at ${sizeName(viewport)}: she is clear of the note, the sentence and the speaker button`, apart(await box(q, '.s4-visual > .guide'), words) && apart(await box(q, '.s4-visual > .guide'), await box(q, '.s4-sentence')) && apart(await box(q, '.s4-visual > .guide'), await box(q, '.s4-speak')));
     await q.context().close();
   }
 }
@@ -180,8 +183,8 @@ console.log('\n# Stage 5: Say It Another Way');
 {
   const p = await open(browser, 5);
   await ready(p);
-  await speaks(p, 'checklist', { screen: 'teach', press: '[data-act="narrate"]', place: 'tall', clip: 'narrator_intro' });
-  await p.click('[data-act="narrate"]'); // Stop
+  await speaks(p, 'checklist', { screen: 'teach', press: '.lk-listen', place: 'tall', clip: 'narrator_intro' });
+  await p.click('.lk-listen'); // Listen again while she speaks: Stop
   check('Stop: her mouth closes at once', await p.waitForFunction(() => !window.stage5.guide().speaking && window.stage5.guide().mouth === 'X', null, { timeout: 400 }).then(() => true, () => false));
   await jump(p, 'A:choose');
   await p.waitForTimeout(600);
@@ -196,7 +199,7 @@ console.log('\n# Stage 6: Join Your Ideas');
 {
   const p = await open(browser, 6);
   await ready(p);
-  await speaks(p, 'three words', { screen: 'teach', press: '[data-act="narrate"]', place: 'tall', clip: 'teach-intro' });
+  await speaks(p, 'three words', { screen: 'teach', press: '.lk-listen', place: 'tall', clip: 'teach-intro' });
   await speaks(p, 'an example sentence', { screen: 'teach', press: '[data-act="example"][data-value="different"]', place: 'tall', clip: 'teach-but' });
   await jump(p, 'listen');
   await p.click('[data-act="voice"]');
@@ -223,8 +226,11 @@ console.log('\n# Stage 7: Write It Joined');
 console.log('\n# Stage 1: Meet Meera');
 {
   const p = await open(browser, 1);
+  await p.waitForFunction(() => typeof window.meetMeera === 'object', null, { timeout: 10000 }).catch(() => {});
   await p.waitForTimeout(1500);
   check('Stage 1 has no narrator lines, so her files are never asked for', !p.requests.some((r) => /segment-3\/(narrator\.js|assets\/narrator)/.test(r.url)));
+  check('Stage 1 is in the lesson layout and shows no place for her', await p.evaluate(() => document.querySelector('.lk-title')?.textContent === 'Meet Meera' && !document.querySelector('.guide, .has-guide')));
+  check('Stage 1: no script errors', p.errors.length === 0, p.errors.join(' | '));
   await p.context().close();
 }
 
@@ -237,13 +243,14 @@ for (const [n, screen] of [[2, 'intro'], [2, 'done'], [3, 'intro'], [4, 'teach']
     await jump(p, screen);
     await p.waitForFunction((h) => window[h].guide().place === 'tall', `stage${n}`, { timeout: 8000 }).catch(() => {});
     await p.waitForTimeout(350);
-    const frame = await box(p, '.frame');
+    // Stage 2's cards lie over its whole work area (the picture above, the card over it), not inside the picture
+    const frame = await box(p, n === 2 ? '.s2' : '.frame');
     const her = await box(p, '.guided > .guide');
     const card = await box(p, '.guided > .card');
-    const button = await box(p, '.guided .btn--primary');
+    const button = await box(p, '.guided .btn--primary'); // a teaching card in the lesson layout may have none: it moves on by itself
     const portrait = viewport.height > viewport.width;
     const joined = her && card && (portrait ? Math.abs(her.x + her.w / 2 - (card.x + card.w / 2)) < 2 && her.y < card.y && her.b > card.y : Math.abs(her.r - card.x) < 1.5 && Math.abs(her.y - card.y) < 1.5 && Math.abs(her.b - card.b) < 1.5);
-    check(`Stage ${n} ${screen} at ${sizeName(viewport)}: she and the card fit the screen as one piece, button in view`, inside(her, frame) && inside(card, frame) && inside(button, frame) && joined && her.w >= 44, JSON.stringify({ her, card, frame }));
+    check(`Stage ${n} ${screen} at ${sizeName(viewport)}: she and the card fit the screen as one piece, button in view`, inside(her, frame) && inside(card, frame) && (!button || inside(button, frame)) && joined && her.w >= 44, JSON.stringify({ her, card, frame }));
     await p.context().close();
   }
 }
@@ -253,7 +260,7 @@ console.log('\n# Reduced motion');
 {
   const p = await open(browser, 5, { reducedMotion: 'reduce' });
   await ready(p);
-  await speaks(p, 'with reduced motion', { screen: 'teach', press: '[data-act="narrate"]', place: 'tall', clip: 'narrator_intro' });
+  await speaks(p, 'with reduced motion', { screen: 'teach', press: '.lk-listen', place: 'tall', clip: 'narrator_intro' });
   await p.context().close();
 }
 
@@ -268,7 +275,7 @@ for (const [what, block] of [['her artwork', '**/segment-3/assets/narrator/**'],
   const card = await box(p, '.card');
   const frame = await box(p, '.frame');
   check(`without ${what}: the card is in the middle as before`, card && Math.abs(card.x + card.w / 2 - (frame.x + frame.w / 2)) < 2);
-  await p.click('[data-act="narrate"]');
+  if (!(await p.evaluate(() => window.__sound.now.size))) await p.click('.lk-listen');
   await p.waitForFunction(() => window.__sound.now.size === 1);
   check(`without ${what}: the narration still plays`, true);
   await p.click('[data-act="start"]');

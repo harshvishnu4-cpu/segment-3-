@@ -57,8 +57,9 @@ export function buildMap(scene) {
   const disposables = [];
   const track = (o) => (disposables.push(o), o);
 
-  // ground under everything, so the map sits on a soft cream sheet
-  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(80, 80)), track(lambert(C.ground)));
+  // ground under everything, so the map sits on a soft cream sheet (wide
+  // enough that its edge never shows, even on a very wide, short stage)
+  const ground = new THREE.Mesh(track(new THREE.PlaneGeometry(200, 120)), track(lambert(C.ground)));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(-3, -0.06, 3);
   scene.add(ground);

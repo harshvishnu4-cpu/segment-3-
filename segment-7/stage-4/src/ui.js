@@ -1,6 +1,7 @@
 // Everything on screen. It keeps no progress of its own: main.js hands it the
-// session and it reports taps through onAction(name, value). The shell (top
-// bar, panel, buttons, cards) is the one Stages 1 to 3 use.
+// session and it reports taps through onAction(name, value). The screen layout
+// (header with dots, Hint, Pause, Listen and timer; instruction panel; feedback
+// bar) is the shared lesson kit, shared/lesson/lesson.js.
 //
 // One question screen plays all five sentences. A screen is built once; small
 // changes inside it (a highlight, a chosen card, the feedback line) are patched,
@@ -10,6 +11,7 @@ import { TITLE, TEACH, QUESTIONS, VOCAB, PROMPT, PROMPT_NOTE, COPY, revealedFeed
 import { S, STEP, canChoose, isOpen } from './state-machine.js';
 import { tokenize, inSpans, createHighlighter } from './highlight.js';
 import { withGuide } from '../../src/guide.js';
+import { createLesson } from '../../../shared/lesson/lesson.js';
 
 const svg = (body, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const L = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -24,29 +26,31 @@ const ICON = {
   info: svg(`<circle cx="12" cy="12" r="9" ${L}/><path ${L} stroke-width="2.800" d="M12 11v5.500"/><circle cx="12" cy="7.600" r="1.500" fill="currentColor"/>`),
   book: svg(`<path ${L} d="M4 5.500A2.500 2.500 0 0 1 6.500 3H20v15H6.500A2.500 2.500 0 0 0 4 20.500z"/><path ${L} d="M4 20.500A2.500 2.500 0 0 0 6.500 21H20M9 8h7"/>`),
 };
+/** What the feedback bar says for this session, or null. */
+export function feedbackFor(s) {
+  if (s.screen !== S.QUESTION) return null;
+  const q = QUESTIONS[s.questionIndex];
+  if (s.resolved === 'correct') return { kind: 'good', text: q.correctFeedback.replace(/^Yes\.\s*/, '') };
+  if (s.resolved === 'revealed') return { kind: 'shown', text: revealedFeedback(q) };
+  if (s.attemptCount === 1) return { kind: 'fix', text: q.wrongFeedback };
+  return null;
+}
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
-  app.innerHTML = `
-    <header class="topbar">
-      <div class="topbar__side"><a class="tb-back" href="${esc(backUrl)}" aria-label="Back to the learning path">${ICON.back}<span>Back</span></a></div>
-      <div class="tb-place">${ICON.chat}<span>${esc(TITLE)}</span></div>
-      <div class="topbar__side topbar__side--end"><span class="tb-status"></span></div>
-    </header>
-    <div class="panel"><div class="panel__body">
+export function createUI(app, { onAction, onHighlight, backUrl, imageUrl, lessonHooks = {}, timeLimit = 0 }) {
+  const lesson = createLesson(app, { title: TITLE, backUrl, steps: QUESTIONS.length, timeLimit, ...lessonHooks });
+  lesson.body.innerHTML = `
     <div class="frame s4" data-screen="TEACHING">
-      <ol class="s4-dots" hidden>${QUESTIONS.map(() => '<li></li>').join('')}</ol>
       <div class="s4-main"></div>
       <div class="sheet" hidden></div>
       <p class="sr-only" role="status" aria-live="polite"></p>
-    </div>
-    </div></div>`;
+    </div>`;
   const $ = (sel) => app.querySelector(sel);
   const frame = $('.frame');
   const main = $('.s4-main');
   const sheet = $('.sheet');
   const live = $('.sr-only');
-  const dots = $('.s4-dots');
 
   app.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]');
@@ -55,6 +59,7 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
   });
 
   let built = ''; // which screen is in the DOM
+  let shownFeedback = '';
   let highlighter = null;
   let current = null; // the session being shown, for the highlighter to read
   const focusIn = (root, sel) => {
@@ -87,10 +92,11 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
   function buildQuestion(s) {
     const q = QUESTIONS[s.questionIndex];
     main.innerHTML = `
-      <section class="s4-q" aria-label="Sentence ${s.questionIndex + 1} of ${QUESTIONS.length}">
+      <section class="s4-q lk-cols" aria-label="Sentence ${s.questionIndex + 1} of ${QUESTIONS.length}">
+        <div class="lk-card s4-visual">
         <div class="guide" data-guide="pop"></div>
         <div class="s4-help">
-          <p class="s4-prompt" id="s4-prompt">${esc(PROMPT)} <span>${esc(PROMPT_NOTE)}</span></p>
+          <p class="s4-prompt" id="s4-prompt">${esc(PROMPT_NOTE)}</p>
           <button class="s4-clear" type="button" data-act="clear" disabled>${esc(COPY.clear)}</button>
         </div>
         <div class="s4-line">
@@ -102,15 +108,12 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
             <p class="s4-cluenote" hidden>The underlined words are the clues.</p>
           </div>
         </div>
-        <div class="s4-pick">
-          <p class="s4-ask" id="s4-ask">${esc(COPY.ask(q.target))}</p>
+        </div>
+        <div class="lk-card s4-pick">
+          <p class="s4-ask" id="s4-ask">${esc(COPY.choose)}</p>
           <div class="s4-opts" role="group" aria-labelledby="s4-ask">${q.options
             .map((o) => `<button class="s4-opt" type="button" data-act="select" data-value="${o.id}"><span class="s4-opt__key" aria-hidden="true">${o.id}</span><span class="s4-opt__label">${esc(o.label)}</span><small class="s4-opt__tag"></small></button>`)
             .join('')}</div>
-        </div>
-        <div class="s4-foot">
-          <p class="s4-fb" role="status" hidden></p>
-          <button class="btn btn--primary btn--big s4-next" type="button" data-act="next" hidden>Continue</button>
         </div>
       </section>`;
     highlighter = createHighlighter(main.querySelector('.s4-sentence'), {
@@ -160,26 +163,13 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
       if (el.innerHTML !== tag) el.innerHTML = tag;
     });
 
-    // feedback: words and an icon, never colour alone
-    const fb = main.querySelector('.s4-fb');
-    let kind = '';
-    let text = '';
-    if (s.resolved === 'correct') [kind, text] = ['good', q.correctFeedback];
-    else if (s.resolved === 'revealed') [kind, text] = ['info', revealedFeedback(q)];
-    else if (s.attemptCount === 1) [kind, text] = ['hint', q.wrongFeedback];
-    const html = text ? `${{ good: ICON.check, info: ICON.info, hint: ICON.look }[kind]}<span>${esc(text)}</span>` : '';
-    if (fb.dataset.kind !== kind || fb.dataset.text !== text) {
-      fb.dataset.kind = kind;
-      fb.dataset.text = text;
-      fb.innerHTML = html;
-      fb.hidden = !text;
-    }
-    const next = main.querySelector('.s4-next');
-    const done = s.step === STEP.RESOLVED;
-    if (next.hidden === done) {
-      next.hidden = !done;
-      next.textContent = s.questionIndex === QUESTIONS.length - 1 ? 'Continue to the word library' : 'Continue';
-      if (done) next.focus({ preventScroll: true });
+    // feedback: in the bar at the bottom, words and an icon, never colour alone
+    const fb = feedbackFor(s);
+    const key = fb ? `${fb.kind}|${fb.text}` : '';
+    if (key !== shownFeedback) {
+      shownFeedback = key;
+      if (fb) lesson.feedback(fb.kind, fb.text);
+      else lesson.clearFeedback();
     }
   }
 
@@ -221,16 +211,12 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
     return withGuide(card(
       `<h1 class="card__title s4-teach__title">${esc(TEACH.title)}</h1>
        <p class="lead s4-teach__say">${esc(TEACH.narration.text)}</p>
-       <div class="s4-example${v.exampleShown && !on ? ' is-shown' : ''}">
+       <div class="s4-example${v.exampleShown ? ' is-shown' : ''}">
          <p class="s4-example__line">${esc(ex.before)}<span class="s4-example__clue">${esc(ex.clue)}</span>${esc(ex.middle)}<b>${esc(ex.target)}</b>${esc(ex.after)}</p>
          <svg class="s4-example__arrow" viewBox="0 0 120 60" aria-hidden="true"><path d="M6 44C34 8 78 6 106 30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="1"/><path d="M92 20l16 11-19 6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
          ${picture(TEACH.image, TEACH.alt, 's4-example__img')}
        </div>
-       <p class="s4-teach__support">${esc(TEACH.support)}</p>
-       <div class="actions actions--row">
-         <button class="btn btn--ghost${on ? ' is-playing' : ''}" type="button" data-act="narrate" ${v.introSound ? '' : 'disabled'}>${on ? ICON.stop : ICON.speaker}${on ? 'Stop' : v.introSound ? 'Listen' : 'No sound'}</button>
-         <button class="btn btn--primary btn--big" type="button" data-act="continue">Continue</button>
-       </div>`,
+       <p class="s4-teach__support">${esc(TEACH.support)}</p>`,
       'card--wide s4-teach',
     ));
   }
@@ -240,9 +226,7 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
       live.textContent = '';
       requestAnimationFrame(() => (live.textContent = text));
     },
-    setStatus(text) {
-      $('.tb-status').textContent = text;
-    },
+    lesson,
 
     /** Draws the screen for this session. v holds things that are not progress (what is sounding). */
     render(s, v) {
@@ -251,13 +235,17 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
       const key = `${s.screen}|${s.questionIndex}|${s.attemptId}|${s.entryOrigin}`;
       const fresh = key !== built;
 
-      // five dots: done sentences and the one in hand; they say nothing about right or wrong
-      dots.hidden = s.screen !== S.QUESTION && s.screen !== S.LAPSE;
-      [...dots.children].forEach((li, i) => {
-        const done = s.completedIds.includes(QUESTIONS[i].id);
-        li.className = done ? 'is-done' : i === s.questionIndex ? 'is-current' : '';
-      });
-      dots.setAttribute('aria-label', `${s.completedIds.length} of ${QUESTIONS.length} sentences done`);
+      // five dots in the header: done sentences and the one in hand; they say nothing about right or wrong
+      const asking = s.screen === S.QUESTION || s.screen === S.LAPSE;
+      lesson.setStep(asking ? s.questionIndex : -1, s.screen === S.TEACHING ? 0 : asking ? s.questionIndex : QUESTIONS.length);
+      lesson.instruction(s.screen === S.QUESTION ? `${COPY.ask(QUESTIONS[s.questionIndex].target)} ${PROMPT}` : null);
+      lesson.showHint(s.screen === S.QUESTION && s.attemptCount === 1 && s.step !== STEP.RESOLVED);
+      lesson.setListen(s.screen === S.QUESTION ? v.hasSound : s.screen === S.TEACHING ? v.introSound : false);
+      lesson.setListening(!!v.playing);
+      if (s.screen !== S.QUESTION && shownFeedback) {
+        shownFeedback = '';
+        lesson.clearFeedback();
+      }
 
       if (fresh && highlighter) {
         highlighter.destroy();
@@ -274,10 +262,8 @@ export function createUI(app, { onAction, onHighlight, backUrl, imageUrl }) {
       } else if (fresh) main.innerHTML = '';
 
       if (s.screen === S.TEACHING) {
-        const had = sheet.contains(document.activeElement) && document.activeElement.dataset.act;
         sheet.hidden = false;
         sheet.innerHTML = teachingCard(v);
-        focusIn(sheet, fresh || !had ? '[data-act="continue"]' : `[data-act="${had}"]:not(:disabled)`);
       } else if (s.screen === S.LAPSE) {
         if (fresh) {
           sheet.hidden = false;

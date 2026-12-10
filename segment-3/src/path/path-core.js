@@ -1,131 +1,199 @@
-// Learning path: a winding map of round stage buttons, top to bottom, joined
-// by a continuous curved trail. Choosing a stage shows its card: beside the map on a wide
-// screen, under the stage on a narrow one.
+// Learning path, as in the roadmap design (shared/lesson/README.md, section 5).
+// Left: a small line, the segment's name, "Your N stages", and the stages in a
+// column joined by a grey line. A green line runs from the heading down to the
+// chosen stage, where the marker (the mascot, when its picture is supplied)
+// sits on the dot; the chosen stage's name is a white card. Right: one large
+// card with the chosen stage's name, what it is about, two facts, Start and its
+// picture in dashed rings. On a narrow screen the card opens under the stage.
 // Shared by every segment: each segment's path page calls startPath() with its
-// own list of stages and storage keys (see ./path.js and segment-7/src/path.js).
+// own stages.js (see ./path.js and segment-7/src/path.js).
 //
-// Stages are done in order: the first one not done yet is "next", and the ones
-// after it are locked (a grey disc with a star) until it is finished. A stage
-// that is already done can always be opened again. A segment whose stages may
-// be done in any order exports IN_ORDER = false from its stages.js.
+// Stages are done in order: the first one not done yet is "Up next" and the
+// ones after it are locked until it is finished (tapping one only shakes it).
+// A stage that is done can always be opened again. A segment whose stages may
+// be done in any order exports IN_ORDER = false.
 import { gsap } from '../../lib/gsap.min.js';
 import { confetti, liftCover, reducedMotion } from '../ui/motion.js';
 
-const WAVE = [-0.65, 0.65, -0.1, -0.65, 0.65, -0.1];
-const icon = (body) => `<svg class="node__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
-const STAR = icon('<path d="M12 3.4l2.5 5.3 5.8.8-4.2 4.1 1 5.8-5.1-2.8-5.1 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>');
-const TROPHY = icon('<path d="M7.5 4h9v4.800a4.5 4.5 0 0 1-9 0z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.2 5.600H4.300v1.200a3.300 3.300 0 0 0 3.300 3.300M16.800 5.600h2.900v1.200a3.300 3.300 0 0 1-3.300 3.300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 13.600v3.600M8.300 19.400h7.400" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/>');
+const svg = (body, cls = 'road__icon') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
+const L = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+const TICK = svg(`<path ${L} stroke-width="3.2" d="M5 12.5l4.5 4.5L19 7.5"/>`);
+const LOCK = svg(`<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path ${L} d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>`);
+const PLAY = svg('<path fill="currentColor" d="M8 5.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.8l-11-6.8A1 1 0 0 0 8 5.2z"/>', 'road__play');
 
-export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clearStage, IN_ORDER = true }) {
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** minutes, kind, fact: from the stage's own fields, or worked out from its "contents" line. */
+const minutesOf = (s) => s.minutes ?? Number((s.contents || '').match(/about (\d+(?:\.\d+)?) minutes?/)?.[1] || 0);
+const kindOf = (s) => s.kind ?? cap((s.contents || '').split(' · ')[0] || 'Stage');
+function factOf(s) {
+  if (s.fact) return s.fact;
+  const m = (s.contents || '').split(' · ')[0].match(/^(\d+)\s+(.+)$/);
+  return m ? [m[1], m[2]] : null;
+}
+/** The stage's time limit: 1.5 times its minutes, as each stage's own timer. */
+function limitOf(s) {
+  const t = minutesOf(s) * 1.5;
+  if (!t) return '';
+  const whole = Math.floor(t);
+  return `${whole}${t - whole >= 0.5 ? '½' : ''} min`;
+}
+/** A long name gets a smaller title, so it never runs out of its column. */
+const titleSize = (name) => (name.length <= 12 ? 72 : name.length <= 18 ? 60 : 52);
+
+export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clearStage, IN_ORDER = true, PATH_HEAD = null, MASCOT = null }) {
   const RM = reducedMotion();
   const $ = (id) => document.getElementById(id);
   const map = $('map');
-  const nodes = $('nodes');
+  const list = $('nodes');
   const aside = $('aside');
+  const track = list.parentElement;
   const wide = window.matchMedia('(min-width: 900px)');
 
   const progress = readProgress();
-  const stops = [...STAGES.map((s) => ({ ...s, done: progress[s.id] === 'done' })), { id: 'finish', finish: true, name: 'Segment complete' }];
-  const allDone = stops.every((s) => s.finish || s.done);
-  const firstOpen = stops.findIndex((s) => !s.done && !s.soon && !s.finish);
-  const status = (s, i) => (s.finish ? 'finish' : s.done ? 'done' : s.soon ? 'soon' : i === firstOpen ? 'next' : IN_ORDER ? 'locked' : 'open');
-  // a number on a stage that can be opened; a star on one that cannot yet; a cup at the end
-  const face = (s, st) => (st === 'finish' ? TROPHY : st === 'locked' || st === 'soon' ? STAR : `<span class="node__num">${s.stage}</span>`);
+  const stops = STAGES.map((s) => ({ ...s, done: progress[s.id] === 'done' }));
+  const firstOpen = stops.findIndex((s) => !s.done && !s.soon);
+  const status = (s, i) => (s.done ? 'done' : s.soon ? 'soon' : i === firstOpen ? 'next' : IN_ORDER ? 'locked' : 'open');
+  const closed = (st) => st === 'locked' || st === 'soon';
 
-  // ---- build the stops ----
+  // ---- heading ----
+  if (PATH_HEAD) {
+    if ($('road-crumb')) $('road-crumb').textContent = PATH_HEAD.crumb;
+    if ($('road-seg')) $('road-seg').textContent = PATH_HEAD.title;
+  }
+  $('road-title').textContent = `Your ${STAGES.length} stage${STAGES.length === 1 ? '' : 's'}`;
+
+  // ---- the grey line, the green line and the marker ----
+  const line = document.createElement('i');
+  line.className = 'road__line';
+  const green = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  green.setAttribute('class', 'road__green');
+  green.innerHTML = '<path/>';
+  const marker = document.createElement('span');
+  marker.className = 'road__marker';
+  marker.innerHTML = MASCOT ? `<img src="${esc(MASCOT)}" alt="" draggable="false">` : '<i></i>';
+  [line, green, marker].forEach((el) => el.setAttribute('aria-hidden', 'true'));
+  track.prepend(line, green);
+  track.append(marker);
+
+  // ---- the stages ----
   const items = stops.map((s, i) => {
     const st = status(s, i);
     const li = document.createElement('li');
-    li.className = `node is-${st}${s.finish && allDone ? ' is-complete' : ''}`;
-    li.classList.toggle('label-left', WAVE[i % WAVE.length] > 0);
-    li.style.setProperty('--w', WAVE[i % WAVE.length]);
-    const label = s.finish ? 'Finish' : `Stage ${s.stage}: ${s.name}${st === 'done' ? ', done' : st === 'soon' ? ', coming soon' : st === 'locked' ? ', locked' : ''}`;
-    li.innerHTML = `<div class="node__row">
-        ${st === 'next' ? '<span class="node__flag" aria-hidden="true">Start</span>' : ''}
-        <button type="button" class="node__btn" aria-expanded="false" aria-label="${label}">${face(s, st)}</button>
-        <span class="node__name" aria-hidden="true">${s.finish ? '<strong>Finish</strong>' : s.soon ? `<small>Stage ${s.stage}</small>` : `<small>Stage ${s.stage}</small><strong>${s.name}</strong>${s.contents ? `<small>${s.contents.split(' · ').at(-1)}</small>` : ''}`}</span>
-      </div>
-      <section class="node__card" hidden></section>`;
-    li.querySelector('.node__btn').addEventListener('click', () => select(i === chosen ? -1 : i));
-    nodes.append(li);
+    li.className = `road__stop is-${st}`;
+    const minutes = minutesOf(s);
+    const time = minutes ? ` · ${minutes}${s.spread ? ` ± ${s.spread}` : ''} min` : '';
+    const state = { next: 'Up next', done: 'Done', locked: 'Locked', soon: 'Coming soon' }[st] || '';
+    const tag = st === 'next' ? ' · <b class="road__next">Up next</b>' : st === 'done' ? ' · <b class="road__done">Done</b>' : closed(st) ? ` · ${state}` : '';
+    li.innerHTML = `
+      <button type="button" class="road__row" aria-expanded="false" aria-label="Stage ${s.stage}: ${esc(s.name)}${state ? `, ${state.toLowerCase()}` : ''}">
+        <span class="road__num">${s.stage}</span>
+        <span class="road__dot">${st === 'done' ? TICK : closed(st) ? LOCK : ''}</span>
+        <span class="road__text"><strong>${esc(s.name)}</strong><small>${s.soon ? 'Being built' : `${esc(kindOf(s))}${time}`}${tag}</small></span>
+      </button>
+      <section class="road__inline" hidden></section>`;
+    li.querySelector('.road__row').addEventListener('click', () => select(i));
+    list.append(li);
     return li;
   });
 
-  // ---- the card under the chosen stop ----
+  // ---- the large card of the chosen stage ----
   function card(i) {
     const s = stops[i];
     const st = status(s, i);
-    const state = { next: 'Up next', done: 'Done', soon: 'Not open yet', locked: 'Locked' }[st] || '';
-    const desc = s.finish ? (allDone ? 'You have finished every stage in this segment.' : 'Finish every stage to complete this segment.') : s.desc;
+    const fact = factOf(s);
+    const limit = limitOf(s);
+    const facts = [fact && `<li><b>${esc(fact[0])}</b><span>${esc(fact[1])}</span></li>`, limit && `<li><b>${limit}</b><span>time limit</span></li>`].filter(Boolean).join('');
     let actions = '';
-    if (st === 'next' || st === 'open') actions = `<button type="button" class="btn primary path-btn" data-act="open"><span>Start</span></button>`;
-    if (st === 'done') actions = `<button type="button" class="btn primary path-btn" data-act="open"><span>Practise again</span></button><button type="button" class="path-link" data-act="reset">Start over</button>`;
+    if (st === 'next' || st === 'open') actions = `<button type="button" class="road__start" data-act="open"><span class="road__disc">${PLAY}</span><span>Start</span></button>`;
+    if (st === 'done')
+      actions = `<button type="button" class="road__start" data-act="open"><span class="road__disc">${PLAY}</span><span>Practise again</span></button><button type="button" class="road__link" data-act="reset">Start over</button>`;
+    const note = closed(st)
+      ? `<p class="road__lock">${LOCK}<span>${st === 'soon' ? 'This stage is being built.' : i === firstOpen + 1 ? `Finish Stage ${stops[firstOpen].stage} to open this stage.` : 'Finish the stages before this one to open it.'}</span></p>`
+      : '';
+    const chip = st === 'done' ? '<p class="road__chip is-done">Done</p>' : closed(st) ? `<p class="road__chip">${st === 'soon' ? 'Coming soon' : 'Locked'}</p>` : '';
+    const art = s.icon ? `<img src="${esc(s.icon)}" alt="" draggable="false">` : `<span class="road__artnum">${s.stage}</span>`;
     return `
-      <p class="details__label">${s.finish ? 'The end of this segment' : `Stage ${s.stage}`}${state ? `<b>${state}</b>` : ''}</p>
-      <h2 class="details__name">${s.finish ? 'Finish' : s.name}</h2>
-      <p class="details__desc">${desc}</p>
-      ${s.contents ? `<ul class="details__facts">${s.contents.split(' · ').map((f) => `<li>${f[0].toUpperCase()}${f.slice(1)}</li>`).join('')}</ul>` : ''}
-      ${actions ? `<div class="details__actions">${actions}</div>` : ''}
-      ${st === 'locked' ? `<p class="details__lock">${STAR}<span>${i === firstOpen + 1 ? `Finish Stage ${stops[firstOpen].stage} to open this stage.` : 'Finish the stages before this one to open it.'}</span></p>` : ''}`;
+      <div class="road__hero">
+        <div class="road__words">
+          ${chip}
+          <h2 class="road__name" style="--t: ${titleSize(s.name)}px">${esc(s.name)}</h2>
+          <p class="road__desc">${esc(s.desc)}</p>
+          ${facts ? `<ul class="road__facts">${facts}</ul>` : ''}
+          ${actions ? `<div class="road__actions">${actions}</div>` : ''}
+          ${note}
+        </div>
+        <div class="road__art" aria-hidden="true">${art}</div>
+      </div>`;
   }
 
-  // one pip per stage: how far along, at a glance
-  $('pips').innerHTML = stops.filter((x) => !x.finish).map((x, k) => `<li class="${x.done ? 'is-done' : k === firstOpen ? 'is-next' : ''}"></li>`).join('');
-
-  // ---- the curved trail that joins the stops ----
-  const trail = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  trail.setAttribute('class', 'map__trail');
-  trail.setAttribute('aria-hidden', 'true');
-  trail.innerHTML = '<path class="map__trail-all"/><path class="map__trail-done"/>';
-  nodes.prepend(trail);
-  function drawTrail() {
-    const box = nodes.getBoundingClientRect();
-    const pts = items.map((li) => {
-      const r = li.querySelector('.node__btn').getBoundingClientRect();
-      return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
-    });
-    const d = (list) =>
-      list.reduce((out, [x, y], k) => {
-        if (!k) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
-        const [px, py] = list[k - 1];
-        const my = (py + y) / 2;
-        return `${out}C${px.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${my.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-      }, '');
-    trail.setAttribute('width', box.width);
-    trail.setAttribute('height', box.height);
-    trail.children[0].setAttribute('d', d(pts));
-    // green as far as the stage to do next
-    const reach = firstOpen >= 0 ? firstOpen : stops.length - 1;
-    trail.children[1].setAttribute('d', reach > 0 ? d(pts.slice(0, reach + 1)) : '');
+  // ---- lines and marker: measured from the dots, so they follow any layout ----
+  function draw() {
+    const box = track.getBoundingClientRect();
+    const head = $('road-title').getBoundingClientRect();
+    const dots = items.map((li) => li.querySelector('.road__dot').getBoundingClientRect());
+    if (!dots.length) return;
+    const cx = (r) => r.left + r.width / 2 - box.left;
+    const cy = (r) => r.top + r.height / 2 - box.top;
+    const x = cx(dots[0]);
+    const top = cy(dots[0]);
+    line.style.left = `${x - 1.5}px`;
+    line.style.top = `${top}px`;
+    line.style.height = `${Math.max(0, cy(dots[dots.length - 1]) - top)}px`;
+    // green: from the heading, round a bend to the left, into the first dot, then down to the chosen one
+    const to = dots[Math.max(0, chosen)];
+    const hy = head.top + head.height * 0.62 - box.top;
+    const hx = head.left - box.left - 8;
+    const bx = x - Math.min(40, Math.max(22, x - 6)); // how far the bend reaches to the left
+    green.setAttribute('width', box.width);
+    green.setAttribute('height', box.height);
+    green.firstElementChild.setAttribute(
+      'd',
+      // it comes into the dot from above, so it never crosses the stage's number
+      `M${hx.toFixed(1)} ${hy.toFixed(1)} H${(bx + 14).toFixed(1)} Q${bx.toFixed(1)} ${hy.toFixed(1)} ${bx.toFixed(1)} ${(hy + 14).toFixed(1)} V${Math.max(hy + 14, top - 48).toFixed(1)} C${bx.toFixed(1)} ${(top - 24).toFixed(1)} ${x.toFixed(1)} ${(top - 40).toFixed(1)} ${x.toFixed(1)} ${(top - 14).toFixed(1)} V${cy(to).toFixed(1)}`,
+    );
+    marker.style.left = `${cx(to)}px`;
+    marker.style.top = `${cy(to)}px`;
   }
 
   let chosen = -1;
   function select(i, { scroll = true } = {}) {
-    if (i < 0 && wide.matches) return; // beside the map there is always a card
+    const st = status(stops[i], i);
+    if (closed(st)) {
+      // a locked stage cannot be chosen: its row only shakes
+      const row = items[i].querySelector('.road__row');
+      if (!RM) gsap.fromTo(row, { x: 0 }, { x: 0, keyframes: { x: [-7, 6, -4, 3, 0] }, duration: 0.42, ease: 'none', clearProps: 'transform' });
+      return;
+    }
     if (chosen >= 0) {
       const old = items[chosen];
       old.classList.remove('is-chosen');
-      old.querySelector('.node__btn').setAttribute('aria-expanded', 'false');
-      old.querySelector('.node__card').hidden = true;
+      old.querySelector('.road__row').setAttribute('aria-expanded', 'false');
+      const inl = old.querySelector('.road__inline');
+      inl.hidden = true;
+      inl.innerHTML = '';
     }
     chosen = i;
+    const li = items[i];
+    const box = wide.matches ? aside : li.querySelector('.road__inline');
     aside.innerHTML = '';
-    if (i >= 0) {
-      const li = items[i];
-      const box = wide.matches ? aside : li.querySelector('.node__card');
-      box.innerHTML = card(i);
-      box.hidden = false;
-      aside.className = `map__aside is-${status(stops[i], i)}`;
-      li.classList.add('is-chosen');
-      li.querySelector('.node__btn').setAttribute('aria-expanded', 'true');
-      if (!RM) gsap.fromTo(box, wide.matches ? { x: 14, opacity: 0 } : { y: -8, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: 0.28, ease: 'power3.out', clearProps: 'transform,opacity' });
-      if (scroll) li.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' });
+    box.innerHTML = card(i);
+    box.hidden = false;
+    aside.className = `road__card is-${st}`;
+    li.classList.add('is-chosen');
+    li.querySelector('.road__row').setAttribute('aria-expanded', 'true');
+    if (!RM) {
+      const words = box.querySelectorAll('.road__words > *');
+      gsap.fromTo(words, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' });
+      const art = box.querySelector('.road__art');
+      if (art) gsap.fromTo(art, { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.6)', clearProps: 'transform,opacity' });
     }
-    drawTrail(); // a card under a stop moves the stops below it
+    if (scroll && !wide.matches) li.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' });
+    draw();
   }
   wide.addEventListener('change', () => select(chosen >= 0 ? chosen : Math.max(0, firstOpen), { scroll: false }));
-  window.addEventListener('resize', drawTrail);
-  document.fonts?.ready.then(drawTrail);
+  window.addEventListener('resize', draw);
+  document.fonts?.ready.then(draw);
 
   // ---- opening a stage: launch cover, then go ----
   function open(stage, button) {
@@ -165,15 +233,20 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     if (btn.dataset.act === 'reset') clearStage(stage.id);
     open(stage, btn);
   });
-  // arrow keys walk along the path
+  // arrow keys walk along the list (locked stages are skipped)
   window.addEventListener('keydown', (e) => {
     const step = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : ['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 0;
-    if (!step) return;
+    if (!step || e.target.closest?.('input, textarea')) return;
     e.preventDefault();
-    const from = chosen >= 0 ? chosen : Math.max(0, firstOpen);
-    const to = Math.max(0, Math.min(stops.length - 1, from + step));
+    let to = chosen >= 0 ? chosen : Math.max(0, firstOpen);
+    for (let k = to + step; k >= 0 && k < stops.length; k += step) {
+      if (!closed(status(stops[k], k))) {
+        to = k;
+        break;
+      }
+    }
     select(to);
-    items[to].querySelector('.node__btn').focus({ preventScroll: true });
+    items[to].querySelector('.road__row').focus({ preventScroll: true });
   });
   // coming back with the browser's Back button: hide a cover left on screen
   window.addEventListener('pageshow', (e) => {
@@ -184,16 +257,12 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     }
   });
 
-  // ---- progress ----
-  const doneCount = stops.filter((s) => s.done).length;
-  $('bar-label').textContent = `${doneCount} of ${STAGES.length} stages done`;
-
   // ---- arrive ----
   let justDone = null;
   try {
     justDone = sessionStorage.getItem(JUST_DONE_KEY);
     sessionStorage.removeItem(JUST_DONE_KEY);
-    // arriving from the Segments screen: its launch cover lifts into the top bar here
+    // arriving from the Segments screen: its launch cover lifts away here
     const arriving = JSON.parse(sessionStorage.getItem(COVER_KEY));
     sessionStorage.removeItem(COVER_KEY);
     if (arriving) liftCover($('cover'), arriving);
@@ -201,20 +270,20 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     /* ignore */
   }
   const doneIndex = stops.findIndex((s) => s.id === justDone && s.done);
-  const start = doneIndex >= 0 ? doneIndex : firstOpen >= 0 ? firstOpen : stops.length - 1;
+  const lastDone = stops.map((s) => s.done).lastIndexOf(true);
+  const start = doneIndex >= 0 ? doneIndex : firstOpen >= 0 ? firstOpen : Math.max(0, lastDone);
   select(start, { scroll: false });
-  // only scroll on arrival if the stage to do next is below the first screenful
-  if (items[start].querySelector('.node__btn').getBoundingClientRect().bottom > map.getBoundingClientRect().bottom - 40) items[start].scrollIntoView({ block: 'center' });
+  // one column (a phone): bring the chosen stage and its card into view
+  if (!wide.matches) items[start].scrollIntoView({ block: 'start' });
 
   if (!RM) {
-    gsap.from('.path__head', { y: -12, opacity: 0, duration: 0.45, ease: 'power3.out', clearProps: 'transform,opacity' });
-    gsap.from(items.map((li) => li.querySelector('.node__row')), { scale: 0.6, opacity: 0, duration: 0.45, stagger: 0.06, delay: 0.15, ease: 'back.out(1.8)', clearProps: 'transform,opacity' });
+    gsap.from(items.map((li) => li.querySelector('.road__row')), { x: -12, opacity: 0, duration: 0.4, stagger: 0.05, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity', onComplete: draw });
   }
 
-  // a stage was just finished: celebrate, then move on to the next stop
+  // a stage was just finished: celebrate, then move on to the next stage
   if (doneIndex >= 0) {
-    const disc = items[doneIndex].querySelector('.node__btn');
-    gsap.delayedCall(0.6, () => confetti(disc));
+    const dot = items[doneIndex].querySelector('.road__dot');
+    gsap.delayedCall(0.6, () => confetti(dot));
     const next = stops.findIndex((s, i) => i > doneIndex && !s.done && !s.soon);
     if (next >= 0) gsap.delayedCall(1.6, () => select(next));
   }

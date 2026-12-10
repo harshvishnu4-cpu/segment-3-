@@ -143,8 +143,14 @@ export function launchCover(cover, from, { kicker, title, index = 0, total = 3 }
 // The second half of the launch cover, for a page that was opened from another
 // page: the cover is already up; let the text go and lift it into the top bar.
 export function liftCover(cover, { kicker, title }) {
-  if (RM() || !cover) return;
-  const topbar = document.querySelector('.topbar')?.offsetHeight || 72;
+  if (!cover) return;
+  if (RM()) {
+    cover.hidden = true; // reduced motion: no lift, and never a cover left on screen
+    return;
+  }
+  // it lifts into the old top bar, or (the lesson layout, which has none) to the navy frame's top edge
+  const bar = document.querySelector('.topbar');
+  const topbar = bar && bar.offsetHeight ? bar.offsetHeight : 10;
   const k = cover.querySelector('.cover__kicker');
   const t = cover.querySelector('.cover__title');
   k.textContent = kicker;

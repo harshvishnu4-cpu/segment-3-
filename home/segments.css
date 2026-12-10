@@ -50,8 +50,8 @@
   border-radius: 50%;
   background: transparent;
   color: #8f95a1;
-  font-family: 'Roboto Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-feature-settings: 'zero' 1;
+  font-family: var(--lk-font);
+  font-variant-numeric: tabular-nums;
   font-size: 15px;
   font-weight: 700;
   will-change: transform;
@@ -102,8 +102,8 @@
 .seg__big {
   position: absolute;
   translate: -50% -50%;
-  color: #1d1f25;
-  font-family: 'Roboto Mono', ui-monospace, monospace;
+  color: var(--lk-navy);
+  font-family: var(--lk-font);
   font-feature-settings: 'zero' 1;
   font-size: 90px;
   font-weight: 700;

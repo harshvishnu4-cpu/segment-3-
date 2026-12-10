@@ -2,12 +2,33 @@
 // are generic; adding or editing a situation only means editing this file.
 
 export const ACTIVITY_ID = 'ask-again';
+export const TITLE = 'Ask Again';
+export const BACK_URL = './path.html';
 export const PHRASE = 'Sorry, could you say that again?';
 export const QUESTION = 'Do you guess, or ask?';
+export const CHOOSE_LABEL = 'Choose one';
+export const SAY_IT = `Say it: “${PHRASE}”`;
+
+// Stage timer and the waits before a screen moves on by itself.
+export const TIMING = {
+  // The learning path says about 10 minutes; the timer allows 1.5 times that.
+  // ?limit=<seconds> overrides it for testing.
+  stageLimitS: 15 * 60,
+  afterLineMs: 1200, // a screen moves on this long after its line has been heard
+  afterRecordingMs: 4000, // after a recording: time to tap "Hear my try" before the reply comes
+};
 
 export const FEEDBACK = {
   ask: 'Good instinct — asking beats guessing.',
   guess: 'Guessing is risky. Let’s try asking instead.',
+};
+
+// The Hint button appears after the learner guesses. It points at the key
+// thing: on the question, the line that was hard to catch; while practising,
+// the line to say.
+export const HINT = {
+  question: (s) => `You did not catch what the ${s.otherName.toLowerCase()} said, so a guess could be wrong. Ask: “${PHRASE}”`,
+  rehearsal: (s) => `Say “${PHRASE}” Then the ${s.otherName.toLowerCase()} says it again, clearly.`,
 };
 
 export const NARRATOR_SCENE = {

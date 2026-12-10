@@ -1,0 +1,543 @@
+/* ==========================================================================
+   Stage 1, "Meet Meera", in the shared lesson layout (shared/lesson/README.md).
+   The header, the instruction panel and the feedback bar belong to the kit;
+   the kit's body holds the 16:9 scene (with its dock and sheets) and, for the
+   two questions, a picture card on the left and an answers card on the right.
+
+   Loaded only by segment-7/index.html, after src/styles.css, and every rule is
+   under body.s1, so no other stage can pick any of it up.
+   ========================================================================== */
+
+/* ---------- while the story runs, the instruction keeps its place ----------
+   The panel shows what to say at a stop and is empty while the story plays;
+   its space is kept, so the scene is the same size at every stop. */
+.s1 .lk-instr.s1-keep[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+.s1 .lk-instr.s1-keep p {
+  min-height: 1.35em;
+}
+
+/* Listen while it plays: the kit's hover colour would wash out the "on" blue (lesson.css has
+   .lk-iconbtn:hover winning over .is-on); kept blue here. */
+.s1 .lk-iconbtn.is-on:hover:not(:disabled) {
+  background: var(--lk-accent-2);
+}
+
+/* ---------- the scene ---------- */
+.s1 .lk-body > .frame {
+  border-radius: var(--lk-r-card);
+  background: #1a1f27;
+  box-shadow: var(--lk-shadow);
+}
+/* subtitles sit on the frame (not inside the picture), so a phone held
+   sideways can put them beside the picture */
+.s1 .subs {
+  bottom: calc(var(--u) * 2.4);
+  background: rgba(14, 26, 64, 0.9);
+  border-radius: max(12px, calc(var(--u) * 1.2));
+}
+.s1 .subs b {
+  color: #c6f1d5;
+}
+/* at a stop the dock is at the bottom: a line heard again (Listen) shows at the top */
+.s1 .frame[data-phase$='_STOP'] .subs {
+  top: calc(var(--u) * 2);
+  bottom: auto;
+}
+.s1 .bubble,
+.s1 .bubble::after {
+  border-color: var(--lk-navy);
+}
+.s1 .bubble {
+  box-shadow: var(--lk-shadow);
+}
+
+/* ---------- the dock at a stop ---------- */
+.s1 .mic__btn {
+  background: var(--lk-navy);
+  box-shadow: var(--lk-shadow);
+}
+.s1 .mic[data-state='rec'] .mic__btn,
+.s1 .mic[data-state='saving'] .mic__btn {
+  background: var(--rec); /* the recording light: the only red on screen */
+}
+.s1 .mic[data-state='off'] .mic__btn {
+  background: #9aa0ab;
+}
+/* without a recording the ring is the time to say it aloud: blue, not green */
+.s1 .mic[data-state='off'] .mic__main,
+.s1 .mic[data-state='idle'] .mic__main {
+  stroke: var(--lk-accent);
+}
+.s1 .mic__extra {
+  stroke: #e08a1e;
+}
+.s1 .mic-status {
+  background: rgba(14, 26, 64, 0.9);
+}
+.s1 .hints {
+  border-radius: var(--lk-r-small);
+  box-shadow: var(--lk-shadow);
+}
+.s1 .hints__label {
+  color: var(--lk-accent);
+}
+.s1 .dock .btn {
+  min-width: max(96px, calc(var(--u) * 9));
+}
+
+/* ---------- sheets and cards over the scene ---------- */
+.s1 .sheet {
+  background: rgba(14, 26, 64, 0.42);
+}
+.s1 .sheet--clear {
+  background: rgba(14, 26, 64, 0.14);
+}
+.s1 .card {
+  border-radius: var(--lk-r-card);
+  box-shadow: var(--lk-shadow-lift);
+}
+.s1 .title,
+.s1 .card__title {
+  color: var(--lk-navy);
+}
+.s1 .card--note {
+  width: min(100%, max(300px, calc(var(--u) * 42)));
+}
+/* "Listen to your run": the marker of what is sounding is blue */
+.s1 .marker {
+  border-radius: var(--lk-r-small);
+  border-color: var(--lk-line);
+}
+.s1 .marker.is-on {
+  border-color: var(--lk-accent);
+  background: #e9edf8;
+  color: var(--lk-navy);
+  box-shadow: none;
+}
+.s1 .review-sub b {
+  color: var(--lk-accent);
+}
+
+/* ---------- the two questions: picture left, answers right ---------- */
+.s1 .s1-check.lk-cols {
+  position: absolute;
+  inset: 0 var(--lk-side);
+  width: auto;
+  height: auto;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+.s1 .s1-visual {
+  display: flex;
+  padding: 16px;
+  container-type: inline-size;
+}
+/* the picture fills its card; the people stand near the middle, so the sides can go */
+.s1 .s1-pic {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: var(--lk-r-small);
+  overflow: hidden;
+  background: #e9edf2;
+}
+.s1 .s1-pic__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.s1 .s1-noart {
+  display: grid;
+  place-items: center;
+  color: var(--lk-muted);
+  font-weight: 600;
+}
+/* the hint: the line said at that moment, its key words marked */
+.s1 .s1-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 0.45em 1em;
+  border-radius: 12px;
+  background: rgba(14, 26, 64, 0.9);
+  color: #fff;
+  font-size: clamp(15px, 2.6cqw, 21px);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+}
+.s1 .s1-caption b {
+  margin-right: 0.35em;
+  color: #c6f1d5;
+}
+.s1 .s1-caption b::after {
+  content: ':';
+}
+.s1 .s1-caption mark {
+  padding: 0 0.15em;
+  border-radius: 4px;
+  background: var(--lk-mark);
+  color: var(--lk-navy);
+  font-weight: 700;
+}
+.s1 .s1-pic.is-hint {
+  animation: s1-hint 1.2s ease 2;
+}
+@keyframes s1-hint {
+  50% {
+    box-shadow: 0 0 0 5px var(--lk-mark-2);
+  }
+}
+.s1 .s1-pick {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  overflow: auto;
+}
+.s1 .s1-ask {
+  color: var(--lk-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.s1 .s1-check .opts {
+  gap: 12px;
+}
+.s1 .s1-check .opt {
+  min-height: 72px;
+  padding: 12px 16px;
+  gap: 14px;
+  border: 2px solid var(--lk-line);
+  border-radius: var(--lk-r-small);
+  background: #fff;
+  box-shadow: none;
+  color: var(--lk-navy);
+  font-size: clamp(17px, 1.6vw, 22px);
+  font-weight: 600;
+}
+.s1 .s1-check .opt__letter {
+  width: 36px;
+  height: 36px;
+  background: var(--lk-navy);
+  color: #fff;
+  font-size: 17px;
+}
+.s1 .s1-check .opt__tag {
+  font-size: 15px;
+}
+.s1 .s1-check .opt__tag .icon {
+  width: 18px;
+  height: 18px;
+}
+.s1 .s1-check .opt:not([aria-disabled='true']):hover {
+  filter: none;
+  border-color: var(--lk-accent);
+  background: #f5f7fd;
+}
+.s1 .s1-check .opt[aria-disabled='true'] {
+  cursor: default;
+  filter: none;
+}
+.s1 .s1-check .opt[aria-disabled='true']:not(.is-right):not(.is-answer):not(.is-wrong) {
+  border-color: var(--lk-line);
+  background: #fff;
+  color: var(--lk-muted);
+}
+.s1 .s1-check .opt[aria-disabled='true']:not(.is-right):not(.is-answer):not(.is-wrong) .opt__letter {
+  background: #c9ceda;
+}
+.s1 .s1-check .opt.is-wrong {
+  border-color: var(--lk-fix);
+  background: var(--lk-fix-soft);
+  color: var(--lk-fix);
+}
+.s1 .s1-check .opt.is-wrong .opt__letter {
+  background: var(--lk-fix);
+}
+.s1 .s1-check .opt.is-right {
+  border-color: var(--lk-good);
+  background: var(--lk-good-soft);
+  color: var(--lk-good);
+}
+.s1 .s1-check .opt.is-answer {
+  border: 2px dashed var(--lk-good);
+  background: #f2fbf5;
+  color: var(--lk-good);
+}
+.s1 .s1-check .opt.is-right .opt__letter,
+.s1 .s1-check .opt.is-answer .opt__letter {
+  background: var(--lk-good);
+}
+
+/* ---------- a phone held sideways: the picture on the left, the dock (or the subtitle) on the right ---------- */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .s1 .lk-body > .frame {
+    width: 100cqw;
+    height: 100cqh;
+    aspect-ratio: auto;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .s1 .stage {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    background: #1a1f27;
+    box-shadow: var(--lk-shadow);
+    --u: calc(16cqh / 9); /* 1% of the picture's width: it is as tall as the frame */
+  }
+  .s1 .subs {
+    left: calc(100cqh * 16 / 9 + 12px);
+    right: 0;
+    top: 50%;
+    bottom: auto;
+    width: auto;
+    max-width: none;
+    transform: translateY(-50%);
+    padding: 12px 16px;
+    border-radius: var(--lk-r-small);
+    background: var(--lk-card);
+    color: var(--lk-navy);
+    box-shadow: var(--lk-shadow);
+    font-size: 16px;
+    text-align: left;
+  }
+  .s1 .subs b {
+    color: var(--lk-accent);
+  }
+  .s1 .frame[data-phase$='_STOP'] .subs {
+    left: calc(100cqh * 8 / 9);
+    right: auto;
+    top: 6px;
+    width: max-content;
+    max-width: calc(100cqh * 16 / 9 - 12px);
+    transform: translateX(-50%);
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .s1 .dock {
+    position: static;
+    transform: none;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    justify-content: center;
+    gap: 6px;
+    animation: none;
+  }
+  .s1 .mic-row {
+    gap: 12px;
+  }
+  .s1 .mic__track {
+    stroke: #d3d7df;
+  }
+  .s1 .hints {
+    padding: 4px 12px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .s1 .hints__label {
+    display: none;
+  }
+  /* with no dock (title, listening back, end card) the picture sits in the middle */
+  .s1 .frame:is([data-phase='INTRO'], [data-phase='REVIEW'], [data-phase='COMPLETE']) {
+    justify-content: center;
+  }
+  .s1 .sheet,
+  .s1 .sheet--clear {
+    padding: 8px;
+    background: transparent;
+  }
+  /* "Now you are Ananya" stands where the dock was, beside the picture */
+  .s1 .frame[data-phase='GUIDED_END'] .sheet {
+    left: calc(100cqh * 16 / 9 + 12px);
+    padding: 0;
+  }
+  .s1 .card {
+    width: min(100%, 640px);
+    gap: 6px;
+    padding: 12px 18px;
+  }
+  .s1 .title {
+    font-size: 24px;
+  }
+  .s1 .card__title {
+    font-size: 20px;
+  }
+  .s1 .lead {
+    font-size: 15px;
+  }
+  .s1 .note {
+    font-size: 13px;
+  }
+  .s1 .actions {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .s1 .btn--big {
+    min-width: 120px;
+    font-size: 16px;
+  }
+  .s1 .markers {
+    gap: 6px;
+  }
+  .s1 .marker {
+    padding: 4px;
+    font-size: 13px;
+  }
+  .s1 .review-sub {
+    min-height: 1.4em;
+    font-size: 14px;
+  }
+  /* questions: still side by side, tighter */
+  .s1 .s1-check.lk-cols {
+    gap: 10px;
+  }
+  .s1 .s1-visual {
+    padding: 10px;
+  }
+  .s1 .s1-pick {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .s1 .s1-ask {
+    display: none;
+  }
+  .s1 .s1-check .opts {
+    gap: 6px;
+  }
+  .s1 .s1-check .opt {
+    min-height: 44px;
+    padding: 6px 10px;
+    gap: 10px;
+    font-size: 15px;
+  }
+  .s1 .s1-check .opt__letter {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  .s1 .s1-check .opt__tag {
+    font-size: 13px;
+  }
+  .s1 .s1-caption {
+    bottom: 6px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- portrait: the picture on top, the dock under it ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .s1 .lk-body > .frame {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .s1 .stage {
+    border-radius: 16px;
+    background: #1a1f27;
+    box-shadow: var(--lk-shadow);
+  }
+  /* the subtitle goes under the picture, where the dock is at a stop */
+  .s1 .subs {
+    top: calc(100cqw * 9 / 16 + 14px);
+    bottom: auto;
+    width: calc(100% - 8px);
+    max-width: none;
+    padding: 12px 16px;
+    border-radius: var(--lk-r-small);
+    background: var(--lk-card);
+    color: var(--lk-navy);
+    box-shadow: var(--lk-shadow);
+    font-size: 17px;
+  }
+  .s1 .subs b {
+    color: var(--lk-accent);
+  }
+  .s1 .frame[data-phase$='_STOP'] .subs {
+    top: 6px;
+    width: max-content;
+    max-width: 96%;
+    padding: 4px 10px;
+    background: rgba(14, 26, 64, 0.9);
+    color: #fff;
+    box-shadow: none;
+    font-size: 13px;
+  }
+  .s1 .frame[data-phase$='_STOP'] .subs b {
+    color: #c6f1d5;
+  }
+  .s1 .mic-status {
+    background: var(--lk-navy);
+  }
+  /* cards (title, "Now you are Ananya", listening back, end card) hang under the picture */
+  .s1 .sheet,
+  .s1 .sheet--clear {
+    top: calc(100cqw * 9 / 16 + 12px);
+    place-items: start center;
+    padding: 0;
+    background: transparent;
+  }
+  /* questions: the picture card above the answers card */
+  .s1 .s1-check.lk-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 10px;
+    overflow: auto;
+  }
+  .s1 .s1-visual {
+    padding: 12px;
+  }
+  .s1 .s1-pic {
+    flex: none;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+  .s1 .s1-pick {
+    padding: 14px 16px;
+    gap: 10px;
+    overflow: visible;
+  }
+  .s1 .s1-check .opt {
+    min-height: 56px;
+    font-size: 17px;
+  }
+  .s1 .s1-caption {
+    bottom: 8px;
+    font-size: 14px;
+  }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .s1 .s1-pic.is-hint {
+    animation: none;
+    box-shadow: 0 0 0 5px var(--lk-mark-2);
+  }
+}

@@ -1,11 +1,14 @@
 import { chromium } from 'playwright-core';
+// The narrator rig on its demo page. Needs Google Chrome and a static server in the
+// repository root (python3 -m http.server 5173); BASE_URL (or DEMO_URL) overrides
+// the address of this folder (default http://localhost:5173/segment-3/).
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless:true });
 try {
  const page = await browser.newPage();
- await page.goto(new URL('narrator-demo.html', process.env.DEMO_URL || 'http://localhost:4180/').href);
+ await page.goto(new URL('narrator-demo.html', process.env.DEMO_URL || process.env.BASE_URL || 'http://localhost:5173/segment-3/').href);
  await page.waitForFunction(() => window.narrator?.ready);
  await page.evaluate(() => narrator.ready);
  assert.equal(await page.locator('.narrator-mouth').count(), 9);

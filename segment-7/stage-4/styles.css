@@ -783,3 +783,206 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* ==========================================================================
+   New layout (shared lesson kit, shared/lesson/README.md). The header, the
+   instruction panel and the feedback bar belong to the kit; this stage fills
+   the body with two white cards: the sentence (the visual) on the left and the
+   three meanings (the answers) on the right. Comes last, so it wins.
+   ========================================================================== */
+.s4 {
+  --s4-teal: var(--accent);
+  --s4-mark: #ffe08a;
+  --s4-lip: transparent;
+  --guide-shadow: var(--shadow);
+}
+.s4.frame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.s4 .card {
+  box-shadow: 0 2px 4px rgba(14, 26, 64, 0.08), 0 14px 30px -14px rgba(14, 26, 64, 0.35);
+}
+.s4-q.lk-cols {
+  position: absolute;
+  inset: 0;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0;
+}
+.s4-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 28px 24px;
+}
+.s4-visual .s4-line {
+  margin-block: auto; /* the sentence sits in the middle of its card */
+}
+.s4-help {
+  justify-content: flex-end; /* the top left corner is where the narrator appears while she speaks */
+  min-height: 40px;
+}
+.s4-prompt {
+  color: var(--muted);
+  font-size: 15px;
+  text-align: left;
+}
+.s4-clear {
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 15px;
+}
+.s4-line {
+  justify-content: flex-start;
+}
+.s4-sentence-wrap {
+  max-width: none;
+}
+.s4-sentence {
+  font-size: clamp(22px, 3.1cqw, 40px);
+  line-height: 1.55;
+  color: var(--navy);
+}
+.s4-speak,
+.s4-card__say {
+  background: var(--navy);
+  box-shadow: var(--shadow);
+}
+.s4-speak:disabled,
+.s4-card__say:disabled {
+  box-shadow: none;
+}
+.s4-speak.is-playing,
+.s4-card__say.is-playing {
+  background: var(--accent);
+  box-shadow: var(--shadow);
+  animation: none;
+}
+.s4-pick {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+}
+.s4-ask {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.s4-opts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.s4-opt {
+  min-height: 76px;
+  padding: 14px 18px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  box-shadow: none;
+  color: var(--navy);
+  font-size: clamp(17px, 1.9cqw, 22px);
+}
+.s4-opt:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+  background: #f5f7fd;
+}
+.s4-opt__key {
+  background: var(--navy);
+}
+.s4-opt.is-right {
+  border-color: var(--good);
+  box-shadow: none;
+}
+.s4-opt.is-meaning {
+  outline: 0;
+  border: 2px dashed var(--good);
+  background: #f2fbf5;
+}
+.s4-opt.is-wrong {
+  border-color: var(--fix);
+  background: var(--fix-soft);
+  color: var(--fix);
+  box-shadow: none;
+}
+.s4-opt.is-wrong .s4-opt__key {
+  background: var(--fix);
+}
+.s4-card {
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+}
+.s4-lib {
+  padding: 4px 0 0;
+}
+/* narrow screens (phones held upright): the answers go under the sentence */
+@media (max-width: 760px) {
+  .s4-q.lk-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 10px;
+    overflow: auto;
+  }
+  .s4-visual,
+  .s4-pick {
+    padding: 14px 16px;
+  }
+  .s4-opt {
+    min-height: 56px;
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .s4-q.lk-cols {
+    padding: 0;
+    gap: 10px;
+  }
+  .s4-visual,
+  .s4-pick {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .s4-ask {
+    display: none; /* the instruction panel above already asks */
+  }
+  .s4-opts {
+    gap: 6px;
+  }
+  .s4-opt {
+    min-height: 44px;
+    padding: 4px 12px;
+    font-size: 16px;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .s4-q.lk-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 10px;
+    overflow: auto;
+  }
+}
+.s4-word.is-hi,
+.s4-gap.is-hi {
+  color: var(--navy);
+}
+/* the word library: three columns when the screen is wide, so the ten words fit without scrolling */
+@container (min-width: 1100px) {
+  .s4-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.s4-lib .s4-card__img {
+  width: max(56px, calc(var(--u) * 6));
+}

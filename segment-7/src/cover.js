@@ -28,7 +28,7 @@
 
   function lift() {
     var bar = document.querySelector('.topbar');
-    var barHeight = bar ? bar.offsetHeight : window.innerHeight <= 560 ? 52 : 72;
+    var barHeight = bar && bar.offsetHeight ? bar.offsetHeight : 10; // the lesson layout has no top bar: lift to the frame's top edge
     var words = { transform: ['translateY(0)', 'translateY(-28px)'], opacity: [1, 0] };
     kicker.animate(words, { duration: 300, delay: 350, easing: 'cubic-bezier(0.55, 0.085, 0.68, 0.53)', fill: 'forwards' });
     title.animate(words, { duration: 300, delay: 390, easing: 'cubic-bezier(0.55, 0.085, 0.68, 0.53)', fill: 'forwards' });
