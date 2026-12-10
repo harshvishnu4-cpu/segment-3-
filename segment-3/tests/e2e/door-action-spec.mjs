@@ -1,4 +1,4 @@
-// Ananya opening Room 12's door: reach before the swing, push during it, Reset,
+// Ananya opening Room 12's door: reach before the swing, push during it, "Start again" (Pause),
 // reduced motion, and a missing picture. Run from segment-3/ with the project
 // served on port 5173: node tests/e2e/door-action-spec.mjs [http://localhost:5173/segment-3]
 import assert from 'node:assert/strict';
@@ -37,13 +37,15 @@ try {
 
   await approach();
   await until(() => window.stage3.getState().playerAction === 'door');
-  // The cinematic hides pointer controls; exercise its existing keyboard Reset.
-  await page.focus('.btn.reset');
+  // "Start again" in the Pause pop-up, from the keyboard.
+  await page.focus('.lk-pause');
   await page.keyboard.press('Enter');
-  assert.equal((await state()).playerAction, null, 'Reset cancels action');
+  await page.locator('.lk-modal .lk-btn', { hasText: 'Start again' }).focus();
+  await page.keyboard.press('Enter');
+  assert.equal((await state()).playerAction, null, '"Start again" cancels action');
   await new Promise(r => setTimeout(r, 1800));
   assert.equal((await state()).doorOpen, 0, 'cancelled sequence must not reopen door');
-  console.log('PASS Reset during reach');
+  console.log('PASS "Start again" during reach');
 
   await approach('&reduced');
   await until(() => window.stage3.getState().doorOpen > 1.35);

@@ -9,9 +9,14 @@
 //     onHint,              // show the hint (the button appears after showHint(true))
 //     onTimeUp,            // start the stage again (called from the "Time is up" pop-up)
 //     onRestart,           // optional: "Start again" in the pause pop-up
+//     sound,               // false: the kit makes no sound of its own (the opening's zoom)
 //   });
 //
-// Nothing here keeps progress or plays sound: the stage does that.
+//   const op = lesson.opening({ picture, narrator, text, start: 'Start', onStart, ratio });
+//   op.follow(() => audio.currentTime / audio.duration); // marks the word being said
+//   await op.zoom(stagePictureElement);                  // she goes, the picture grows into the stage
+//
+// Nothing here keeps progress or plays the stage's voices: the stage does that.
 
 const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const L = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
@@ -71,6 +76,7 @@ export function createLesson(app, opts = {}) {
     </div>`;
   const $ = (s) => app.querySelector(s);
   const el = {
+    panel: $('.lk-panel'),
     dots: $('.lk-dots'),
     title: $('.lk-title'),
     hint: $('.lk-hint'),
@@ -303,10 +309,236 @@ export function createLesson(app, opts = {}) {
     el.fb.querySelector('.lk-fb__text').innerHTML = '';
   }
 
+  // ---------- sound made here (no files): the opening's zoom ----------
+  let actx = null;
+  /** Call in a tap: lets the kit's own sounds play. */
+  function soundOn() {
+    if (opts.sound === false) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      actx.resume?.();
+    } catch {
+      actx = null;
+    }
+  }
+  /** The "zoom": a short rising rush of air as the picture grows. */
+  function zoomSound() {
+    if (!actx || actx.state !== 'running') return;
+    try {
+      const t = actx.currentTime;
+      const dur = 0.75;
+      const buf = actx.createBuffer(1, Math.ceil(actx.sampleRate * dur), actx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = actx.createBufferSource();
+      src.buffer = buf;
+      const band = actx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.Q.value = 0.8;
+      band.frequency.setValueAtTime(220, t);
+      band.frequency.exponentialRampToValueAtTime(2400, t + dur * 0.85);
+      const gain = actx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(band).connect(gain).connect(actx.destination);
+      src.start(t);
+      src.stop(t + dur);
+    } catch {
+      /* no sound: the zoom still happens */
+    }
+  }
+
+  // ---------- opening scene (the start of every stage) ----------
+  // The narrator stands big on the left, on the bottom edge of the screen; the
+  // stage's picture sits on the right in a white frame, with her words under it
+  // (the word being said lightly marked). When she has finished, zoom(target):
+  // she slides away, the words fade and the picture grows into the stage's own
+  // picture (`target`), then the scene goes and the stage is underneath.
+  // A stage opened at a later part (a jump) calls close() instead.
+  let openNow = null;
+  function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '' } = {}) {
+    openNow?.close();
+    const box = document.createElement('div');
+    box.className = 'lk-open';
+    box.innerHTML = `
+      <div class="lk-open__guide" aria-hidden="true"></div>
+      <div class="lk-open__main">
+        <figure class="lk-open__pic"><img alt="${esc(label)}" draggable="false"></figure>
+        <p class="lk-open__words"></p>
+        ${start ? `<button type="button" class="lk-start"><span class="lk-start__disc">${LK_ICON.play}</span><span>${esc(start)}</span></button>` : ''}
+      </div>`;
+    el.panel.append(box);
+    const guide = box.querySelector('.lk-open__guide');
+    const main = box.querySelector('.lk-open__main');
+    const pic = box.querySelector('.lk-open__pic');
+    const img = pic.querySelector('img');
+    const wordsEl = box.querySelector('.lk-open__words');
+    const btn = box.querySelector('.lk-start');
+    let home = null; // where the narrator came from, to put her back
+    let spans = [];
+    let total = 0;
+    let raf = 0;
+    let closed = false;
+
+    const setPicture = (src, r = ratio) => {
+      if (src) img.src = src;
+      main.style.setProperty('--lk-open-r', String(r));
+    };
+    setPicture(picture, ratio);
+    if (narrator) {
+      home = { parent: narrator.parentNode, next: narrator.nextSibling };
+      guide.append(narrator);
+    } else box.classList.add('is-solo');
+
+    // The picture takes the height the words and Start leave over.
+    function fitPic() {
+      if (closed) return;
+      const gap = parseFloat(getComputedStyle(main).rowGap) || 0;
+      const pad = parseFloat(getComputedStyle(main).paddingTop) + parseFloat(getComputedStyle(main).paddingBottom);
+      const rest = pad + (wordsEl.offsetHeight ? wordsEl.offsetHeight + gap : 0) + (btn ? btn.offsetHeight + gap : 0);
+      main.style.setProperty('--lk-open-rest', `${Math.ceil(rest)}px`);
+    }
+    const sizer = window.ResizeObserver ? new ResizeObserver(fitPic) : null;
+    sizer?.observe(main);
+
+    function words(t) {
+      wordsEl.replaceChildren();
+      wordsEl.classList.toggle('is-long', String(t || '').length > 150);
+      spans = [];
+      let at = 0;
+      for (const part of String(t || '').split(/(\s+)/)) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) {
+          wordsEl.append(part);
+          at += part.length;
+          continue;
+        }
+        const s = document.createElement('span');
+        s.textContent = part;
+        s.dataset.to = String(at + part.length);
+        at += part.length;
+        wordsEl.append(s);
+        spans.push(s);
+      }
+      total = at;
+      said = -1;
+      fitPic();
+    }
+    let said = -1;
+    words(text);
+
+    function mark(i) {
+      if (i === said) return;
+      spans[said]?.classList.remove('is-said');
+      said = i;
+      spans[i]?.classList.add('is-said');
+    }
+    /** progress(): how far through her line she is (0 to 1), or -1 for not speaking. */
+    function follow(progress) {
+      cancelAnimationFrame(raf);
+      if (!progress) {
+        mark(-1);
+        return;
+      }
+      const step = () => {
+        if (closed) return;
+        const p = progress();
+        if (p < 0 || p >= 1 || !total) mark(-1);
+        else {
+          const ch = p * total;
+          mark(spans.findIndex((s) => Number(s.dataset.to) > ch));
+        }
+        raf = requestAnimationFrame(step);
+      };
+      step();
+    }
+
+    let started;
+    const startedP = new Promise((resolve) => (started = resolve));
+    if (btn) {
+      btn.addEventListener('click', () => {
+        btn.disabled = true;
+        btn.classList.add('is-going');
+        soundOn();
+        onStart?.(); // in the tap itself, so the browser lets the sound play
+        started();
+      });
+      requestAnimationFrame(() => btn.isConnected && btn.focus({ preventScroll: true }));
+    } else started();
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      cancelAnimationFrame(raf);
+      sizer?.disconnect();
+      // the narrator goes back where she was (unless the stage has already taken her elsewhere)
+      if (narrator && box.contains(narrator)) {
+        if (home?.parent) home.parent.insertBefore(narrator, home.next && home.next.parentNode === home.parent ? home.next : null);
+        else narrator.remove();
+      }
+      box.remove();
+      if (openNow === api) openNow = null;
+    }
+
+    /**
+     * She slides away, the words fade, the picture grows into `target`; then the scene goes.
+     * onGrown: called once the picture covers the target, before the scene fades
+     * (the stage may change what is underneath then).
+     */
+    async function zoom(target, { onGrown } = {}) {
+      if (closed) return;
+      follow(null);
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!target || still || !pic.animate) {
+        onGrown?.();
+        close();
+        return;
+      }
+      zoomSound();
+      const from = pic.getBoundingClientRect();
+      const to = target.getBoundingClientRect();
+      const end = getComputedStyle(target);
+      const start = getComputedStyle(pic);
+      const ease = 'cubic-bezier(.65,0,.35,1)';
+      guide.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-55%)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+      [wordsEl, btn].filter(Boolean).forEach((n) => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
+      Object.assign(pic.style, { position: 'fixed', margin: '0', left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, zIndex: '95' });
+      const grow = pic.animate(
+        [
+          { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, padding: start.padding, borderRadius: start.borderRadius },
+          { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`, padding: end.padding, borderRadius: end.borderRadius },
+        ],
+        { duration: 760, delay: 140, easing: ease, fill: 'forwards' },
+      );
+      try {
+        await grow.finished;
+        if (closed) return;
+        onGrown?.();
+        if (closed) return;
+        await box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' }).finished;
+      } catch {
+        /* cancelled by close() */
+      }
+      close();
+    }
+
+    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, zoom, close, setPicture, get open() { return !closed; } };
+    openNow = api;
+    return api;
+  }
+
   paintDots();
   timer.reset(timeLimit);
 
   return {
+    opening,
+    soundOn,
+    zoomSound,
+    /** The opening scene that is up now, if any. */
+    get openingNow() {
+      return openNow;
+    },
     root: app,
     body: el.body,
     els: el,
@@ -345,6 +577,7 @@ export function createLesson(app, opts = {}) {
     /** True while the Pause or the "Time is up" pop-up is open. */
     isPaused: () => paused || timesUp,
     destroy() {
+      openNow?.close();
       timer.stop();
       cancelWaits();
       document.removeEventListener('visibilitychange', onHidden);

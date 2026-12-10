@@ -50,8 +50,7 @@ export const STAGES = [
     kind: 'Play',
     minutes: 3,
     spread: 1,
-    // the walking game has no timer, so its card shows no time limit
-    facts: [['7', 'turns to choose'], ['3', 'stars to earn']],
+    fact: ['7', 'turns to choose'],
     icon: './src/assets/art/path/room-12.svg',
     href: './stage3.html',
   },

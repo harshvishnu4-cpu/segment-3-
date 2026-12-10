@@ -24,7 +24,7 @@ import { icons } from '../ui/icons.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { MicManager } from '../core/micManager.js';
 import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
-import { TITLE, TIMING, LINES, NARRATOR_CLIPS, PHRASE, ON_SCREEN_INTRO, PROMPT, INSTRUCTION, FEEDBACK, HINT, SHOWN, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
+import { TITLE, TIMING, LINES, NARRATOR_CLIPS, PHRASE, PROMPT, INSTRUCTION, FEEDBACK, HINT, SHOWN, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
 import { urls, STAGE2_GESTURES } from '../core/manifest.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -378,8 +378,10 @@ function needGesture() {
   stopAudio();
   clearScene();
   caption(null);
-  show(r.start, true);
   lesson.setListen(false);
+  // at the opening, Start sits in the opening scene under the picture
+  if (scene === 'intro') openScene(true);
+  else show(r.start, true);
 }
 
 let guessAttempts = 0; // internal only; never shown
@@ -428,17 +430,43 @@ function finishPractice() {
   go('partB');
 }
 
+// ---------- the opening scene (the start of the stage, as in the guide) ----------
+// The narrator stands big on the left; the corridor picture sits on the right
+// in a white frame with her words under it. When she has finished, she goes and
+// the picture zooms into the stage, where Part A begins.
+let op = null;
+function openScene(withStart) {
+  op?.close();
+  r.narratorHost.hidden = !rig;
+  op = lesson.opening({
+    picture: BG.corridor,
+    narrator: rig ? r.narratorHost : null,
+    text: LINES.intro.text,
+    label: 'A school corridor: a senior stands near the library doors.',
+    start: withStart ? 'Start' : '',
+    onStart: () => go('intro'), // in the tap itself, so her voice may play
+  });
+}
+function closeScene() {
+  op?.close();
+  op = null;
+}
+
 const SCENES = {
-  // S01: narrator intro, then straight into Part A (no Continue here)
+  // S01: the opening scene, then the picture zooms into Part A (no Continue here)
   async intro(my) {
-    setBg('narrator');
-    r.narratorHost.hidden = !rig;
-    narratorSays(ON_SCREEN_INTRO);
-    const [ok] = await Promise.all([play('intro'), wait(readMs(ON_SCREEN_INTRO))]);
+    setBg('corridor', 0); // the stage under the opening already shows the corridor
+    if (!op?.open) openScene(false);
+    op.el.querySelector('.lk-start')?.classList.add('is-going');
+    op.follow(() => (current && current.duration ? current.currentTime / current.duration : -1));
+    const [ok] = await Promise.all([play('intro', { captionId: null }), wait(readMs(LINES.intro.text))]);
     if (!ok || my !== run) return;
-    await wait(700);
+    await wait(450);
+    if (my !== run || !op) return;
+    await op.zoom(stage);
+    op = null;
     if (my !== run) return;
-    cover(stage, 'Part A', 'Ananya asks the way', 'partA');
+    go('partA');
   },
   // S02: fast directions over quiet hallway noise; captions are fragments only
   async partA(my) {
@@ -560,6 +588,7 @@ function go(name, { again = false } = {}) {
   stopAudio();
   lesson.cancelWaits();
   clearScene();
+  if (name !== 'intro') closeScene(); // a jump past the opening skips it
   scene = name;
   stage.dataset.scene = name;
   frameFor(name);

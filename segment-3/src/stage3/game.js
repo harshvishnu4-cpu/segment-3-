@@ -5,8 +5,13 @@
 // steered freely: Up walks her forward, Left and Right turn her, Down turns her
 // around; or drag on the map. The game checks each turning she takes.
 //
-// In Segment 3: Back goes to the learning path, Continue marks the stage done
-// there and goes back to it, and arriving from the path lifts its launch cover.
+// In Segment 3: the screen is the shared lesson layout (header with Back, dots,
+// Hint, Pause, Listen and the timer; the instruction; the game card and the
+// moves card; the feedback bar), and the stage begins with the guide's opening
+// scene: the narrator on the left, the corridor in a frame on the right, then
+// the picture zooms into the game. Back goes to the learning path, Continue
+// marks the stage done there and goes back to it, and arriving from the path
+// lifts its launch cover.
 import '../offline.js';
 import * as THREE from '../../lib/three.module.min.js';
 import { gsap } from '../../lib/gsap.min.js';
@@ -24,6 +29,28 @@ const PATH_URL = './path.html';
 const params = new URLSearchParams(location.search);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('reduced');
 const coarse = matchMedia('(pointer: coarse)').matches;
+// The stage's time limit: 1.5 times its 3 minutes on the learning path.
+// `?limit=20` (seconds) overrides it for testing.
+const LIMIT_S = Number(params.get('limit')) || Math.round(3 * 60 * 1.5);
+const INTRO_CLIP = new URL('../assets/audio/stage3/intro.mp3', import.meta.url).href;
+
+// What the instruction panel says.
+const DO = {
+  listen: 'Listen to the Senior’s directions.',
+  walk: 'Walk Ananya to Room 12. Follow the Senior’s directions.',
+  rooms: 'Which door is Room 12? Walk Ananya up to it.',
+  found: 'Ananya found Room 12.',
+};
+// The Hint for each turning still to take (state.step), and the walking button it points at.
+const HINTS = [
+  ['Go straight first. Hold Walk.', 'ArrowUp'],
+  ['Walk past the first left. You need the second left.', 'ArrowUp'],
+  ['Walk past the turning on the right. The second left comes next.', 'ArrowUp'],
+  ['The next left is the second left. Turn left there.', 'ArrowLeft'],
+  ['Walk past the turning on the left. Look for the first right.', 'ArrowUp'],
+  ['The next right is the first right. Turn right there.', 'ArrowRight'],
+  ['Read the boards. Walk up to the door that says Room 12.', null],
+];
 
 // ── Words ──────────────────────────────────────────────────────────────
 const LINES = {
@@ -114,9 +141,15 @@ const state = {
   session: 0,
 };
 const alive = (s) => s === state.session;
-const wait = (sec) => new Promise((resolve) => setTimeout(resolve, (reduced ? Math.min(sec, 0.06) : sec) * 1000));
+// A wait that stands still while the lesson is paused (lesson.wait).
+const wait = (sec) => lesson.wait((reduced ? Math.min(sec, 0.06) : sec) * 1000);
 
-let ui, audio, sfx, cam, map, player, input, renderer, scene, trail;
+let ui, lesson, audio, sfx, cam, map, player, input, renderer, scene, trail;
+let op = null;          // the opening scene while it is up
+let narrator = null, narratorHost = null, narratorReady = false;
+let narratorTalking = false;
+let wrongs = 0;         // wrong tries at the turning she is on now
+let lastLine = 'intro'; // the narrator's latest line: what Listen plays
 let stepFrom = null;    // where she stood at the last frame, to pace her footsteps
 let stepDist = 0, stepTime = 0;
 let camFollow = false;
@@ -138,6 +171,7 @@ let speaking = Promise.resolve();
 let chain = Promise.resolve();
 let queueToken = 0;
 function say(id) {
+  if (LINES[id][0] === 'narrator') lastLine = id;
   const p = audio.say(id, LINES[id][1], LINES[id][0]);
   speaking = p;
   return p;
@@ -320,6 +354,11 @@ function checkRoute() {
     state.step++;
     if (next.reveal) reveal(next.reveal);
     if (next.star) award(next.star);
+    // a new turning: a new question, so the Hint waits for a wrong try again
+    wrongs = 0;
+    lesson.showHint(false);
+    ui.point(null);
+    frame();
     ui.message('right', LINES[next.ok][1]);
     sayAfter(next.ok);
     return;
@@ -328,6 +367,7 @@ function checkRoute() {
     if (state.stars < 2 && p.z < -4.2) {
       award(2);
       ui.showBoards(true);
+      frame();
       ui.say('Which room? Room 2, Room 12 or Room 14.');
     }
     if (p.z < DOOR_LINE) {
@@ -337,6 +377,9 @@ function checkRoute() {
   }
 }
 
+// A wrong try: the first says why ("Not quite") and opens the Hint; from the
+// second on the same turning the answer is shown ("Here it is") and, once she is
+// back, the walking button to press lights up.
 function lockForFeedback() {
   state.phase = 'feedback';
   state.moving = false;
@@ -346,11 +389,18 @@ function lockForFeedback() {
   ui.setAsk(false);
   stopGuide();
   ui.lockPad(true);
+  wrongs++;
+  lesson.showHint(true);
+  return wrongs >= 2 ? 'shown' : 'wrong';
 }
-function unlockAfterFeedback() {
+function unlockAfterFeedback(kind) {
   ui.lockPad(false);
   idle = 0;
-  ui.releaseMessage(1400);
+  ui.releaseMessage(kind === 'shown' ? 2600 : 1400);
+  if (kind === 'shown') {
+    const key = HINTS[state.step][1];
+    if (key) ui.point(key); else ui.markBoard('12', 'hint');
+  }
   trail.restart(state.pos);
   state.phase = 'play';
   ui.setAsk(true);
@@ -358,9 +408,9 @@ function unlockAfterFeedback() {
 
 async function wrongTurn(zone) {
   const s = state.session;
-  lockForFeedback();
+  const kind = lockForFeedback();
   trail.wipe(zone.branch);
-  ui.message('wrong', LINES[zone.id][1], { hold: true });
+  ui.message(kind, LINES[zone.id][1], { hold: true });
   const voice = say(zone.id);
   await wait(0.35);
   if (!alive(s)) return;
@@ -368,15 +418,15 @@ async function wrongTurn(zone) {
   if (!alive(s) || state.phase !== 'feedback') return;
   await turnTo(zone.heading); // facing the way she came, ready to choose again
   if (!alive(s) || state.phase !== 'feedback') return;
-  unlockAfterFeedback();
+  unlockAfterFeedback(kind);
 }
 
 async function wrongRoom(room) {
   const s = state.session;
   const id = 'no-room-' + room.id;
-  lockForFeedback();
+  const kind = lockForFeedback();
   ui.markBoard(room.id, 'wrong');
-  ui.message('wrong', LINES[id][1], { hold: true });
+  ui.message(kind, LINES[id][1], { hold: true });
   const voice = say(id);
   await wait(0.45);
   if (!alive(s)) return;
@@ -385,7 +435,7 @@ async function wrongRoom(room) {
   await turnTo(NORTH);
   if (!alive(s) || state.phase !== 'feedback') return;
   ui.markBoard(room.id, null);
-  unlockAfterFeedback();
+  unlockAfterFeedback(kind);
 }
 
 // ── The ending ─────────────────────────────────────────────────────────
@@ -399,6 +449,10 @@ async function foundRoom12() {
   ui.setAsk(false);
   stopGuide();
   ui.showPad(false);
+  lesson.timer.stop(); // the timer stops when Room 12 is chosen
+  lesson.showHint(false);
+  lesson.setListen(false);
+  frame();
   ui.markBoard('12', 'right');
   ui.cinema(true);
   ui.message('right', LINES['ok-rooms'][1], { hold: true });
@@ -450,8 +504,8 @@ async function foundRoom12() {
 
 async function showPictures(s) {
   state.phase = 'complete';
-  ui.setReset(false);
   ui.setAsk(false);
+  frame();
   await ui.showEnd(1, 0.7);
   if (!alive(s)) return;
   await say('done-ananya');
@@ -477,10 +531,65 @@ function finish() {
   location.href = cfg.nextActivityUrl || PATH_URL;
 }
 
-function goBack() {
-  const cfg = window.lessonConfig || {};
-  audio.stop();
-  location.href = cfg.exitUrl || PATH_URL;
+// ── The frame: dots, instruction, Listen ───────────────────────────────
+function frame() {
+  const ph = state.phase;
+  if (ph === 'complete') lesson.setStep(-1, 7);
+  else if (ph === 'boot') lesson.setStep(0, 0);
+  else lesson.setStep(state.step, state.step);
+  const atRooms = state.step === 6 && state.stars >= 2;
+  lesson.instruction(
+    ph === 'boot' || ph === 'intro' ? DO.listen
+      : ph === 'moving' || ph === 'cinema' || ph === 'complete' ? DO.found
+        : atRooms ? DO.rooms : DO.walk,
+  );
+  lesson.setListen(ph === 'play' || ph === 'feedback');
+}
+
+// ── Header buttons (lesson kit) ────────────────────────────────────────
+// Listen: the narrator's latest line again (her opening line before any other).
+function listen() {
+  if (state.phase !== 'play' && state.phase !== 'feedback') return;
+  queueToken++;
+  say(lastLine);
+}
+
+// Hint (after a wrong try): the hint in the feedback bar, and the walking
+// button to press (or, at the doors, Room 12's board) lights up.
+function hint() {
+  if (state.phase !== 'play' && state.phase !== 'feedback') return;
+  const [text, key] = HINTS[state.step];
+  ui.message('hint', text, { title: 'Hint' });
+  if (key) ui.point(key); else ui.markBoard('12', 'hint');
+}
+
+// Pause: the voices, the camera's moves and Ananya stand still; so does every wait.
+function onPause() {
+  audio.pause();
+  if (narratorTalking) narrator.audio.pause();
+  gsap.globalTimeline.pause();
+  input?.release();
+}
+function onResume() {
+  input?.release();
+  gsap.globalTimeline.resume();
+  if (narratorTalking) narrator.audio.play().catch(() => {});
+  audio.resume();
+}
+
+// Time is up, or "Start again" in the pause pop-up: the game starts again from
+// the Senior's directions (the narrator's opening is not repeated).
+function restart() {
+  if (!cam) return;
+  op?.close();
+  op = null;
+  stopNarrator();
+  clearGame();
+  audio.unlock(); // the tap on "Start again" lets sound play
+  sfx.unlock();
+  audio.resume();
+  gsap.globalTimeline.resume();
+  runOpening();
 }
 
 // Arriving from the learning path: its launch cover (black, with the stage's
@@ -525,19 +634,80 @@ function clearGame() {
   hinted = false;
   guiding = false;
   idle = 0;
+  wrongs = 0;
+  lastLine = 'intro';
+  lesson.cancelWaits();
+  lesson.timer.reset(LIMIT_S);
+  lesson.showHint(false);
+  lesson.clearFeedback();
 }
 
-function reset() {
-  if (state.phase === 'boot' || state.phase === 'complete') return;
-  clearGame();
-  runOpening();
+// ── The opening scene ──────────────────────────────────────────────────
+// The narrator on the left, the corridor as the game begins in a frame on the
+// right, her line under it. "Start" (sound needs a tap) → she speaks → she goes
+// and the picture zooms into the game card → the Senior's directions.
+function snapshot() {
+  try {
+    renderer.render(scene, cam.three);
+    return renderer.domElement.toDataURL('image/jpeg', 0.86);
+  } catch { return ''; }
 }
 
+function openScene() {
+  const r = ui.el.card.getBoundingClientRect();
+  op = lesson.opening({
+    picture: snapshot(),
+    ratio: r.width && r.height ? r.width / r.height : 16 / 9,
+    label: 'The school corridor where Ananya starts.',
+    narrator: narrator ? narratorHost : null,
+    text: LINES.intro[1],
+    start: 'Start',
+    onStart: start,
+  });
+}
+
+function stopNarrator() {
+  narratorTalking = false;
+  try { narrator?.stop(); } catch { /* already gone */ }
+}
+
+// The tap on Start: sound is allowed from here on. The narrator's line is
+// started inside the tap itself.
 function start() {
   if (state.phase !== 'boot') return;
   audio.unlock();
   sfx.unlock();
-  ui.showStart(false);
+  state.phase = 'opening';
+  speakIntro();
+}
+
+async function speakIntro() {
+  const s = state.session;
+  lastLine = 'intro';
+  let line;
+  if (narrator && narratorReady && !params.has('nosound')) {
+    narratorTalking = true;
+    const a = narrator.audio;
+    op.follow(() => (a.duration && Number.isFinite(a.duration) ? a.currentTime / a.duration : -1));
+    // Her own lip-synced voice; if the clip cannot play, the device's voice says it.
+    line = narrator.speak(INTRO_CLIP, null).catch((e) => {
+      narratorTalking = false;
+      if (e?.name === 'AbortError') return 'stopped';
+      return say('intro');
+    });
+  } else {
+    line = say('intro');
+    op.follow(() => { const m = audio.media; return m && m.duration ? m.currentTime / m.duration : -1; });
+  }
+  const result = await line;
+  narratorTalking = false;
+  if (!alive(s) || result === 'stopped' || !op) return;
+  await wait(0.35);
+  if (!alive(s) || !op) return;
+  frame();
+  await op.zoom(ui.el.card);
+  op = null;
+  if (!alive(s)) return;
   runOpening();
 }
 
@@ -595,18 +765,16 @@ function openingView() {
   return { ...v, dist: v.dist + 2.2 };
 }
 
+// After the opening scene (and after "Start again"): the camera moves in along
+// the corridor to settle behind Ananya while the Senior gives the directions.
 async function runOpening() {
   const s = state.session;
   state.phase = 'intro';
-  ui.setReset(true);
+  frame();
   cam.set(openingView());
-  await wait(0.8);
+  await wait(0.5);
   if (!alive(s)) return;
-  // The camera moves in along the corridor to settle behind Ananya.
   cam.glide(chaseView(), reduced ? 0 : 1.6).then(() => { if (alive(s)) camFollow = true; });
-  ui.message('plain', LINES.intro[1]);
-  await say('intro');
-  if (!alive(s)) return;
   await say('directions');
   if (!alive(s)) return;
   if (audio.silent) ui.transcript(TRANSCRIPT);
@@ -619,20 +787,22 @@ function beginPlay() {
   camFollow = true;
   trail.restart(state.pos);
   ui.setAsk(true);
-  // The narrator and the Senior have spoken: hand over, and show with icons how to guide Ananya.
+  frame();
+  lesson.timer.start(); // the timer starts once the learner takes over
+  // The narrator and the Senior have spoken: hand over, and show how to guide Ananya.
   ui.showPad(true);
   idle = 0;
   if (!hinted) { hinted = true; startGuide(); }
   ui.say('Which way? Up arrow walks Ananya forward. Left and right arrows turn her. Down arrow turns her around.');
 }
 
-// The walking guide: the four buttons pop up with a caption each and one line of help.
+// The walking guide: the four buttons pop up one after another, with a line of help.
 // It goes once she has walked a little, and comes back if the learner stops for a while.
 function startGuide() {
   guiding = true;
   guideWalked = 0;
   idle = 0;
-  ui.guide(true, coarse ? 'Hold a button to guide Ananya' : 'Guide Ananya with your arrow keys, or hold these buttons');
+  ui.guide(true);
 }
 function stopGuide() {
   if (!guiding) return;
@@ -694,6 +864,8 @@ function tick(now) {
   raf = requestAnimationFrame(tick);
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
+  // Paused (or "Time is up"): everything stands still.
+  if (lesson.isPaused()) { renderer.render(scene, cam.three); return; }
 
   if (script) walkByScript(dt);
   else if (spin) turnBySpin(dt);
@@ -714,23 +886,31 @@ function tick(now) {
 }
 
 // ── Dev and test hooks ─────────────────────────────────────────────────
+// A jump skips the opening scene (as a stage opened at a later part does).
+function leaveOpening() {
+  op?.close();
+  op = null;
+  stopNarrator();
+  if (lesson.isPaused()) lesson.resume();
+}
+
 function jump(id) {
   if (id === 'done') {
+    leaveOpening();
     clearGame();
-    ui.showStart(false);
     audio.unlock();
     state.step = 6; state.stars = 3; ui.setStars(3);
     map.setRoomFound(true);
+    lesson.timer.stop();
     showPictures(state.session);
     return;
   }
   const j = JUMPS[id];
   if (!j) return;
+  leaveOpening();
   clearGame();
   audio.unlock();
   sfx.unlock();
-  ui.showStart(false);
-  ui.setReset(true);
   Object.assign(state, { step: j.step, stars: j.stars, heading: j.heading, pos: { ...NODES[j.node] } });
   yawGoal = j.heading;
   ui.setStars(j.stars);
@@ -753,22 +933,51 @@ function teardown() {
 }
 
 // ── Boot ───────────────────────────────────────────────────────────────
+// The narrator for the opening scene: the same lip-synced guide as Stages 1 and 2.
+function createNarrator() {
+  if (!window.Narrator) return;
+  narratorHost = document.createElement('div');
+  narratorHost.className = 'g3-narrator';
+  try {
+    narrator = new window.Narrator(narratorHost, { assetBase: './assets/narrator/' });
+    narrator.ready
+      .then(() => { narratorReady = true; narratorHost.style.aspectRatio = narrator.element.style.aspectRatio; })
+      .catch(() => { narrator = null; narratorHost.remove(); });
+  } catch { narrator = null; }
+}
+
 async function boot() {
   const app = document.getElementById('app');
-  ui = createUI(app, { rooms: ROOMS, signs: SIGNS, reduced });
+  const cfg = window.lessonConfig || {};
   audio = createAudio({ muted: params.has('nosound') });
   sfx = createSfx({ muted: params.has('nosound') });
-  ui.el.back.addEventListener('click', goBack);
+  ui = createUI(app, {
+    rooms: ROOMS, signs: SIGNS, reduced, coarse,
+    lessonOptions: {
+      backUrl: cfg.exitUrl || PATH_URL,
+      timeLimit: LIMIT_S,
+      sound: !params.has('nosound'),
+      onPause, onResume,
+      onListen: listen,
+      onHint: hint,
+      onTimeUp: restart,
+      onRestart: restart,
+    },
+  });
+  lesson = ui.lesson;
+  ui.el.back.addEventListener('click', () => audio.stop());
   arriveFromPath(app);
-  window.addEventListener('pagehide', () => audio.stop());
+  window.addEventListener('pagehide', () => { audio.stop(); stopNarrator(); });
 
   try {
     if (params.has('no3d')) throw new Error('3D switched off for testing');
     renderer = new THREE.WebGLRenderer({ canvas: ui.el.canvas, antialias: true, powerPreference: 'high-performance' });
   } catch {
+    lesson.instruction(null);
     ui.no3d();
     return;
   }
+  createNarrator();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(C.ground);
   renderer.localClippingEnabled = true; // the opening door is cut to its doorway
@@ -784,22 +993,38 @@ async function boot() {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     cam.resize(w, h);
-    if (state.phase === 'boot') cam.set(openingView());
+    if (state.phase === 'boot') {
+      cam.set(openingView());
+      // the opening's picture follows the game card's new shape
+      if (op) { const r = ui.el.card.getBoundingClientRect(); op.setPicture(snapshot(), r.width / r.height); }
+    }
   };
+  frame(); // the instruction is in place first, so the game card has its final size
   resizeObs = new ResizeObserver(fit);
   resizeObs.observe(ui.el.stage);
   fit();
 
-  ui.el.start.addEventListener('click', start);
-  ui.el.reset.addEventListener('click', reset);
   ui.el.ask.addEventListener('click', askAgain);
   ui.el.cont.addEventListener('click', finish);
-  ui.showStart(true);
+  openScene();
+  // The corridor's pictures load a moment later: take the opening's picture again then.
+  const retake = () => { if (op && state.phase === 'boot') fit(); };
+  setTimeout(retake, 600);
+  window.addEventListener('load', retake, { once: true });
 
   window.stage3 = {
-    getState: () => ({ ...state, guiding, doorOpen: map.doorOpen(), playerAction: player.action, sounds: { ...sfx.counts }, facing: compass(state.heading), pos: { ...state.pos }, revealedSigns: [...state.revealedSigns], trailDots: trail.count, silent: audio.silent, drawnSprite: player.drawn }),
+    getState: () => ({
+      ...state, guiding, doorOpen: map.doorOpen(), playerAction: player.action, sounds: { ...sfx.counts },
+      facing: compass(state.heading), pos: { ...state.pos }, revealedSigns: [...state.revealedSigns], trailDots: trail.count,
+      silent: audio.silent, drawnSprite: player.drawn,
+      opening: !!op, wrongs, hintShown: !lesson.els.hint.hidden, pointing: ui.pointing,
+      timeLeft: Math.round(lesson.timer.left), timerRunning: lesson.timer.running, paused: lesson.isPaused(),
+      instruction: lesson.els.instr.hidden ? '' : lesson.els.instr.textContent.trim(),
+      feedback: lesson.els.fb.dataset.kind ? { kind: lesson.els.fb.dataset.kind, text: lesson.els.fb.textContent.trim() } : null,
+    }),
     hasFloor,
     jump,
+    restart,
     screen: () => ({ ...cam.project(state.pos.x, 0, state.pos.z), camera: cam.current(), cameraHeight: cam.height() }),
     teardown,
   };

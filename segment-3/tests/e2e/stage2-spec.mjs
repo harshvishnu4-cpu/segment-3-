@@ -39,12 +39,19 @@ const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk b
 
 // ---------- the lesson frame ----------
 check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
-if (await B('start').isVisible().catch(() => false)) await B('start').click();
+if (await page.locator('.lk-start').isVisible().catch(() => false)) await page.locator('.lk-start').click();
 await page.waitForTimeout(1500); await shot('s01-intro');
-check('S01 shows the on-screen line, no instruction panel and no Continue', (await B('narratorText').textContent()).startsWith('10:00') && (await instr()) === null && !(await B('dock').isVisible()));
+check('S01 is the opening scene: the narrator on the left, the corridor in a frame, her words under it', await page.evaluate(() => {
+  const o = document.querySelector('.lk-open');
+  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic img').src)
+    && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
+}));
+check('S01: the word being said is marked', await page.evaluate(() => document.querySelectorAll('.lk-open__words .is-said').length === 1));
+check('S01: no instruction panel and no Continue', (await instr()) === null && !(await B('dock').isVisible()));
 const s01 = await st();
 check('S01: the timer (1.5 × 4 min = 6:00) waits for the end of the opening', !s01.timerRunning && s01.timeLeftS === 360, JSON.stringify(s01));
 await until('partA'); check('intro advanced to Part A by itself', true);
+check('the opening scene has gone, and the narrator is back in the stage', await page.evaluate(() => !document.querySelector('.lk-open') && !!document.querySelector('.s4-scene [data-ref="narratorHost"]')));
 await page.waitForTimeout(400);
 check('Part A: the timer is running and the first dot is current', (await st()).timerRunning && (await dots()) === 'C....', await dots());
 const caps = new Set();

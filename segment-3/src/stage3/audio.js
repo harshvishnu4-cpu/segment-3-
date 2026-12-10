@@ -46,10 +46,13 @@ export function createAudio({ muted = false } = {}) {
     return female || pool[0];
   }
 
+  let held = false; // Pause: the line stands still until resume()
+
   function playClip(file, limitMs) {
     return new Promise((resolve) => {
       const el = new Audio(new URL(file, DIR).href);
       let over = false;
+      let timer = 0;
       const end = (ok) => {
         if (over) return;
         over = true;
@@ -57,10 +60,17 @@ export function createAudio({ muted = false } = {}) {
         el.onended = el.onerror = null;
         resolve(ok);
       };
-      const timer = setTimeout(() => end(true), limitMs);
+      const arm = () => { clearTimeout(timer); timer = setTimeout(() => end(true), limitMs); };
       el.onended = () => end(true);
       el.onerror = () => end(false);
-      current = { stop() { el.pause(); end(true); } };
+      current = {
+        stop() { el.pause(); end(true); },
+        pause() { clearTimeout(timer); el.pause(); },
+        resume() { arm(); el.play().catch(() => end(true)); },
+        media: el,
+      };
+      if (held) return; // paused before it began: resume() starts it
+      arm();
       el.play().catch(() => end(false));
     });
   }
@@ -90,7 +100,12 @@ export function createAudio({ muted = false } = {}) {
       u.onstart = () => { started = true; };
       u.onend = () => end(true);
       u.onerror = (e) => end(e.error === 'interrupted' || e.error === 'canceled');
-      current = { stop() { synth.cancel(); cancelledAt = performance.now(); end(true); }, keep: u };
+      current = {
+        stop() { synth.cancel(); cancelledAt = performance.now(); end(true); },
+        pause() { clearTimeout(timer); clearTimeout(startTimer); synth.pause(); },
+        resume() { synth.resume(); },
+        keep: u,
+      };
       synth.speak(u);
     });
   }
@@ -132,10 +147,16 @@ export function createAudio({ muted = false } = {}) {
       if (!voiced) {
         silent = true;
         // Leave time to read the words that are on screen instead.
-        const pause = muted ? 60 : Math.min(2600, 500 + text.length * 30);
+        let left = muted ? 60 : Math.min(2600, 500 + text.length * 30);
         await new Promise((resolve) => {
-          const t = setTimeout(resolve, pause);
-          current = { stop() { clearTimeout(t); resolve(); } };
+          let t = 0, since = 0;
+          const arm = () => { since = performance.now(); t = setTimeout(resolve, left); };
+          current = {
+            stop() { clearTimeout(t); resolve(); },
+            pause() { clearTimeout(t); left = Math.max(0, left - (performance.now() - since)); },
+            resume: arm,
+          };
+          if (!held) arm();
         });
         if (mine === token) current = null;
       }
@@ -147,6 +168,21 @@ export function createAudio({ muted = false } = {}) {
       current = null;
       c?.stop();
     },
+
+    // Pause: the line playing now stands still; resume() carries it on.
+    pause() {
+      if (held) return;
+      held = true;
+      current?.pause?.();
+    },
+    resume() {
+      if (!held) return;
+      held = false;
+      current?.resume?.();
+    },
+    get paused() { return held; },
+    /** The sound playing now (a recorded clip), for the opening's word marking. */
+    get media() { return current?.media || null; },
 
     get silent() { return silent || muted; },
   };

@@ -50,6 +50,8 @@ The supplied lobby illustration is flattened. It does not contain separate chara
 
 **On-screen:** “10:00 — Ananya needs to find registration.”
 
+*As built (10 December 2026):* S01 is the shared opening scene: the narrator stands on the left, the corridor picture is on the right in a white frame, and her spoken line is under it with the word being said marked. The “10:00 —” line is no longer shown here; the 10:00 chip is on the picture in Part A. When she finishes, the picture zooms into Part A (there is no “Part A” launch cover any more).
+
 **Behavior:** Auto-play once after audio is enabled. Auto-advance to S02 when narration and its short visual beat end. Do not require a Continue button here. Do not add extra teaching dialogue to fill the estimated duration.
 
 ### S02 — Story Part A: fast directions (~1 minute including choice)

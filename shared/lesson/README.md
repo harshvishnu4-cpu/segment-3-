@@ -1,8 +1,7 @@
 # Lesson kit: the screen layout every stage shares
 
-Every stage in Segment 3 and Segment 7 uses this one layout, except Segment 3's
-Stage 3 (Find Room 12): since 10 December 2026 that is a walking game with its
-own frame (`segment-3/STAGE3-GAME.md`). It follows the
+Every stage in Segment 3 and Segment 7 uses this one layout, Segment 3's
+walking game (Stage 3, Find Room 12) included. It follows the
 "Segment 6 · Finding Information" design guide: navy frame, white cards, the
 instruction on top, the visual on the left and the answers on the right, a
 feedback bar at the bottom, and no Next buttons.
@@ -12,7 +11,7 @@ Files:
 | File | What it is |
 |---|---|
 | `lesson.css` | The layout, colours and parts. Loaded first by `segment-3/src/styles/design.css` and `segment-7/src/styles.css`. Every class starts with `lk-`. |
-| `lesson.js` | `createLesson(app, options)`: builds the header, instruction panel, body, feedback bar and pop-ups, and runs the timer. |
+| `lesson.js` | `createLesson(app, options)`: builds the header, instruction panel, body, feedback bar and pop-ups, runs the timer, and shows the opening scene. |
 
 ## 1. The screen
 
@@ -63,6 +62,7 @@ Files:
 - Shadows: soft only (`--lk-shadow`). No solid "lip" under buttons or cards.
 - Answer options: white, 2 px `#E3E6EC` edge; hover and selected blue; wrong
   amber; right green; the answer shown after two misses has a dashed green edge.
+- A button that is off (disabled) is shown at 45 % opacity.
 - Nothing is ever red except the recording light.
 
 ## 3. How the stages behave
@@ -75,7 +75,8 @@ Files:
 | Hint | Appears after the first wrong try. It points at the key word, line or thing and puts the hint in the feedback bar. |
 | Wrong tries | First wrong: "Not quite" with why, and Hint appears. Second wrong: "Here it is" with the answer and the reason. |
 | No Next buttons | A screen moves on by itself once the narration ends or the feedback has had time to be read (`readTime(text)`: 2.6 to 9 seconds). |
-| Start | A stage may keep one Start button on its first screen when sound needs a tap to begin. The end card keeps its way out (next stage, play again). |
+| Start | A stage may keep one Start button on its first screen when sound needs a tap to begin: it sits in the opening scene, under the picture. The end card keeps its way out (next stage, play again). |
+| Opening scene | Every stage begins with it (section 4). The timer starts only after it. A stage opened at a later part (a jump from the dev menu) skips it. |
 | Recording | The microphone button and "Done" (which ends a recording) stay; after a recording the stage moves on by itself. |
 
 ## 4. Using it in a stage
@@ -108,6 +109,50 @@ lesson.timer.reset(limit, left);       // full time, and the time still left (af
 lesson.after(readTime(text), next);    // a wait that holds while paused
 lesson.cancelWaits();                  // when the screen changes
 ```
+
+### The opening scene
+
+```
+┌─ header (back · dots · title · Pause · Listen · timer) ───────────────────┐
+│                         ┌────────────────────────────────────────┐        │
+│   ┌──────────┐          │   the stage's picture (white frame)    │        │
+│   │ narrator │          └────────────────────────────────────────┘        │
+│   │ (big)    │            Her words, centred, navy; the word being        │
+│   │          │            said is lightly marked in yellow.                │
+│   │          │                    ( ▶  Start )  only when sound needs a tap│
+└───┴──────────┴─────────────────────────────────────────────────────────────┘
+```
+
+- The narrator stands on the bottom edge of the panel in the left column (her
+  square picture as tall as the column allows, never wider than it). The
+  picture is on the right in a white frame (10 px padding, corners 20, a lifted
+  shadow), as large as the room under it allows; her words are 22 px / 600
+  (19 px for a long line), the marked word on `--lk-mark`.
+- When she has finished, `zoom(target)`: she slides away to the left and
+  fades, the words fade, a short "zoom" sound plays (made in the browser, no
+  file), and the picture grows into `target` (the stage's own picture or game
+  card) in 0.76 s; then the scene fades and the stage is underneath.
+- On an upright phone the picture and words are on top and the narrator stands
+  below them. With reduced motion there is no slide or zoom.
+
+```js
+const op = lesson.opening({
+  picture: './assets/…/scene.png', // or a data: URL (Stage 3 takes a still of its 3D view)
+  ratio: 16 / 9,                    // the picture's shape (the target's shape)
+  narrator: narratorHostElement,    // moved into the scene; put back by close()
+  text: 'Her line…',
+  start: 'Start',                   // only when the browser needs a tap for sound
+  onStart: () => playHerLine(),     // runs inside the tap
+});
+op.words('Her next line…');                          // a new line under the picture
+op.follow(() => audio.currentTime / audio.duration); // marks the word being said (-1: none)
+await op.zoom(stagePicture, { onGrown });            // onGrown: the picture covers the target
+op.close();                                          // a jump past the opening
+```
+
+Segment 3 uses it in all three stages: Stage 1 (the bus picture, zooming into
+the bus situation), Stage 2 (the corridor, zooming into Part A) and Stage 3 (a
+still of the corridor, zooming into the game card).
 
 `lesson.isPaused()` is true while the Pause or the "Time is up" pop-up is open; a frame loop or a step that would end the stage checks it and stands still. `lesson.destroy()`
 removes the listeners.

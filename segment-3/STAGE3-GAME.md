@@ -18,13 +18,15 @@ Then open <http://localhost:5173/segment-3/stage3.html>, or the learning path at
 
 ## How to play
 
-- **Walking buttons:** four round icon buttons at the bottom of the game: Turn left, Walk, Turn right, Turn round. Hold one to move her.
+- **The opening scene:** the narrator stands on the left with a still of the corridor in a frame on the right and her line under it. Press Start; she speaks, slides away, and the picture zooms into the game. Then the Senior gives the directions.
+- **Walking buttons:** four buttons in the card to the right of the game, laid out like the arrow keys: Walk on top; Turn left, Turn round and Turn right below. Hold one to move her.
 - **Keyboard:** Up arrow (or W) walks her the way she faces. Left and Right (A, D) turn her. Down (S) turns her around. The matching button lights up.
 - **Drag:** press anywhere on the map and drag, like a joystick: push up to walk, sideways to turn, pull back to turn round.
-- **The guide:** once the narrator has set the scene and the Senior has given the directions, the buttons pop up one by one with a caption each and one line of help. The guide goes when she has walked a little, comes back if the learner does nothing for 10 seconds, and shows again after Reset.
-- **Ask again** replays the Senior's directions. **Reset** starts over.
-- A wrong turning costs nothing: Ananya is stopped, the reason is shown and spoken, and she is walked back to the junction and turned to face the way she came.
-- Walk up to a room door to choose it.
+- **The guide:** once the Senior has given the directions, the buttons pop up one by one. The guide goes when she has walked a little, comes back if the learner does nothing for 10 seconds, and shows again after "Start again".
+- **Ask again** (under the walking buttons) replays the Senior's directions. **Listen** (in the header) plays the narrator's latest line again. **Pause** stops everything; its **Start again** starts over from the directions.
+- A wrong turning costs nothing: Ananya is stopped, the reason is shown in the feedback bar ("Not quite") and spoken, and she is walked back to the junction and turned to face the way she came. **Hint** appears: it puts a hint in the feedback bar and lights up the walking button to press. From the second wrong try on the same turning the bar says "Here it is" and, once she is back, that button lights up by itself.
+- Walk up to a room door to choose it. (After two wrong doors, Room 12's board lights up.)
+- **Timer:** 4:30, in the header. It starts when the learner takes over and stops when Room 12 is chosen. At 0, "Time is up" starts the game again from the directions.
 
 ## In Segment 3
 
@@ -32,13 +34,15 @@ Then open <http://localhost:5173/segment-3/stage3.html>, or the learning path at
 |---|---|
 | Back (top left) | Goes to the learning path, `path.html` |
 | Continue (end card) | Marks the stage done on the learning path (`markDone('stage3')` from `src/path/stages.js`), fires the `window` event `game:complete` once with `{ gameId: 'find-room-12', stars }`, and goes to the learning path |
-| Arriving from the learning path | Its black launch cover ("Stage 3", "Find Room 12") lifts away into the top bar (`liftCover` in `src/ui/motion.js`). With reduced motion it is never shown |
+| Arriving from the learning path | Its navy launch cover ("Stage 3", "Find Room 12") lifts away (`liftCover` in `src/ui/motion.js`). With reduced motion it is never shown |
+| Screen | The shared lesson layout (`shared/lesson/`): header with Back, seven dots (the six turnings and the doors), the title, Hint, Pause, Listen and the timer; the instruction panel; the game card and the moves card; the feedback bar. It begins with the layout's opening scene |
 | Offline | `src/offline.js` registers the segment's service worker; `sw.js` lists every file of the game (`node tools/refresh-file-lists.mjs`) |
 | Dev menu | Jumps to Start, Junctions 1 to 5, the rooms and the end (`dev/dev-menu.js`, key `s3-3`) |
-| Learning path card | "Play · 3 ± 1 min", "7 turns to choose", "3 stars to earn". No time limit is shown, because this game has no timer (`facts` in `src/path/stages.js`) |
+| Learning path card | "Play · 3 ± 1 min", "7 turns to choose" and "4½ min time limit" (`fact` in `src/path/stages.js`; the limit is 1.5 × the minutes) |
+| Timer | 270 seconds (`LIMIT_S` in `src/stage3/game.js`); `?limit=20` sets it in seconds for testing |
 | Host page | `window.lessonConfig = { onComplete, nextActivityUrl, exitUrl }` changes what Continue and Back do |
 
-The game keeps its own look (a black top bar, its own Reset and Ask again buttons). It does not use the shared lesson layout in `shared/lesson/`, so it has no progress dots, Hint, Pause or stage timer.
+Since 10 December 2026 the game sits in the shared lesson layout, like every other stage. Its 3D view, walking, route checks, door and ending are unchanged; what changed is the frame around it (no black top bar, no Reset or Ask again over the map, no green and red messages over the map: they are in the header, the moves card and the feedback bar).
 
 ## What differs from STAGE3.md
 
@@ -54,16 +58,16 @@ The game keeps its own look (a black top bar, its own Reset and Ask again button
 | Sizes | Ananya is 1.6 units tall and doors are 1.08 × 2.08, so a 2.4-wide corridor reads as a corridor. |
 | Sound effects | Footsteps as she walks and a door sound as Room 12 opens. STAGE3.md has no sound effects. |
 | Room 12's door opens | Ananya reaches out and pushes as the door swings open on its hinge into a lit office, then walks through it. Reduced motion skips the gesture. STAGE3.md has her fade out at a shut door. |
-| Walking buttons and a guide | Four icon buttons and a captioned guide, described under "How to play". STAGE3.md has neither. |
+| Walking buttons and a guide | Four buttons with their words, and a guide that pops them up, described under "How to play". STAGE3.md has neither. |
 | Ananya is a full-body animated character | Front, side and back views, standing and walking, in place of the round face portrait. |
 | Doors are taller | 2.4 units for room doors and 2.2 for side doors (1.5 and 1.3 in STAGE3.md), so they read as doors beside a full-body character. |
 | Room boards are labels | They are not buttons. They appear when she reaches the doors. |
 | Praise does not stop her | A green message appears at once; its spoken line waits for any line already playing. |
-| Its own frame | A black top bar with Back and the title, and Reset and Ask again on the map, instead of the shared lesson layout (header with dots, Hint, Pause, Listen and the timer) that STAGE3.md describes. There is no stage timer. |
+| The lesson layout | As STAGE3.md describes: the header (dots, Hint, Pause with "Start again", Listen, the timer), the instruction panel and the feedback bar. The walking buttons and Ask again are in a white card to the right of the game (under it on an upright phone), and the stage begins with the opening scene. |
 
 ## Sound
 
-Each line plays its recorded clip from `src/assets/audio/stage3/` (`intro.mp3`, `directions.mp3`, `ok-start.mp3` and so on: the line ids in `LINES` in `src/stage3/game.js`, the same names as section 3.2 of STAGE3.md). The clips are listed by name in `clips.json` in the same folder; a clip that is not listed is not tried. They are AI voices made with ElevenLabs by `scripts/make-stage3-audio.mjs` (narrator "Samayra", Senior "Dev Shah", Ananya "Saavi"), not approved voiceover.
+The narrator's opening line (`intro.mp3`) is played by the narrator herself in the opening scene, lip-synced from its loudness (it has no cue file); if it cannot play, the game's own voice player says it. Every other line plays its recorded clip from `src/assets/audio/stage3/` (`intro.mp3`, `directions.mp3`, `ok-start.mp3` and so on: the line ids in `LINES` in `src/stage3/game.js`, the same names as section 3.2 of STAGE3.md). The clips are listed by name in `clips.json` in the same folder; a clip that is not listed is not tried. They are AI voices made with ElevenLabs by `scripts/make-stage3-audio.mjs` (narrator "Samayra", Senior "Dev Shah", Ananya "Saavi"), not approved voiceover.
 
 A line with no clip is read by the device's own speech voice (English, India, where the device has one). If a device has no speech voice either, the game carries on with the on-screen words and shows the directions as a transcript.
 
@@ -77,16 +81,16 @@ Paths are from `segment-3/`.
 
 | Path | What it holds |
 |---|---|
-| `stage3.html` | The page |
-| `src/stage3/game.js` | The route, the words, the state, the flow, walking, completion, and the links to the learning path |
+| `stage3.html` | The page (it also loads `narrator.js`, the narrator for the opening scene) |
+| `src/stage3/game.js` | The route, the words, the hints, the state, the flow (opening scene, directions, play, ending), walking, Pause, the timer, completion, and the links to the learning path |
 | `src/stage3/map.js` | The plan, the places, the colours; builds the 3D corridor (walls, ceiling, lights, windows, doors, furnishings) |
 | `src/stage3/player.js` | Ananya's sprite, floor ring and shadow |
 | `src/stage3/input.js` | Keyboard, the walking buttons and drag-to-walk (walk forward, turn, turn around) |
 | `src/stage3/camera.js` | The third-person camera: follow, timed glide, map position to screen position |
-| `src/stage3/audio.js` | One voice at a time: clip, then device voice, then silence |
+| `src/stage3/audio.js` | One voice at a time: clip, then device voice, then silence; Pause holds it |
 | `src/stage3/sfx.js` | Footsteps and the door sound |
-| `src/stage3/ui.js` | All the HTML over the map |
-| `src/styles/stage3.css` | Styles, including the learning path's launch cover |
+| `src/stage3/ui.js` | The lesson layout around the game (`createLesson`), the game card and everything over the map, and the moves card |
+| `src/styles/stage3.css` | Styles: the two cards, the walking buttons, the map's signs and boards, the ending and the launch cover (it loads `shared/lesson/lesson.css` first) |
 | `src/assets/art/stage3/` | Ananya's sprite sheet (`ananya-sheet.webp`, `ananya.json`), her six-frame reach-and-push strip for the door (`ananya-door.webp`), the two ending pictures, and `props/` (door, window, lockers and the other corridor pictures) |
 | `src/assets/audio/stage3/` | The 20 recorded lines and `clips.json` |
 | `lib/` | three.js r187 and GSAP 3.15.1, stored locally and shared with the rest of Segment 3 |
@@ -107,9 +111,9 @@ npm install
 npm run test:stage3
 ```
 
-The tests drive an installed Google Chrome through Playwright. The main test walks the whole route with every wrong option on the way, then checks Reset at awkward moments, Ask again, the walking buttons and their guide, drag-to-walk, reduced motion, two phone sizes, the "No 3D" screen, and the Segment 3 links: the recorded voices, the launch cover, Back and Continue.
+The tests drive an installed Google Chrome through Playwright. The main test checks the opening scene, walks the whole route with every wrong option on the way (with Hint and "Here it is"), then checks "Start again" at awkward moments, Pause, the timer and "Time is up", Ask again, the walking buttons and their guide, drag-to-walk, reduced motion, two phone sizes, the "No 3D" screen, and the Segment 3 links: the recorded voices, the launch cover, Back and Continue.
 
-Page options for testing: `?nosound` (no voices, short waits), `?reduced` (reduced motion), `?no3d` (the "No 3D" screen). In the browser console, `stage3.jump('J4')` jumps to a stop (`START`, `J1` to `J5`, `ROOMS`, `done`).
+Page options for testing: `?nosound` (no voices, short waits), `?reduced` (reduced motion), `?no3d` (the "No 3D" screen), `?limit=20` (the timer in seconds). In the browser console, `stage3.jump('J4')` jumps to a stop (`START`, `J1` to `J5`, `ROOMS`, `done`).
 
 ## Art and licences
 
