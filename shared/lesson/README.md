@@ -1,6 +1,8 @@
 # Lesson kit: the screen layout every stage shares
 
-Every stage in Segment 3 and Segment 7 uses this one layout. It follows the
+Every stage in Segment 3 and Segment 7 uses this one layout, except Segment 3's
+Stage 3 (Find Room 12): since 10 December 2026 that is a walking game with its
+own frame (`segment-3/STAGE3-GAME.md`). It follows the
 "Segment 6 · Finding Information" design guide: navy frame, white cards, the
 instruction on top, the visual on the left and the answers on the right, a
 feedback bar at the bottom, and no Next buttons.

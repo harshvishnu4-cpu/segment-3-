@@ -231,57 +231,46 @@ mouth shapes for both; a wrong-corridor scene in the same style.
 
 ## Stage 3: Help Ananya Find Room 12
 
-A listening game on one continuous top-down 3D map, in `stage3.html`,
-`src/stage3/` and `src/styles/stage3.css`.
+A listening game in a 3D school corridor, in `stage3.html`, `src/stage3/` and
+`src/styles/stage3.css`. The learner hears the Senior's directions, then walks
+Ananya to Room 12 with the arrow keys, four on-screen buttons, or by dragging on
+the map. The camera sits behind her, so left and right are her own.
 
-Full reference (rules, words, layout, colours, type, the map, motion, assets,
-known problems): [STAGE3.md](STAGE3.md), with screenshots in `references/stage3/`.
+- How the game works, how to play, its files and how it differs from the design
+  it was built from: [STAGE3-GAME.md](STAGE3-GAME.md).
+- How it was made (the tools, Claude and ChatGPT, the rounds of feedback):
+  [STAGE3-HOW-IT-WAS-MADE.md](STAGE3-HOW-IT-WAS-MADE.md).
+- The design it was built from (route, every word, colours, signs, ending):
+  [STAGE3.md](STAGE3.md). That file still describes the earlier tap-an-arrow
+  version, which this game replaced on 10 December 2026.
 
-- `map.js`: the corridor map (floor, low walls, doors) from boxes on a grid; node
-  coordinates, room doors and landmark positions.
-- `camera.js`: orthographic camera, fixed north-up, that follows the marker.
-- `audio.js`: one voice at a time; recorded clip, then the device voice, then text.
-- `ui.js`: the lesson frame (shared kit) and the HTML over the map (goal, stars,
-  arrows, room boards, landmark labels, the portrait marker, the no-sound
-  transcript, start and completion overlays).
-- `game.js`: the route, the state machine, movement and the animation loop.
+The game keeps its own look: a black top bar with Back and the title, and its
+own Reset and Ask again buttons. It does not use the shared lesson layout, so it
+has no progress dots, Hint, Pause or stage timer.
 
-Layout: the shared lesson kit ([shared/lesson/README.md](../shared/lesson/README.md)).
-The header has back, seven dots (one per decision: Start, Junctions 1 to 5, the
-rooms), the title, Hint, Pause, Listen and the timer; the map fills the body.
-The instruction panel says "Which way did the Senior say? Tap an arrow." (or
-"Which room is Room 12? Tap its board."); the feedback bar says "That's it!" with
-the direction, or "Not quite" with the reason (then Hint: the right arrow lights
-up, the Senior's words for that stop appear and the directions are said again).
-A second wrong try at a stop says "Here it is" and gives the right arrow a
-dashed green edge. Listen replaces "Ask again"; "Start again" in the pause
-pop-up replaces Reset. The game moves on by itself after each right choice.
+In Segment 3: Back goes to the learning path; Continue on the end card marks the
+stage done (`markDone` in `src/path/stages.js`), fires the `window` event
+`game:complete` once and goes to the learning path. Set
+`window.lessonConfig = { onComplete, nextActivityUrl, exitUrl }` to change that.
+Arriving from the learning path, its launch cover lifts into the top bar.
 
-Timer: 4:30 (1.5 × the 3 minutes on the learning path, `STAGE_LIMIT_S` in
-`game.js`), from the first junction until Room 12 is chosen. Pause stops it and
-freezes the voice, the walk and the camera. At 0 the game starts again.
-`?limit=20` sets it in seconds for testing.
+Voices: the 20 recorded clips in `src/assets/audio/stage3/`, listed in
+`clips.json` there. A line with no clip is read by the device's own voice.
+Footsteps and the door sound are made in the browser (`src/stage3/sfx.js`).
+Regenerate the voices: `node scripts/make-stage3-audio.mjs`, then check that
+`clips.json` still lists every file.
 
-Route: START straight, J1 straight, J2 straight, J3 left (then on to J4 by
-itself), J4 straight, J5 right, then Room 12. Wrong choices change nothing and
-give the brief's exact feedback. Stars are milestones: entering the Classroom
-Wing, reaching the rooms, choosing Room 12.
+Source art (the generated sprite rows, prop sheets and full-size ending
+pictures; not needed to run the game): `assets-source/stage3-map-game/`. The
+theme picture the art was drawn from: `references/stage3/theme.png`.
 
-Ending: when Room 12 is chosen the camera closes in and follows Ananya to the
-door (tracking), pans back along the dotted route to the whole building, comes
-back in on the door as she walks through, and the screen goes black. The two
-registration pictures then come up out of the black. Letterbox bars are on for
-these shots and the goal is hidden. With reduced motion the pan is left
-out: the screen goes black and the pictures follow. The timed camera move is
-`glide()` in `camera.js`.
-
-Host integration: `Continue` fires `window` event `game:complete` once. Set
-`window.lessonConfig = { onComplete, nextActivityUrl }` to take over what happens
-next; otherwise it returns to the learning path.
-
-Regenerate the voices: `node scripts/make-stage3-audio.mjs`.
-Acceptance check: `node tests/e2e/stage3-spec.mjs http://localhost:5173/segment-3`
-(server running at the repository root).
+Tests (server running at the repository root): `npm run test:stage3` runs
+`tests/e2e/stage3-spec.mjs` (the whole route with every wrong turning, Reset,
+Ask again, the walking buttons, drag, reduced motion, phone sizes, "No 3D", and
+the Segment 3 links: voices, launch cover, Back, Continue) and
+`tests/e2e/door-action-spec.mjs` (Ananya opening Room 12's door). Page options:
+`?nosound`, `?reduced`, `?no3d`; in the console, `stage3.jump('J4')` jumps to a
+stop (`START`, `J1` to `J5`, `ROOMS`, `done`).
 
 ## Learning path
 

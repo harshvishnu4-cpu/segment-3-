@@ -2720,6 +2720,8 @@ Waits built into the story: 0.7 s after the intro sound; 0.5 s before and 0.6 s 
 
 ## 11. Segment 3 · Stage 3 · Find Room 12
 
+> **Replaced on 10 December 2026.** This section describes the earlier tap-an-arrow version. Stage 3 now runs a walking game in a 3D corridor with its own frame; see `segment-3/STAGE3-GAME.md`.
+
 A listening game. The learner hears the Senior's directions once ("Go straight. Take the second left. Then take the first right. Look for Room 12."), then guides Ananya through a small school building seen from above, choosing an arrow at each of six junctions and finally one of three room doors. A wrong choice is explained and changes nothing; a right choice walks her on. Three stars are earned along the way, and the game ends with two pictures of the registration office.
 
 Page address: `segment-3/stage3.html`.

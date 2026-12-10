@@ -101,9 +101,9 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
   function card(i) {
     const s = stops[i];
     const st = status(s, i);
-    const fact = factOf(s);
-    const limit = limitOf(s);
-    const facts = [fact && `<li><b>${esc(fact[0])}</b><span>${esc(fact[1])}</span></li>`, limit && `<li><b>${limit}</b><span>time limit</span></li>`].filter(Boolean).join('');
+    // A stage without a timer lists its own two facts; the others show one fact and the time limit.
+    const pairs = s.facts || [factOf(s), limitOf(s) && [limitOf(s), 'time limit']];
+    const facts = pairs.filter(Boolean).map(([value, label]) => `<li><b>${esc(value)}</b><span>${esc(label)}</span></li>`).join('');
     let actions = '';
     if (st === 'next' || st === 'open') actions = `<button type="button" class="road__start" data-act="open"><span class="road__disc">${PLAY}</span><span>Start</span></button>`;
     if (st === 'done')

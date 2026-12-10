@@ -2,6 +2,7 @@
 // page and remove `soon`. Progress is kept in localStorage on this device.
 // kind, minutes (± spread), fact and icon are what the learning path shows;
 // the time limit on it is 1.5 times the minutes, as in each stage's own timer.
+// A stage with no timer gives `facts` instead: the two facts its card shows.
 export const SEGMENT = 'Communication Skills · Segment 3';
 // The heading of the learning path: a small line, then the segment's name.
 export const PATH_HEAD = { crumb: 'Segment 3 · Communication Skills', title: 'Ask Again' };
@@ -49,7 +50,8 @@ export const STAGES = [
     kind: 'Play',
     minutes: 3,
     spread: 1,
-    fact: ['7', 'turns to choose'],
+    // the walking game has no timer, so its card shows no time limit
+    facts: [['7', 'turns to choose'], ['3', 'stars to earn']],
     icon: './src/assets/art/path/room-12.svg',
     href: './stage3.html',
   },
