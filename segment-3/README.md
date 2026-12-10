@@ -93,7 +93,7 @@ Optional configuration, set before the script loads:
 ```html
 <script>
   window.__askAgainConfig = {
-    autoplay: true,      // host already has a user gesture: skip "Tap to listen"
+    autoplay: true,      // host already has a user gesture: no Start in the opening scene
     tts: true,           // false disables the development fallback voice
     sw: true,            // false disables the offline service worker
     audio: {},           // { clipId: url } overrides, ids as in ASSETS.md
@@ -124,6 +124,12 @@ and `src/assets/fonts/`, so nothing loads from a CDN.
 `index.html`, `src/ui/activity.js`. The screen is the shared lesson layout
 (`createLesson` in `../shared/lesson/lesson.js`):
 
+- **Opening scene**: the narrator stands big on the left; the bus picture (the
+  first situation) sits on the right in a white frame with her words under it,
+  the word she is saying lightly marked. Start is there only when the browser
+  needs a tap for sound. When she has said both intro lines she slides away and
+  the bus picture zooms into the stage, where the bus situation begins (there is
+  no Start after her intro any more).
 - **Header**: back to the learning path, one dot per situation (bus, market,
   phone), the title "Ask Again", then Hint (only after a guess), Pause, Listen and
   the stage timer.
@@ -142,7 +148,8 @@ and `src/assets/fonts/`, so nothing loads from a CDN.
   then goes on to the practice, as before.
 - **No Next or Continue**: every screen moves on by itself 1.2 s after its line
   (or, without sound, once it has had time to be read). Buttons inside the stage:
-  Tap to listen and Start on the first screen; the mic, "Hear my try" and Done
+  Start in the opening scene (only when the browser needs a tap for sound); the
+  mic, "Hear my try" and Done
   while practising (after a recording the stage also moves on by itself, 4 s
   later); "Learning path" and "Play again" on the last card.
 - **Timer**: 15 minutes (1.5 × the 10 minutes on the learning path,
@@ -176,7 +183,9 @@ Page: `stage2.html`. Code: `src/stage2/` and `src/styles/stage2.css`. Words:
 `src/stage2/content.js`. Pictures: `src/assets/art/stage2/`. Voices and cue times:
 `src/assets/audio/stage2/`.
 
-Flow: narrator intro → Part A (fast directions, fragment captions) → Guess / Ask
+Flow: opening scene (the narrator on the left, the corridor picture on the right
+with her words under it; the picture then zooms into Part A) → Part A (fast
+directions, fragment captions) → Guess / Ask
 again → practice (Ananya says the phrase, the learner says it) → Part B (clear
 directions with full captions) → narrator closing → Continue. Guess shows a
 wrong corridor and returns to the choice by itself.
@@ -191,8 +200,8 @@ instruction panel. Choice feedback is in the kit's feedback bar: "Not quite"
 for a guess (Hint then appears: "Ask again" lights up), "Here it is" on a
 second guess, "That's it!" for Ask again. There are no Next or Continue buttons
 inside the story: each part moves on when its line ends and its words have had
-time to be read (`readTime`). Kept: "Start listening" when the browser needs a
-tap for sound, the mic with "Hear my try" and Done (a finished recording also
+time to be read (`readTime`). Kept: Start in the opening scene when the
+browser needs a tap for sound, the mic with "Hear my try" and Done (a finished recording also
 moves on by itself), and the closing's Continue and Replay Part B. Listen plays
 the current line again (on the choice, the fast directions; on Part B, from
 Ananya's question). Captions can be switched off in the picture.
@@ -231,57 +240,71 @@ mouth shapes for both; a wrong-corridor scene in the same style.
 
 ## Stage 3: Help Ananya Find Room 12
 
-A listening game on one continuous top-down 3D map, in `stage3.html`,
-`src/stage3/` and `src/styles/stage3.css`.
+A listening game in a 3D school corridor, in `stage3.html`, `src/stage3/` and
+`src/styles/stage3.css`. The learner hears the Senior's directions, then walks
+Ananya to Room 12 with the arrow keys, four on-screen buttons, or by dragging on
+the map. The camera sits behind her, so left and right are her own.
 
-Full reference (rules, words, layout, colours, type, the map, motion, assets,
-known problems): [STAGE3.md](STAGE3.md), with screenshots in `references/stage3/`.
+- How the game works, how to play, its files and how it differs from the design
+  it was built from: [STAGE3-GAME.md](STAGE3-GAME.md).
+- How it was made (the tools, Claude and ChatGPT, the rounds of feedback):
+  [STAGE3-HOW-IT-WAS-MADE.md](STAGE3-HOW-IT-WAS-MADE.md).
+- The design it was built from (route, every word, colours, signs, ending):
+  [STAGE3.md](STAGE3.md). That file still describes the earlier tap-an-arrow
+  version, which this game replaced on 10 December 2026.
 
-- `map.js`: the corridor map (floor, low walls, doors) from boxes on a grid; node
-  coordinates, room doors and landmark positions.
-- `camera.js`: orthographic camera, fixed north-up, that follows the marker.
-- `audio.js`: one voice at a time; recorded clip, then the device voice, then text.
-- `ui.js`: the lesson frame (shared kit) and the HTML over the map (goal, stars,
-  arrows, room boards, landmark labels, the portrait marker, the no-sound
-  transcript, start and completion overlays).
-- `game.js`: the route, the state machine, movement and the animation loop.
+It uses the shared lesson layout like the other stages (`shared/lesson/`):
 
-Layout: the shared lesson kit ([shared/lesson/README.md](../shared/lesson/README.md)).
-The header has back, seven dots (one per decision: Start, Junctions 1 to 5, the
-rooms), the title, Hint, Pause, Listen and the timer; the map fills the body.
-The instruction panel says "Which way did the Senior say? Tap an arrow." (or
-"Which room is Room 12? Tap its board."); the feedback bar says "That's it!" with
-the direction, or "Not quite" with the reason (then Hint: the right arrow lights
-up, the Senior's words for that stop appear and the directions are said again).
-A second wrong try at a stop says "Here it is" and gives the right arrow a
-dashed green edge. Listen replaces "Ask again"; "Start again" in the pause
-pop-up replaces Reset. The game moves on by itself after each right choice.
+- **Opening scene**: the narrator on the left, the corridor (a still of the game
+  as it begins) in a white frame on the right, her line under it, and Start.
+  She speaks, slides away, and the picture zooms into the game card. Then the
+  Senior gives the directions.
+- **Header**: Back, seven progress dots (the six turnings and the doors), the
+  title, Hint, Pause, Listen and the timer.
+- **Instruction panel**: "Listen to the Senior's directions.", then "Walk Ananya
+  to Room 12. Follow the Senior's directions.", then "Which door is Room 12?
+  Walk Ananya up to it." at the doors.
+- **Body**: the game in a white card on the left; on the right a card with the
+  four walking buttons (laid out like the arrow keys) and Ask again. On an
+  upright phone the moves card is one row under the game.
+- **Feedback bar**: "That's it!" for a right turning, "Not quite" and the reason
+  for a wrong one, "Here it is" from the second wrong try on the same turning
+  (then the walking button to press lights up). Hint appears after a wrong try:
+  it puts a hint in the bar and lights up the button to press (at the doors,
+  Room 12's board).
+- **Pause** stops her, the voices, the camera and the timer; its "Start again"
+  is the old Reset. **Listen** plays the narrator's latest line again; **Ask
+  again** plays the Senior's directions.
+- **Timer**: 4:30 (1.5 × the 3 minutes on the learning path, `LIMIT_S` in
+  `src/stage3/game.js`; `?limit=<seconds>` for testing). It starts when the
+  learner takes over and stops when Room 12 is chosen. At 0, "Time is up" starts
+  the game again from the directions.
+- **End**: the two ending pictures and the end card take the whole width.
 
-Timer: 4:30 (1.5 × the 3 minutes on the learning path, `STAGE_LIMIT_S` in
-`game.js`), from the first junction until Room 12 is chosen. Pause stops it and
-freezes the voice, the walk and the camera. At 0 the game starts again.
-`?limit=20` sets it in seconds for testing.
+In Segment 3: Back goes to the learning path; Continue on the end card marks the
+stage done (`markDone` in `src/path/stages.js`), fires the `window` event
+`game:complete` once and goes to the learning path. Set
+`window.lessonConfig = { onComplete, nextActivityUrl, exitUrl }` to change that.
+Arriving from the learning path, its launch cover lifts away.
 
-Route: START straight, J1 straight, J2 straight, J3 left (then on to J4 by
-itself), J4 straight, J5 right, then Room 12. Wrong choices change nothing and
-give the brief's exact feedback. Stars are milestones: entering the Classroom
-Wing, reaching the rooms, choosing Room 12.
+Voices: the 20 recorded clips in `src/assets/audio/stage3/`, listed in
+`clips.json` there. A line with no clip is read by the device's own voice.
+Footsteps and the door sound are made in the browser (`src/stage3/sfx.js`).
+Regenerate the voices: `node scripts/make-stage3-audio.mjs`, then check that
+`clips.json` still lists every file.
 
-Ending: when Room 12 is chosen the camera closes in and follows Ananya to the
-door (tracking), pans back along the dotted route to the whole building, comes
-back in on the door as she walks through, and the screen goes black. The two
-registration pictures then come up out of the black. Letterbox bars are on for
-these shots and the goal is hidden. With reduced motion the pan is left
-out: the screen goes black and the pictures follow. The timed camera move is
-`glide()` in `camera.js`.
+Source art (the generated sprite rows, prop sheets and full-size ending
+pictures; not needed to run the game): `assets-source/stage3-map-game/`. The
+theme picture the art was drawn from: `references/stage3/theme.png`.
 
-Host integration: `Continue` fires `window` event `game:complete` once. Set
-`window.lessonConfig = { onComplete, nextActivityUrl }` to take over what happens
-next; otherwise it returns to the learning path.
-
-Regenerate the voices: `node scripts/make-stage3-audio.mjs`.
-Acceptance check: `node tests/e2e/stage3-spec.mjs http://localhost:5173/segment-3`
-(server running at the repository root).
+Tests (server running at the repository root): `npm run test:stage3` runs
+`tests/e2e/stage3-spec.mjs` (the opening scene, the whole route with every
+wrong turning, Hint and "Here it is", "Start again", Pause, the timer and "Time
+is up", Ask again, the walking buttons, drag, reduced motion, phone sizes,
+"No 3D", and the Segment 3 links: voices, launch cover, Back, Continue) and
+`tests/e2e/door-action-spec.mjs` (Ananya opening Room 12's door). Page options:
+`?nosound`, `?reduced`, `?no3d`; in the console, `stage3.jump('J4')` jumps to a
+stop (`START`, `J1` to `J5`, `ROOMS`, `done`).
 
 ## Learning path
 

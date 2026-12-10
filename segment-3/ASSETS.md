@@ -253,11 +253,13 @@ pixels of the scene, so **a new scene picture needs new layers**:
 
 | File | What it is | Status |
 | --- | --- | --- |
-| `src/assets/art/stage3/ananya-face.png` (320×320) | Ananya's portrait marker | **Temporary**: cropped from the Stage 2 corridor illustration, so bits of the clock and notice board show behind her. A clean portrait on a plain background is needed. |
-| `src/assets/art/stage3/registration-1-arrives.webp`, `registration-2-hands-over.webp` (1672×941) | The ending: Ananya arrives at the registration desk, then hands over her form | **Supplied** |
-| `src/assets/audio/stage3/*.mp3` (20 clips, 64 kbps mono) | Intro, the Senior's directions, every correct and incorrect feedback line, the two completion lines | **AI voices** (ElevenLabs), not approved voiceover. Narrator "Samayra", Senior "Dev Shah", Ananya "Saavi". |
+| `src/assets/art/stage3/ananya-sheet.webp`, `ananya.json` | Ananya, full body: front, side and back, standing and walking | **Generated** with GPT (sprite-gen) from `references/stage3/theme.png` |
+| `src/assets/art/stage3/ananya-door.webp` | Ananya reaching for Room 12's door handle and pushing (six frames) | **Generated** with GPT |
+| `src/assets/art/stage3/props/*.webp`, `props.json` | Doors, window, notice board, clock, certificate, bench, plant, lockers, trophy cabinet, water cooler, bin | **Generated** with GPT |
+| `src/assets/art/stage3/registration-1-arrives.webp`, `registration-2-hands-over.webp` | The ending: Ananya arrives at the registration desk, then hands over her form | **Generated** with GPT |
+| `src/assets/audio/stage3/*.mp3` (20 clips, 64 kbps mono), `clips.json` | Intro, the Senior's directions, every correct and incorrect feedback line, the two completion lines; `clips.json` lists them for the game | **AI voices** (ElevenLabs), not approved voiceover. Narrator "Samayra", Senior "Dev Shah", Ananya "Saavi". |
 
-The map, doors, arrows, stars, trail and labels are drawn in code; no other art is used.
+The corridor's walls, floor, ceiling, lights, stars, trail and labels are drawn in code, and footsteps and the door sound are made in the browser. The sources of the generated art are in `assets-source/stage3-map-game/`; see [STAGE3-GAME.md](STAGE3-GAME.md).
 The Senior's directions ("Go straight. Take the second left. Then take the first
 right. Look for Room 12.") are the brief's proposed wording and still need
 confirming with the curriculum owner.

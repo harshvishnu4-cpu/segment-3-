@@ -22,6 +22,11 @@ try{
  assert.ok(await page.locator('.lk-body .s1 .stage').isVisible());
  assert.equal(await page.locator('.lk-instr').isVisible(),false,'no instruction while the narrator speaks');
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false,'the timer waits for the first question');
+ // The opening scene: the narrator on the left, the bus picture in a frame, her words under it, Start.
+ assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'the narrator stands in the opening scene');
+ assert.match(await page.locator('.lk-open__pic img').getAttribute('src'),/bus-conductor\/scene\.png$/);
+ assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('Every day, people give us information.'));
+ assert.equal(await page.evaluate(()=>[...document.querySelectorAll('[data-ref="gate"],[data-ref="start"]')].filter(e=>!e.hidden).length),0,'no Tap to listen or Start inside the stage');
 
  await page.evaluate(()=>{
   window.idleEyes=[];const n=askAgain._debug.narrator;
@@ -30,7 +35,7 @@ try{
  await page.waitForFunction(()=>idleEyes.includes('closed'));
  assert.equal(await page.evaluate(()=>askAgain._debug.narrator.element.dataset.mouth),'X');
  assert.ok(await page.evaluate(()=>idleEyes.includes('half')));
- await page.click('[data-ref="gate"]');
+ await page.click('.lk-start');
  await page.waitForFunction(()=>askAgain._debug.narrator.element.dataset.mouth!=='X');
  assert.ok(await page.evaluate(()=>askAgain._debug.audio.el===askAgain._debug.narrator.audio));
  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues');
@@ -77,7 +82,7 @@ try{
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await context.setOffline(true);await page.reload();
  await page.evaluate(()=>askAgain._debug.narrator.ready);
- await page.click('[data-ref="gate"]');
+ await page.click('.lk-start');
  await page.waitForFunction(()=>askAgain._debug.narrator.element.dataset.mouth!=='X');
  await page.evaluate(()=>askAgain.destroy());
  assert.ok(await page.evaluate(()=>askAgain._debug.narrator.destroyed && askAgain._debug.narrator.audio.paused));
@@ -90,7 +95,7 @@ try{
  await timed.goto(new URL('index.html?limit=3', BASE).href);
  await timed.waitForFunction(()=>window.askAgain);
  await timed.evaluate(()=>askAgain._debug.narrator.ready);
- await timed.click('[data-ref="gate"]'); // the tap sound needs
+ await timed.click('.lk-start'); // the tap sound needs
  assert.equal(await timed.locator('.lk-timer__text').textContent(),'0:03');
  await timed.evaluate(()=>askAgain.jump(0));
  await timed.waitForFunction(()=>askAgain.getState().phase==='decision',null,{timeout:45000});

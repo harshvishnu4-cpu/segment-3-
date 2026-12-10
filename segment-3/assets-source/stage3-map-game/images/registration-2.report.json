@@ -1,0 +1,35 @@
+{
+  "kind": "sprite-gen-image-report",
+  "provider": "codex",
+  "prompt": "Same soft cartoon illustration style as the reference picture: clean brown outlines, flat warm shading, peach-cream walls with a wooden trim line near the ceiling, blue-violet tiled floor, teal accents. Wide landscape 16:9 composition, eye-level view, no speech bubbles, no question marks, no captions. The young woman is the same character as the woman on the right of the reference: brown hair in a low ponytail, magenta-purple knee-length kurta with three-quarter sleeves, blue jeans rolled at the ankle, white sneakers, cream sling bag across her body. Scene: inside a college registration office, she stands at a wooden reception desk and happily hands a filled-in registration form (a white sheet of paper) across the desk to a friendly middle-aged staff member in a light shirt, who reaches out to take it and smiles. On the wall behind the desk hangs a teal sign with white capital letters that reads exactly: REGISTRATION OFFICE. A computer monitor, a tray of forms and a small plant sit on the desk; a window with teal frames shows green trees. Keep the lower fifth of the picture calm and uncluttered (floor and the desk front only).",
+  "out": "/Users/harshvishnu/segment 3 map game /assets/generated/images/registration-2-hands-over.png",
+  "raw": "/Users/harshvishnu/segment 3 map game /assets/generated/images/registration-2-hands-over.png.raw.png",
+  "raw_bytes": 1797058,
+  "elapsed_seconds": 54.91,
+  "model": "gpt-6.1-terra",
+  "session_id": "01a254e3-6e39-7c23-9acc-24e9e26958e5",
+  "refs": [
+    "/Users/harshvishnu/segment 3 map game /references/theme.png"
+  ],
+  "transparent": false,
+  "alpha": null,
+  "chroma": null,
+  "extra": {
+    "auth_source": "codex-login",
+    "driver": {
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "model_from": "built-in",
+      "effort_from": "built-in"
+    },
+    "inline_results": 1,
+    "prompt_passed": {
+      "verdict": "same",
+      "asked_chars": 1144,
+      "passed_chars": 1144
+    },
+    "rollout_cleaned": true,
+    "transparent_background_reported": false
+  },
+  "provider_resolved_from": "explicit"
+}

@@ -1,0 +1,56 @@
+{
+  "kind": "sprite-gen-gen-set-report",
+  "run_dir": "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya",
+  "states": [
+    "down_walk",
+    "side_walk",
+    "up_walk"
+  ],
+  "ok": 3,
+  "failed": [],
+  "not_started": [],
+  "items": [
+    {
+      "state": "down_walk",
+      "out": "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/raw/down/walk.png",
+      "report": "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/reports/gen-set/down_walk.json",
+      "refs": [
+        "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/references/anchors/down-anchor-x8.png",
+        "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/references/layout-guides/down/walk.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 62.2,
+      "ok": true
+    },
+    {
+      "state": "side_walk",
+      "out": "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/raw/side/walk.png",
+      "report": "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/reports/gen-set/side_walk.json",
+      "refs": [
+        "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/references/anchors/side-anchor-x8.png",
+        "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/references/layout-guides/side/walk.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 57.2,
+      "ok": true
+    },
+    {
+      "state": "up_walk",
+      "out": "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/raw/up/walk.png",
+      "report": "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/reports/gen-set/up_walk.json",
+      "refs": [
+        "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/references/anchors/up-anchor-x8.png",
+        "/Users/harshvishnu/segment 3 map game /assets/generated/sprites/ananya/references/layout-guides/up/walk.png"
+      ],
+      "provider": "codex",
+      "provider_resolved_from": "explicit",
+      "auth_source": "codex-login",
+      "elapsed_seconds": 56.4,
+      "ok": true
+    }
+  ]
+}

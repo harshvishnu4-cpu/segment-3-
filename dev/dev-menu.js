@@ -189,7 +189,16 @@
   const ADAPTERS = {
     's3-1': { ready: () => !!window.askAgain?.jump, go: (id) => window.askAgain.jump(id), at: () => window.askAgain?.screen?.() },
     's3-2': { ready: () => !!window.stage2?.isReady?.(), go: (id) => window.stage2.go(id), at: () => window.stage2?.getScene?.() },
-    's3-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },
+    // The walking map game: where she is comes from how many turnings she has got right.
+    's3-3': {
+      ready: () => !!window.stage3?.jump,
+      go: (id) => window.stage3.jump(id),
+      at: () => {
+        const s = window.stage3?.getState?.();
+        if (!s) return undefined;
+        return s.phase === 'complete' ? 'done' : ['START', 'J1', 'J2', 'J3', 'J4', 'J5', 'ROOMS'][s.step];
+      },
+    },
     's7-1': { ready: () => !!window.meetMeera?.jump, go: (id) => window.meetMeera.jump(id), at: () => window.meetMeera?.screen?.() },
     's7-2': { ready: () => !!window.stage2?.jump, go: (id) => window.stage2.jump(id), at: () => window.stage2?.screen?.() },
     's7-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },

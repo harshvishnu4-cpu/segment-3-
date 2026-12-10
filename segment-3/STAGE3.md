@@ -1,5 +1,7 @@
 # Segment 3 · Stage 3 · Find Room 12 (the map game)
 
+> **Replaced on 10 December 2026.** Stage 3 now runs a different game: Ananya is walked freely through a 3D corridor, with the camera behind her. This file describes the earlier tap-an-arrow version, whose code has been removed (it is in the git history up to commit `47450e4c`). The new game was built from this design and keeps its route, words, colours, stars, signs and ending; [STAGE3-GAME.md](STAGE3-GAME.md) describes it and lists every difference. The portrait file `ananya-face.png` named below no longer exists.
+
 Everything about the map game in one file: what the learner does, every word and spoken line, the page layout at three screen sizes, colours and type, the map itself, every part on screen with its states, the motion, the pictures and sounds, and how the code is put together.
 
 The page uses the **shared lesson layout** that every stage in Segments 3 and 7 now uses ([shared/lesson/README.md](../shared/lesson/README.md)): a navy frame, a header with the back button, progress dots, title, Hint, Pause, Listen and the stage timer, an instruction panel, the stage's body (here: the map) and a feedback bar. This file describes the game inside that frame.

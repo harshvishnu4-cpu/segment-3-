@@ -10,6 +10,8 @@ export const TIMING = {
   afterLineMs: 900, // a beat after a line ends before the story moves on
 };
 
+// Not shown since the opening scene came in (10 December 2026): the opening
+// shows the narrator's spoken words (LINES.intro) under the corridor picture.
 export const ON_SCREEN_INTRO = '10:00 — Ananya needs to find registration.';
 export const PROMPT = 'Do you guess, or ask again?';
 // the instruction panel (only on the choice and the practice screens)

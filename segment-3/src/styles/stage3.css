@@ -1,507 +1,381 @@
-@import './design.css'; /* first, so this page's rules win in every build */
+/* Segment 3 · Stage 3 · Find Room 12 — the free-walking map game in the
+   shared lesson layout (shared/lesson/lesson.css): navy frame, light panel,
+   header, instruction, two white cards (the game on the left, Ananya's moves
+   on the right) and the feedback bar. */
+@import '../../../shared/lesson/lesson.css';
 
-/* Stage 3: Help Ananya Find Room 12. The page is the shared lesson kit
-   (shared/lesson/README.md): header with dots, Hint, Pause, Listen and the
-   timer; the instruction panel; the feedback bar. The map fills the body. It is
-   drawn on the canvas; everything the learner reads or taps on it is HTML on
-   top. Navy buttons with soft shadows (no solid lip), blue for hover and focus,
-   amber for "not quite", green for right. Controls are at least 48px. */
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/fonts/outfit/outfit-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../assets/fonts/outfit/outfit-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --cream: #F3E6D6;
+  --teal: #1F7F8C;
+  --teal-lip: #155E68;
+  --board: #FFFAF2;
+  --star: #E2A53A;
+  --star-edge: #C98A1C;
+  --star-off: #B9BEC8;
+  --purple: #8A4FB0;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--lk-navy);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+
 .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
-.icon {
+
+/* ── The body: the game card on the left, the moves card on the right ── */
+.g3 {
   width: 100%;
   height: 100%;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  gap: 16px;
 }
-/* the map fills the lesson body, whatever its shape */
-.stage.g3 {
-  position: absolute;
-  inset: 0 var(--lk-side);
-  width: auto;
-  aspect-ratio: auto;
+.g3-visual.lk-card {
+  padding: 10px;
+  display: flex;
+}
+/* the ending: the pictures and the end card take the whole width */
+.g3.is-ending { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.g3.is-ending .g3-moves { display: none; }
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--cream);
+  border-radius: var(--lk-r-small);
   overflow: hidden;
-  container-type: inline-size;
-  user-select: none;
-  -webkit-user-select: none;
-  border-radius: var(--lk-r-card);
-  background: #f3e6d6;
-  box-shadow: var(--shadow);
+  container-type: size;
+  container-name: stage;
+  user-select: none; -webkit-user-select: none;
+  touch-action: none;
+  isolation: isolate;
 }
-.g3-canvas,
-.g3-layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+.stage > canvas.map {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  cursor: grab;
 }
-.g3-layer {
-  pointer-events: none;
-}
-.g3-layer > * {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: auto;
+.stage.is-dragging > canvas.map { cursor: grabbing; }
+
+.layer { position: absolute; inset: 0; pointer-events: none; }
+
+/* ── Landmark signs ──────────────────────────────────────────────────── */
+.sign {
+  position: absolute; left: 0; top: 0;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--teal);
+  color: #fff; font-weight: 700; white-space: nowrap;
+  font-size: max(12px, 1.4cqw);
   will-change: transform;
 }
 
-/* Ananya: a circular portrait, always upright (purple is hers: ring, trail) */
-.g3-marker {
-  --d: clamp(52px, 5.4cqw, 78px);
-  width: var(--d);
-  height: var(--d);
-  margin: calc(var(--d) * -0.92) 0 0 calc(var(--d) * -0.5);
-  border-radius: 50%;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 3px #8a4fb0, 0 6px 12px -4px rgba(14, 26, 64, 0.5);
-  overflow: hidden;
-  background: #f2dcc8;
-  pointer-events: none;
-  z-index: 3;
-}
-.g3-marker img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 45% 30%;
-  display: block;
-}
-
-/* direction arrows: identical round buttons placed on the branches. The frame
-   loop places them with `transform`; the shake moves `translate`. */
-.g3-arrow {
-  --d: clamp(48px, 4.6cqw, 64px);
-  width: var(--d);
-  height: var(--d);
-  margin: calc(var(--d) * -0.5) 0 0 calc(var(--d) * -0.5);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 3px solid var(--lk-navy);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--lk-navy);
-  box-shadow: var(--shadow-lift);
-  z-index: 4;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.g3-arrow svg {
-  width: 58%;
-  height: 58%;
-  display: block;
-}
-
-/* room number boards */
-.g3-room {
-  min-width: max(8.2cqw, 92px);
-  min-height: 48px;
-  margin: -24px 0 0 0;
-  translate: -50% 0;
+/* ── Room boards ─────────────────────────────────────────────────────── */
+.board {
+  position: absolute; left: 0; top: 0;
+  min-width: max(92px, 10cqw); height: 48px;
   padding: 6px 12px;
-  border: 3px solid var(--lk-navy);
+  display: grid; place-items: center;
   border-radius: var(--lk-r-small);
-  background: #fff;
+  background: var(--board);
+  border: 3px solid var(--teal);
+  box-shadow: var(--lk-shadow);
   color: var(--lk-navy);
-  font-size: max(1.3cqw, 15px);
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: var(--shadow-lift);
-  z-index: 4;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  font-weight: 700; white-space: nowrap;
+  font-size: max(15px, 1.6cqw);
+  will-change: transform;
 }
+.board > span { display: block; }
+.board.is-right { background: var(--lk-good-soft); border-color: var(--lk-good); color: var(--lk-good); }
+.board.is-wrong { background: var(--lk-fix-soft); border-color: var(--lk-fix); color: var(--lk-fix); }
+.board.is-hint { background: var(--lk-mark); border-color: var(--lk-mark-2); box-shadow: 0 0 0 5px rgb(255 224 138 / 55%), var(--lk-shadow); }
 
-/* states, for arrows and boards alike */
-.g3-layer .g3-arrow:hover:not(:disabled),
-.g3-layer .g3-room:hover:not(:disabled) {
-  border-color: var(--lk-accent);
-  background: #eef2fd;
-  color: var(--lk-accent);
+/* ── Over the map ────────────────────────────────────────────────────── */
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+
+.stars {
+  position: absolute; top: 12px; right: 12px;
+  display: flex; gap: 4px; padding: 6px 10px;
+  background: rgb(255 255 255 / 94%);
+  border-radius: 99px;
+  box-shadow: var(--lk-shadow);
 }
-.g3-layer .g3-arrow:disabled,
-.g3-layer .g3-room:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.g3-layer .g3-arrow.is-answer,
-.g3-layer .g3-room.is-answer {
-  /* the way, shown after a second wrong try */
-  border-style: dashed;
-  border-color: var(--good);
-  background: #f2fbf5;
-  color: var(--good);
-  opacity: 1;
-}
-.g3-layer .g3-arrow.is-hint,
-.g3-layer .g3-room.is-hint {
-  border-color: var(--lk-accent);
-  background: var(--lk-mark);
+.star { width: max(24px, 2.4cqw); height: max(24px, 2.4cqw); display: block; }
+.star path { fill: none; stroke: var(--star-off); stroke-width: 1.8; stroke-linejoin: round; }
+.star.is-on path { fill: var(--star); stroke: var(--star-edge); }
+
+/* no sound on this device: the directions in words, once */
+.transcript {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+  width: max-content; max-width: min(620px, 100cqw - 140px);
+  padding: 8px 16px;
+  border-radius: var(--lk-r-small);
+  background: var(--lk-fix-soft);
+  box-shadow: inset 0 0 0 1.5px #F1CF9A;
   color: var(--lk-navy);
-  opacity: 1;
-}
-.g3-layer .g3-arrow.is-hint::after,
-.g3-layer .g3-room.is-hint::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: inherit;
-  animation: g3-glow 0.9s ease-out 3;
+  font-size: 14px; text-align: center;
   pointer-events: none;
 }
-.g3-layer .g3-arrow.is-right,
-.g3-layer .g3-room.is-right {
-  border-style: solid;
-  border-color: var(--good);
-  background: var(--good-soft);
-  color: var(--good);
-  opacity: 1;
-}
-.g3-layer .g3-arrow.is-wrong,
-.g3-layer .g3-room.is-wrong {
-  border-style: solid;
-  border-color: var(--fix);
-  background: var(--fix-soft);
-  color: var(--fix);
-  opacity: 1;
-}
-@keyframes g3-glow {
-  from {
-    box-shadow: 0 0 0 0 rgb(53 87 197 / 0.5);
-  }
-  to {
-    box-shadow: 0 0 0 16px rgb(53 87 197 / 0);
-  }
-}
-/* "not quite": a short sideways shake on `translate` (never `transform`) */
-.g3-arrow.is-shaking {
-  animation: g3-shake 0.45s linear;
-}
-.g3-room.is-shaking {
-  animation: g3-shake-board 0.45s linear;
-}
-@keyframes g3-shake {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  16% {
-    translate: -6px 0;
-  }
-  33% {
-    translate: 6px 0;
-  }
-  50% {
-    translate: -4.2px 0;
-  }
-  66% {
-    translate: 4.2px 0;
-  }
-  83% {
-    translate: -1.8px 0;
-  }
-}
-@keyframes g3-shake-board {
-  0%,
-  100% {
-    translate: -50% 0;
-  }
-  16% {
-    translate: calc(-50% - 6px) 0;
-  }
-  33% {
-    translate: calc(-50% + 6px) 0;
-  }
-  50% {
-    translate: calc(-50% - 4.2px) 0;
-  }
-  66% {
-    translate: calc(-50% + 4.2px) 0;
-  }
-  83% {
-    translate: calc(-50% - 1.8px) 0;
-  }
-}
+.hud.is-cinema .stars { opacity: 0; transition: opacity .3s; }
 
-/* landmark names, revealed as she passes them */
-.g3-sign {
-  translate: -50% -50%;
-  padding: 4px 12px;
-  border-radius: 99px;
-  background: #1f7f8c;
-  color: #fff;
-  font-size: max(1.05cqw, 12px);
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* on the map: the goal top left, the stars top right */
-.g3-goal {
-  position: absolute;
-  left: 12px;
-  top: 12px;
-  padding: 8px 14px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.94);
-  color: var(--lk-navy);
-  font-size: max(1.15cqw, 14px);
-  font-weight: 600;
-  box-shadow: var(--shadow);
-  z-index: 6;
-}
-.g3-stars {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+/* ── The moves card: the four walking buttons and Ask again ──────────── */
+.g3-moves.lk-card {
   display: flex;
-  gap: 4px;
-  padding: 6px 10px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: var(--shadow);
-  z-index: 6;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  transition: opacity .3s;
 }
-.g3-stars i {
-  width: max(2cqw, 24px);
-  height: max(2cqw, 24px);
-  display: block;
-  fill: none;
-  stroke: #b9bec8;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-.g3-stars i.is-on {
-  fill: #e2a53a;
-  stroke: #c98a1c;
-}
-.g3-stars svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-/* the directions written out, only when no sound can play */
-.g3-transcript {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  translate: -50% 0;
-  width: max-content;
-  max-width: min(calc(100% - 24px), 620px);
-  padding: 10px 16px;
-  border-radius: var(--lk-r-small);
-  background: var(--fix-soft);
-  color: var(--lk-navy);
+.g3-moves.is-cinema { opacity: .5; pointer-events: none; }
+.g3-moves__label {
+  margin: 0;
+  color: var(--lk-muted);
   font-size: 15px;
-  line-height: 1.4;
-  box-shadow: inset 0 0 0 2px #f1cf9a, var(--shadow);
-  z-index: 6;
+  font-weight: 600;
 }
-
-/* start overlay */
-.g3-start {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(243, 244, 246, 0.72);
-  backdrop-filter: blur(3px);
-  z-index: 9;
-}
-.g3-start__card {
+.pad {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  max-width: 460px;
-  padding: 26px 28px 28px;
-  border-radius: var(--lk-r-card);
-  background: #fff;
-  color: var(--body-2);
-  font-size: 16px;
-  line-height: 1.5;
-  text-align: center;
-  box-shadow: var(--shadow-lift);
+  justify-content: center;
+  gap: 14px;
+  transition: opacity .2s;
 }
-.g3-start__title {
-  color: var(--lk-navy);
-  font-family: var(--kw-display);
-  font-size: clamp(24px, 2.6cqw, 34px);
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+.pad.is-locked { opacity: .45; pointer-events: none; }
+/* laid out like the arrow keys: Walk above; Turn left, Turn round, Turn right below */
+.pad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: '. walk .' 'left round right';
+  gap: 10px;
 }
-.stage .g3-start__btn {
-  position: static;
-  translate: none;
-  margin-top: 6px;
-}
-
-/* ---- the ending's camera shots: letterbox bars, then a cut to black ---- */
-.g3-bars::before,
-.g3-bars::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 0;
-  background: #000;
-  transition: height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
-  pointer-events: none;
-  z-index: 5; /* over the map, under the stars */
-}
-.g3-bars::before {
-  top: 0;
-}
-.g3-bars::after {
-  bottom: 0;
-}
-.g3.is-cinema .g3-bars::before,
-.g3.is-cinema .g3-bars::after {
-  height: 9%;
-}
-.g3-goal {
-  transition: opacity 0.3s ease;
-}
-.g3.is-cinema .g3-goal {
-  opacity: 0;
-  pointer-events: none;
-}
-.g3-marker {
-  transition: opacity 0.7s ease, scale 0.7s ease;
-}
-.g3-marker.is-leaving {
-  opacity: 0;
-  scale: 0.55; /* she goes in through the door */
-}
-.g3-black {
-  position: absolute;
-  inset: 0;
-  background: #000;
-  opacity: 0;
-  transition: opacity 0.7s ease;
-  pointer-events: none;
-  z-index: 8;
-}
-.g3-black.is-on {
-  opacity: 1;
-}
-
-/* completion: the registration room comes up out of the black */
-.g3-complete {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.7s ease;
-  background: #000;
-  z-index: 10;
-}
-.g3-complete.is-on {
-  opacity: 1;
-}
-.g3-complete img {
-  position: absolute;
-  inset: 0;
+.pad-item[data-at='walk'] { grid-area: walk; }
+.pad-item[data-at='left'] { grid-area: left; }
+.pad-item[data-at='round'] { grid-area: round; }
+.pad-item[data-at='right'] { grid-area: right; }
+.pad-btn {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  aspect-ratio: 1 / 1.02;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  padding: 6px 2px;
+  border: 2px solid var(--lk-line);
+  border-radius: var(--lk-r-small);
+  background: var(--lk-card);
+  color: var(--lk-navy);
+  box-shadow: var(--lk-shadow);
+  touch-action: none;
+  transition: background-color .12s, border-color .12s, color .12s, box-shadow .2s;
 }
-/* the ending is two pictures: the second fades in over the first */
-.g3-complete__next {
-  opacity: 0;
-  transition: opacity 0.5s ease;
+.pad-btn svg { width: 30px; height: 30px; flex: none; }
+.pad-cap { font-size: 13px; font-weight: 650; line-height: 1.1; text-align: center; }
+.pad-btn:hover { border-color: var(--lk-accent); color: var(--lk-accent); }
+.pad-btn.is-down { background: #E9EDF8; border-color: var(--lk-accent); color: var(--lk-accent); }
+/* the Hint points here */
+.pad-btn.is-hint {
+  background: var(--lk-mark);
+  border-color: var(--lk-mark-2);
+  color: var(--lk-navy);
+  animation: g3-point 1.3s ease-in-out infinite;
 }
-.g3-complete.is-step2 .g3-complete__next {
-  opacity: 1;
+@keyframes g3-point {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 224 138 / 0%), var(--lk-shadow); }
+  50% { box-shadow: 0 0 0 7px rgb(255 224 138 / 70%), var(--lk-shadow); }
 }
-.g3-complete__card {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  translate: -50% 0;
+.pad.is-guiding .pad-btn:not(.is-hint) { border-color: #C9D3F2; }
+.pad-tip {
+  margin: 0;
+  color: var(--lk-muted);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+.g3-moves .ask { width: 100%; }
+
+/* ── Joystick (drag on the map) ──────────────────────────────────────── */
+.joy {
+  position: absolute; left: 0; top: 0;
+  width: 104px; height: 104px; margin: -52px 0 0 -52px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 55%);
+  box-shadow: inset 0 0 0 3px rgb(53 87 197 / 60%);
+  pointer-events: none;
+  opacity: 0; transition: opacity .12s;
+}
+.joy.is-on { opacity: 1; }
+.joy-knob {
+  position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: var(--lk-accent);
+  box-shadow: var(--lk-shadow);
+}
+
+/* ── Ending: letterbox, black cut, pictures, end card ────────────────── */
+.letterbox {
+  position: absolute; left: 0; right: 0; height: 9%;
+  background: #000; pointer-events: none;
+}
+.letterbox.top { top: 0; }
+.letterbox.bottom { bottom: 0; }
+
+.blackcut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+
+.end { position: absolute; inset: 0; background: #000; }
+.end img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0;
+}
+.end .end-fallback {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(120% 90% at 50% 30%, #FFF3E5 0%, #F3D9BD 60%, #D9A05B 130%);
+}
+.endcard {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 24px);
+  padding: 16px 28px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: var(--lk-card); border-radius: var(--lk-r-card);
+  box-shadow: var(--lk-shadow-lift);
+  text-align: center;
+}
+.endcard .endstars { display: flex; gap: 6px; }
+.endcard .star { width: 34px; height: 34px; }
+.endcard .title {
+  margin: 0;
+  color: var(--lk-navy);
+  font-size: clamp(22px, 3cqw, 32px);
+  font-weight: 750; line-height: 1.1; letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.continue svg { width: 14px; height: 14px; }
+
+.no3d {
+  position: absolute; inset: 0;
+  display: grid; place-items: center; padding: 24px;
+  background: var(--lk-card);
+  color: var(--lk-muted); font-size: 17px; text-align: center;
+}
+
+/* ── Smaller windows ─────────────────────────────────────────────────── */
+/* a laptop or tablet: a narrower moves card */
+@media (max-width: 1100px) {
+  .g3 { grid-template-columns: minmax(0, 1fr) 240px; gap: 12px; }
+  .g3-moves.lk-card { padding: 16px; gap: 12px; }
+  .pad-btn svg { width: 26px; height: 26px; }
+  .pad-cap { font-size: 12px; }
+}
+/* an upright phone: the moves card goes under the game, as one row */
+@media (max-width: 760px) and (orientation: portrait) {
+  .g3 { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 8px; }
+  .g3-visual.lk-card { padding: 6px; }
+  .g3-moves.lk-card { flex-direction: row; align-items: center; gap: 10px; padding: 10px; }
+  .g3-moves__label, .pad-tip { display: none; }
+  .pad-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: 'left walk right round'; gap: 6px; }
+  .pad-btn { aspect-ratio: auto; height: 60px; gap: 3px; }
+  .pad-btn svg { width: 24px; height: 24px; }
+  .pad-cap { font-size: 11px; }
+  .g3-moves .ask { width: auto; flex: none; min-height: 60px; padding: 0 12px; flex-direction: column; gap: 3px; font-size: 12px; }
+}
+/* a phone on its side: little height, so no instruction panel and a slim moves card */
+@media (max-height: 480px) and (orientation: landscape) {
+  .lk-instr { display: none; }
+  .g3 { grid-template-columns: minmax(0, 1fr) 200px; gap: 8px; }
+  .g3-visual.lk-card { padding: 6px; }
+  .g3-moves.lk-card { padding: 10px; gap: 8px; }
+  .g3-moves__label, .pad-tip { display: none; }
+  .pad { gap: 6px; }
+  .pad-grid { gap: 6px; }
+  .pad-btn { aspect-ratio: auto; height: 54px; gap: 2px; }
+  .pad-btn svg { width: 22px; height: 22px; }
+  .pad-cap { font-size: 11px; }
+  .g3-moves .ask { min-height: 48px; font-size: 15px; }
+}
+
+/* A narrow game card: smaller boards and stars. */
+@container stage (max-width: 700px) {
+  .stars { padding: 5px 8px; }
+  .board { min-width: 0; height: 36px; padding: 4px 9px; border-width: 2px; border-radius: 11px; font-size: 14px; }
+  .transcript { font-size: 13px; top: 56px; max-width: calc(100cqw - 24px); }
+  .endcard { padding: 14px 20px 18px; }
+}
+/* A short game card (a phone on its side): the end card becomes one compact row. */
+@container stage (max-height: 420px) {
+  .transcript { top: 52px; padding: 5px 12px; font-size: 12px; }
+  .endcard { flex-direction: row; gap: 14px; padding: 10px 12px 12px 18px; bottom: 10px; }
+  .endcard .endstars { gap: 3px; }
+  .endcard .star { width: 22px; height: 22px; }
+  .endcard .title { font-size: 18px; white-space: nowrap; }
+  .continue { min-height: 44px; padding: 0 18px; font-size: 15px; }
+}
+/* A very wide game card (the ending takes the whole width): keep the office sign in sight. */
+@container stage (min-aspect-ratio: 2 / 1) {
+  .end img { object-position: 50% 20%; }
+}
+/* An upright game card: show the whole picture instead of a narrow slice of it. */
+@container stage (max-aspect-ratio: 1 / 1) {
+  .end img { object-fit: contain; object-position: 50% 38%; }
+}
+
+/* ── Launch cover ──────────────────────────────────────────────────────
+   Arriving from the Segment 3 learning path: the stage's number and name,
+   which lifts away to the navy frame's top edge (src/ui/motion.js, liftCover). */
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  padding: 16px 28px 20px;
-  border-radius: var(--lk-r-card);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: var(--shadow-lift);
-}
-.g3-complete__title {
-  color: var(--lk-navy);
-  font-family: var(--kw-display);
-  font-size: clamp(22px, 2.6cqw, 34px);
-  font-weight: 750;
-  letter-spacing: -0.025em;
+  justify-content: center;
+  gap: 14px;
+  background: var(--lk-navy);
+  color: #fff;
+  font-family: var(--lk-font);
   text-align: center;
 }
-.g3-stars--big {
-  position: static;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  gap: 6px;
-}
-.g3-stars--big i {
-  width: 34px;
-  height: 34px;
-}
-.g3-continue {
-  min-height: 52px;
-  padding: 10px 28px;
-  font-size: 17px;
-  gap: 8px;
-}
-.g3-continue .icon {
-  width: 0.85em;
-  height: 0.85em;
-}
-.g3-fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 10%;
-  background: #f3e6d6;
-  color: var(--body-2);
-  font-size: 16px;
-  text-align: center;
-  z-index: 11;
+.cover p { margin: 0; }
+.cover__kicker { color: #a3a7b1; font-size: 15px; font-weight: 600; }
+.cover__title {
+  font-size: clamp(40px, 24px + 4.5vw, 80px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
 }
 
-@media (max-width: 640px) {
-  .g3-goal {
-    font-size: 13px;
-    padding: 7px 12px;
-  }
-  .g3-transcript {
-    font-size: 14px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .g3-complete,
-  .g3-complete__next,
-  .g3-black,
-  .g3-marker,
-  .g3-bars::before,
-  .g3-bars::after {
-    transition: none;
-  }
-  .g3-arrow.is-shaking,
-  .g3-room.is-shaking,
-  .g3-layer .g3-arrow.is-hint::after,
-  .g3-layer .g3-room.is-hint::after {
-    animation: none;
-  }
+  * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .pad-btn.is-hint { animation: none; box-shadow: 0 0 0 5px rgb(255 224 138 / 70%), var(--lk-shadow); }
 }

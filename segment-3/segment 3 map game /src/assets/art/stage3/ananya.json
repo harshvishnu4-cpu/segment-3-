@@ -1,0 +1,84 @@
+{
+  "image": "ananya-sheet.webp",
+  "sheet": {
+    "w": 1152,
+    "h": 2112
+  },
+  "cell": {
+    "w": 192,
+    "h": 352
+  },
+  "footLine": 319,
+  "headLine": 33,
+  "anims": {
+    "down_idle": {
+      "row": 0,
+      "frames": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      "fps": 4
+    },
+    "side_idle": {
+      "row": 1,
+      "frames": [
+        0,
+        0,
+        2,
+        2
+      ],
+      "fps": 2
+    },
+    "up_idle": {
+      "row": 2,
+      "frames": [
+        0,
+        0,
+        2,
+        2
+      ],
+      "fps": 2
+    },
+    "down_walk": {
+      "row": 3,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8
+    },
+    "side_walk": {
+      "row": 4,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "fps": 8
+    },
+    "up_walk": {
+      "row": 5,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 8
+    }
+  }
+}

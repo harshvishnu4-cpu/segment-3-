@@ -1,0 +1,35 @@
+{
+  "kind": "sprite-gen-image-report",
+  "provider": "codex",
+  "prompt": "A prop sheet for a game: six separate objects arranged in a grid of 3 columns and 2 rows, evenly spaced, each centred in its own cell with wide empty margins, none touching or overlapping, on a perfectly flat solid magenta #FF00FF background with no gradient, no floor and no shadows. Same soft cartoon illustration style as the reference picture: clean brown outlines, flat warm shading. Every object is drawn completely flat in a straight-on front view (orthographic elevation, no perspective, no tilt, no cast shadow). No people. No magenta, pink or purple anywhere in the objects. Top row, left to right: (1) an orange wooden classroom door slab WITHOUT a door frame, a plain upright rectangle, with a tall narrow pale-blue glass pane in its upper right and a silver lever handle at mid height on its left edge, like the door in the reference; (2) exactly the same door slab but painted teal; (3) a tall window with a teal frame, three panes wide and four panes high, looking out on green trees, blue sky and a peach campus building. Bottom row, left to right: (4) a wide teal-framed notice board with the heading 'Student Notices' and pinned paper cards, one reading 'Music Club' with a music note, one reading 'Literary Club' with an open book, plus two plain cream notes; (5) a round wall clock with a teal rim, cream face, black numerals and hands, like the clock in the reference; (6) a wood-framed certificate on cream paper with a gold seal, like the ones in the reference.",
+  "out": "/Users/harshvishnu/segment 3 map game /assets/generated/props/wall-sheet.png",
+  "raw": "/Users/harshvishnu/segment 3 map game /assets/generated/props/wall-sheet.png.raw.png",
+  "raw_bytes": 1404041,
+  "elapsed_seconds": 44.559,
+  "model": "gpt-6.1-terra",
+  "session_id": "01a2590f-0511-7673-95f1-c924f8f983e9",
+  "refs": [
+    "/Users/harshvishnu/segment 3 map game /references/theme.png"
+  ],
+  "transparent": false,
+  "alpha": null,
+  "chroma": null,
+  "extra": {
+    "auth_source": "codex-login",
+    "driver": {
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "model_from": "built-in",
+      "effort_from": "built-in"
+    },
+    "inline_results": 1,
+    "prompt_passed": {
+      "verdict": "same",
+      "asked_chars": 1484,
+      "passed_chars": 1484
+    },
+    "rollout_cleaned": true,
+    "transparent_background_reported": false
+  },
+  "provider_resolved_from": "explicit"
+}

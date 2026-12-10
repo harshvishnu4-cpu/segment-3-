@@ -1,0 +1,64 @@
+diff --git a/segment-7/src/guide.js b/segment-7/src/guide.js
+index 2965d92c..fdf8a17a 100644
+--- a/segment-7/src/guide.js
++++ b/segment-7/src/guide.js
+@@ -19,14 +19,14 @@ const ART = new URL('../../segment-3/assets/narrator/', import.meta.url).href;
+ /** Wraps a card so the narrator stands beside it (above it on a narrow screen). */
+ export const withGuide = (cardHtml) => `<div class="guided"><div class="guide" data-guide="tall"></div>${cardHtml}</div>`;
+ 
+-// Her artwork is thirteen pictures. They are fetched two at a time, after the
+-// stage's own first pictures and sounds have been asked for, so she never holds
+-// the stage up; the character then finds them already in the browser's cache.
+-const LAYERS = ['body', 'eyes_open', 'eyes_half', 'eyes_closed', ...'XABCDEFGH'].map((n) => (n.length === 1 ? `mouth_${n}` : n));
++// Her artwork is one sheet of poses. It is fetched after the stage's own first
++// pictures and sounds have been asked for, so she never holds the stage up; the
++// character then finds it already in the browser's cache.
++const LAYERS = ['sprites.webp'];
+ let ready = null;
+ function load() {
+   ready ||= new Promise((resolve, reject) => {
+-    const queue = LAYERS.map((name) => `${ART}${name}.png`);
++    const queue = LAYERS.map((name) => `${ART}${name}`);
+     let busy = 0;
+     const next = () => {
+       if (!queue.length && !busy) return window.Narrator ? resolve() : reject(new Error('The narrator script did not load'));
+diff --git a/segment-7/src/styles.css b/segment-7/src/styles.css
+index 92aa19b5..9d34fc12 100644
+--- a/segment-7/src/styles.css
++++ b/segment-7/src/styles.css
+@@ -1429,10 +1429,10 @@ body {
+   width: auto;
+   aspect-ratio: 1;
+   overflow: visible;
+-  transform: translateX(-55.5%); /* her face is a little right of the middle of the artwork */
++  transform: translateX(-51.8%); /* her face is a little right of the middle of the artwork */
+ }
+ 
+-/* beside a card: head to waist, standing on the card's lower edge */
++/* beside a card: all of her, hands included (they move), standing on the card's lower edge */
+ .has-guide .guided {
+   display: flex;
+   justify-content: center;
+@@ -1455,8 +1455,9 @@ body {
+   box-shadow: var(--guide-shadow, 0 18px 50px -20px rgba(0, 0, 0, 0.6)); /* a stage whose cards have another shadow sets --guide-shadow to match */
+ }
+ .has-guide .guide[data-guide='tall'] > .narrator {
+-  top: 2cqh;
+-  height: max(98cqh, 150cqw); /* a short card shows her head to waist, a tall one all of her */
++  top: auto;
++  bottom: 0;
++  height: min(100cqh, 122cqw); /* as large as shows both open hands; a tall card has room above her */
+ }
+ 
+ /* round: head and shoulders */
+@@ -1500,6 +1501,10 @@ body {
+   .has-guide .guide[data-guide='tall'] {
+     width: calc(var(--u) * 15);
+   }
++  /* too slim a place for her open hands: head to waist, larger */
++  .has-guide .guide[data-guide='tall'] > .narrator {
++    height: min(100cqh, 215cqw);
++  }
+ }
+ /* portrait: a round picture sitting on the card's top edge */
+ @media (max-aspect-ratio: 1/1) {

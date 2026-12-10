@@ -65,8 +65,9 @@ tests/unit, tests/e2e       tests
   a guess: on the feedback it replays the unclear line, makes "Ask again" glow and
   puts the hint in the bar; while practising it points at the phrase.
 - **Autoplay.** If the page has had no user gesture
-  (`navigator.userActivation`), the intro shows “Tap to listen” instead of
-  trying to play. Hosts that already have a gesture can set `autoplay: true`.
+  (`navigator.userActivation`), the opening scene shows Start under its
+  picture instead of trying to play (it was “Tap to listen” before
+  10 December 2026). Hosts that already have a gesture can set `autoplay: true`.
 - **Microphone.** Requested only when the mic button is pressed. Recording
   stays in memory as a Blob behind an object URL for “Hear my try”. It is
   never uploaded, scored or stored. Leaving rehearsal, retrying, hiding the

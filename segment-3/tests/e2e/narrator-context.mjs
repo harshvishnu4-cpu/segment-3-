@@ -44,7 +44,7 @@ try {
   };
   requestAnimationFrame(sample);
  });
- await click('gate');await page.waitForFunction(()=>askAgain.getState().introReady);await click('start');
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !document.querySelector('.lk-open'),null,{timeout:15000}); // after her intro the bus picture zooms into the stage by itself
  for(const [i,id] of ['bus','market','phone'].entries()) {
   await phase('context');
   await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
@@ -185,7 +185,7 @@ try {
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await context.setOffline(true);await page.reload();
- await click('gate');await page.waitForFunction(()=>askAgain.getState().introReady);await click('start');
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !document.querySelector('.lk-open'),null,{timeout:15000}); // after her intro the bus picture zooms into the stage by itself
  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
  assert.equal(await page.locator('.actor--context').count(),1);
  assert.deepEqual(errors,[]);

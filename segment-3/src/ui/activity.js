@@ -181,6 +181,7 @@ export function createActivity(root, config = {}) {
     phone: { background: './assets/phone-call/scene.png', puzzled: './assets/phone-call/scene-puzzled.webp', characters: [phoneActors.learner.host, phoneActors.friend.host] },
   };
   let narratorFailed = false;
+  let narratorReady = false;
   const audio = new AudioManager({ narrator, conductor, shopkeeper,
     learner: phoneActors.learner.rig, friend: phoneActors.friend.rig, narratorCues: config.narratorCues, sources: config.audioSources || {}, clips: CLIPS, allowTts: config.tts !== false });
   const mic = new MicManager({ onChange: onMicChange });
@@ -190,7 +191,7 @@ export function createActivity(root, config = {}) {
   let skipCurrent = null;
   let destroyed = false;
   let sceneKey = null;
-  let heroTween = null;
+  // (the hero Start after the intro has gone: the opening scene leads straight into the first situation)
   let coverUntil = 0;
   let coverBusy = false;
   let leaveTimer = null;
@@ -239,6 +240,7 @@ export function createActivity(root, config = {}) {
 
   function enterPhase(prev) {
     stopPlayback();
+    if (state.phase !== P.INTRO) closeOpening(); // the opening scene belongs to the intro (a jump skips it)
     lesson.cancelWaits(); // no wait to move on carries over to another screen
     rehearsalWait = null;
     ui.resumeLine = false;
@@ -399,12 +401,58 @@ export function createActivity(root, config = {}) {
     return ua ? !ua.hasBeenActive : true;
   }
 
+  // ---------- the opening scene (the start of the stage, as in the guide) ----------
+  // The narrator stands big on the left; the bus picture (the first situation)
+  // sits on the right in a white frame with her words under it. Start is there
+  // only when sound needs a tap. When she has finished, she goes and the picture
+  // zooms into the stage, where the first situation begins (no Start after her).
+  let op = null;
+  function openScene(withStart) {
+    op?.close();
+    op = lesson.opening({
+      picture: illustratedScenes.bus.background,
+      narrator: narratorFailed ? null : narratorHost,
+      text: CLIPS['intro-1'].text,
+      label: SITUATIONS[0].description || '',
+      start: withStart ? 'Start' : '',
+      onStart: () => {
+        if (state.phase !== P.INTRO) return;
+        ui.gate = false;
+        playLine(); // in the tap itself, so her voice may play
+      },
+    });
+    // the first tap must not wait for her pictures: Start opens once they are ready
+    if (op.startButton && !narratorReady && !narratorFailed) op.startButton.disabled = true;
+    op.follow(() => {
+      const a = narrator.audio;
+      return ui.playing && ui.currentClip?.startsWith('intro') && a?.duration ? a.currentTime / a.duration : -1;
+    });
+  }
+  function closeOpening() {
+    op?.close();
+    op = null;
+  }
+  /** Her intro has ended: she goes, the bus picture grows into the stage, and the bus situation starts. */
+  function finishOpening() {
+    lesson.after(reducedMotion?.matches ? 60 : 450, () => {
+      if (state.phase !== P.INTRO || !op) return;
+      op.zoom(stage, {
+        onGrown: () => {
+          coverUntil = performance.now() + (reducedMotion?.matches ? 0 : 300); // her bus line waits for the scene to settle
+          send({ type: 'START' });
+        },
+      });
+    });
+  }
+
   function beginIntro() {
     if (needsGesture()) {
       ui.gate = true; // respect autoplay rules: wait for a tap
+      openScene(true);
       return;
     }
     ui.gate = false;
+    openScene(false);
     playLine();
   }
 
@@ -412,10 +460,12 @@ export function createActivity(root, config = {}) {
     ids: ['intro-1', 'intro-2'],
     onClipStart: (id) => {
       if (id === 'intro-2') ui.phraseVisible = true; // reveal the phrase on cue
+      op?.words(CLIPS[id].text);
     },
     onDone: () => {
       ui.phraseVisible = true;
       send({ type: 'INTRO_NARRATION_DONE' });
+      finishOpening();
     },
   });
 
@@ -632,7 +682,8 @@ export function createActivity(root, config = {}) {
       ...scene.actors.map((actor) => {
         const el = document.createElement('div');
         el.className = `actor actor--${actor.role}`;
-        if (actor.role === 'narrator' && !narratorFailed) return narratorHost;
+        // (while the opening scene is up she stands in it, not in the stage)
+        if (actor.role === 'narrator' && !narratorFailed) return op?.open ? el : narratorHost;
         const img = document.createElement('img');
         img.src = resolveArt(actor.art).url;
         img.alt = '';
@@ -807,14 +858,9 @@ export function createActivity(root, config = {}) {
 
     // narrator screens
     show(r.narratorBubble, (ph === P.INTRO && ui.phraseVisible) || ph === P.WRAP || ph === P.COMPLETE);
-    show(r.gate, ph === P.INTRO && ui.gate);
-    show(r.start, ph === P.INTRO && !ui.gate);
-    r.start.disabled = !state.introReady;
-    if (state.introReady && ph === P.INTRO && !heroTween) heroTween = Motion.heroPulse(r.startRing);
-    if (ph !== P.INTRO && heroTween) {
-      heroTween.kill();
-      heroTween = null;
-    }
+    // Start (when sound needs a tap) is in the opening scene; nothing waits for a Start after her intro
+    show(r.gate, false);
+    show(r.start, false);
     show(r.doneCard, ph === P.COMPLETE);
 
     // situation screens: a small caption says who is speaking
@@ -974,8 +1020,10 @@ export function createActivity(root, config = {}) {
   // Decode before enabling the initial tap; no asynchronous wait inside its handler.
   narrator.ready.then(() => {
     if (destroyed) return;
+    narratorReady = true;
     narratorHost.style.aspectRatio = narrator.element.style.aspectRatio;
     r.gate.disabled = false;
+    if (op?.startButton) op.startButton.disabled = false;
   }).catch(() => {
     if (destroyed) return;
     narratorFailed = true;
@@ -983,6 +1031,7 @@ export function createActivity(root, config = {}) {
     audio.characters.Narrator = null;
     sceneKey = null;
     r.gate.disabled = false;
+    if (op?.startButton) op.startButton.disabled = false;
     render(); // Static art and existing audio fallback remain available.
   });
   r.gate.disabled = true;

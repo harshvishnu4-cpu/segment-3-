@@ -44,7 +44,7 @@ holds while the stage is paused.
 
 | Phase | On screen | Audio | Leaves when |
 | --- | --- | --- | --- |
-| `intro` | Narrator, 3 grey dots, Start locked, no instruction. Phrase bubble appears when `intro-2` starts. If the browser needs a gesture first, a “Tap to listen” button is shown. | `intro-1`, `intro-2` | narration ends → `INTRO_NARRATION_DONE` unlocks Start; Start → `START` (launch cover) |
+| `intro` | The opening scene (shared lesson kit): the narrator big on the left, the bus picture in a white frame on the right, her words under it with the word being said marked; 3 grey dots, no instruction. If the browser needs a gesture first, Start is under the picture. | `intro-1`, `intro-2` | narration ends → `INTRO_NARRATION_DONE`; she slides away and the bus picture zooms into the stage → `START` by itself (no Start button after her, no launch cover) |
 | `context` | Scene, narrator over the blurred scene, caption “Listen to the situation…”. No instruction. | `<id>-context` | audio ends → `CONTEXT_DONE` |
 | `listening` | Same scene, caption “Listen to the conductor…”. No instruction. | `<id>-unclear` | audio ends → `LISTEN_DONE` |
 | `decision` | Question screen: the scene in a left card, “Ask again” and “Guess” in a right card, “Do you guess, or ask?” in the instruction panel. The stage timer starts here. Listen replays the unclear line. | none (waits) | `CHOOSE` |

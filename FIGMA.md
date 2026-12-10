@@ -2,6 +2,8 @@
 
 > **Changed on 9 December 2026: new layout and look.** Every stage in both segments, both learning paths and the home page now use the shared lesson layout in [`shared/lesson/README.md`](shared/lesson/README.md): navy frame, a header with progress dots, Hint, Pause, Listen and a stage timer, an instruction panel, white cards (visual on the left, answers on the right), a feedback bar, navy buttons with soft shadows, Outfit only, and no Next buttons inside a stage. The learning path is now a list of stages with an overview card. Where this file describes the black frame, the 72 px top bar, buttons on a solid lip, Switzer headings or the winding learning path, the new guide wins. Content, pictures, sound and the story of each stage are unchanged.
 
+> **Changed on 10 December 2026: the opening scene.** Every Segment 3 stage now begins with the shared opening scene ([`shared/lesson/README.md`](shared/lesson/README.md), "The opening scene"): the narrator big on the left, standing on the bottom edge; the stage's picture in a white frame on the right with her words under it; Start only when sound needs a tap; then the picture zooms into the stage. Stage 1's "Tap to listen" gate and the Start button after her intro are gone, and so are Stage 2's narrator bubble ("10:00 — …") and its "Part A" cover. Stage 3 (Find Room 12) is now the walking game in the shared layout ([`segment-3/STAGE3-GAME.md`](segment-3/STAGE3-GAME.md)). Where this file shows those screens, the guide wins.
+
 This file holds everything needed to rebuild the whole interface of Communication Skills in Figma: the home page, the two learning paths, the three stages of Segment 3 and the seven stages of Segment 7. Every position, size, colour, text and state in it was measured on the running pages or copied from the code on 3 December 2026.
 
 One thing is deliberately different from the running pages: the type. In this file every text is 12, 13 or 14 px in regular weight, and nothing is bold. The real pages use larger and heavier type. The rule is at the start of "Text styles" in section 4.
@@ -2719,6 +2721,8 @@ Waits built into the story: 0.7 s after the intro sound; 0.5 s before and 0.6 s 
 | Icons (drawn in code, 24 × 24 grid): back chevron, speech bubble, captions, speaker, circular arrow, pause, play, microphone, stop, tick disc, info disc, question mark, shrugging person; direction arrows on a 48 × 48 grid | `segment-3/src/ui/icons.js`, `segment-3/src/stage2/stage2.js` | vector | Buttons, sheet badges, choice card, gesture arrow |
 
 ## 11. Segment 3 · Stage 3 · Find Room 12
+
+> **Replaced on 10 December 2026.** This section describes the earlier tap-an-arrow version. Stage 3 now runs a walking game in a 3D corridor with its own frame; see `segment-3/STAGE3-GAME.md`.
 
 A listening game. The learner hears the Senior's directions once ("Go straight. Take the second left. Then take the first right. Look for Room 12."), then guides Ananya through a small school building seen from above, choosing an arrow at each of six junctions and finally one of three room doors. A wrong choice is explained and changes nothing; a right choice walks her on. Three stars are earned along the way, and the game ends with two pictures of the registration office.
 

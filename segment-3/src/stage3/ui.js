@@ -1,64 +1,264 @@
 // The page around the map and the HTML over it. The frame is the shared lesson
-// kit (shared/lesson/lesson.js): its header holds the progress dots, Hint,
-// Pause (with "Start again"), Listen (the Senior's directions again) and the
-// timer; its instruction panel says what to do; its feedback bar says "That's
-// it!" or "Not quite". The map fills the body. Over the map: the goal, the
-// stars, the landmark labels, the portrait marker, the direction arrows, the
-// room boards, the no-sound transcript, and the start and completion overlays.
-import { icons } from '../ui/icons.js';
-import { createLesson } from '../../../shared/lesson/lesson.js';
-import { ROOMS, SIGNS } from './map.js';
-const face = new URL('../assets/art/stage3/ananya-face.png', import.meta.url).href;
+// kit (shared/lesson/lesson.js), as in every other stage: its header holds Back,
+// one progress dot per decision, the title, Hint, Pause (with "Start again"),
+// Listen and the stage timer; its instruction panel says what to do; its
+// feedback bar says "That's it!", "Not quite" or "Here it is". The body has two
+// white cards: the game on the left (the map with its signs, room boards,
+// stars, the ending pictures and end card) and Ananya's moves on the right
+// (the four walking buttons and Ask again).
 
-const arrow = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 38V11M13 22l11-11 11 11" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.500 6.100 20.600l1.200-6.500L2.500 9.500l6.600-.900z"/></svg>';
-export const DIR_LABEL = { straight: 'Go straight', left: 'Turn left', right: 'Turn right' };
+import { gsap as GSAP } from '../../lib/gsap.min.js';
+import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
 
-export function buildUi(root, completionArt, lessonOptions) {
-  const lesson = createLesson(root, { title: 'Find Room 12', backUrl: './path.html', ...lessonOptions });
+const ART = new URL('../assets/art/stage3/', import.meta.url);
+const gsap = () => GSAP;
+
+const ICON = {
+  speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.5z"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 20v-7a4 4 0 0 0-4-4H5"/><path d="M9 5L5 9l4 4"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20v-7a4 4 0 0 1 4-4h8"/><path d="M15 5l4 4-4 4"/></svg>',
+  round: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V10a5 5 0 0 1 10 0v8"/><path d="M13 14l4 4 4-4"/></svg>',
+  star: '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400 6.200 20.500l1.100-6.500L2.600 9.400l6.500-.9z"/></svg>',
+};
+
+const h = (html) => {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+};
+
+// The guide's words on its first line: "That's it!" already says the praise.
+const PRAISE = /^(That’s right!|Good!|Well done!|Great!|Excellent!)\s*/;
+export const praiseless = (text) => text.replace(PRAISE, '');
+
+export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions }) {
+  const lesson = createLesson(root, { title: 'Find Room 12', steps: 7, ...lessonOptions });
   lesson.body.innerHTML = `
-<div class="stage g3" data-phase="boot">
-  <canvas class="g3-canvas" data-ref="canvas" aria-hidden="true"></canvas>
-  <p class="sr-only" aria-live="polite" data-ref="live"></p>
+    <div class="g3">
+      <div class="lk-card g3-visual">
+        <section class="stage" aria-label="Find Room 12: a listening game">
+          <canvas class="map" aria-hidden="true"></canvas>
+          <div class="layer signs" aria-hidden="true"></div>
+          <div class="layer boards"></div>
+          <div class="letterbox top"></div>
+          <div class="letterbox bottom"></div>
+          <div class="hud">
+            <div class="stars" role="img" aria-label="0 of 3 stars">${ICON.star.repeat(3)}</div>
+            <div class="transcript" hidden></div>
+          </div>
+          <div class="joy" aria-hidden="true"><div class="joy-knob"></div></div>
+          <div class="blackcut"></div>
+          <div class="end" hidden>
+            <div class="end-fallback"></div>
+            <img class="end-1" alt="Ananya walks into the registration office, smiling, holding her folder. A staff member at the desk greets her.">
+            <img class="end-2" alt="Ananya hands her registration form to the staff member at the desk.">
+            <div class="endcard">
+              <div class="endstars" role="img" aria-label="3 of 3 stars">${ICON.star.repeat(3)}</div>
+              <h2 class="title">Registration Room Found!</h2>
+              <button class="lk-btn continue" type="button" hidden><span>Continue</span>${ICON.play}</button>
+            </div>
+          </div>
+          <div class="no3d" hidden>This game needs 3D graphics, which this device or browser has turned off.</div>
+          <div class="sr-only" aria-live="polite"></div>
+        </section>
+      </div>
+      <div class="lk-card g3-moves">
+        <p class="g3-moves__label" id="g3-moves-label">Guide Ananya</p>
+        <div class="pad is-locked" role="group" aria-labelledby="g3-moves-label">
+          <div class="pad-grid">
+            <div class="pad-item" data-at="walk"><button class="pad-btn" type="button" data-key="ArrowUp" aria-label="Walk forward" tabindex="-1">${ICON.walk}<span class="pad-cap">Walk</span></button></div>
+            <div class="pad-item" data-at="left"><button class="pad-btn" type="button" data-key="ArrowLeft" aria-label="Turn left" tabindex="-1">${ICON.left}<span class="pad-cap">Turn left</span></button></div>
+            <div class="pad-item" data-at="round"><button class="pad-btn" type="button" data-key="ArrowDown" aria-label="Turn round" tabindex="-1">${ICON.round}<span class="pad-cap">Turn round</span></button></div>
+            <div class="pad-item" data-at="right"><button class="pad-btn" type="button" data-key="ArrowRight" aria-label="Turn right" tabindex="-1">${ICON.right}<span class="pad-cap">Turn right</span></button></div>
+          </div>
+          <p class="pad-tip"></p>
+        </div>
+        <button class="lk-btn lk-btn--ghost ask" type="button" disabled>${ICON.speaker}<span>Ask again</span></button>
+      </div>
+    </div>`;
 
-  <div class="g3-layer" data-ref="layer">
-    ${Object.keys(SIGNS).map((name) => `<span class="g3-sign" data-sign="${name}" hidden>${name}</span>`).join('')}
-    <span class="g3-marker" data-ref="marker"><img src="${face}" alt="" draggable="false"></span>
-    ${['straight', 'left', 'right'].map((d) => `<button type="button" class="g3-arrow" data-dir="${d}" aria-label="${DIR_LABEL[d]}" hidden>${arrow}</button>`).join('')}
-    ${ROOMS.map((r) => `<button type="button" class="g3-room" data-room="${r.id}" hidden>${r.label}</button>`).join('')}
-  </div>
+  const $ = (sel) => root.querySelector(sel);
+  const stage = $('.stage');
+  const el = {
+    stage, canvas: $('canvas.map'), hud: $('.hud'), joy: $('.joy'),
+    wrap: $('.g3'), card: $('.g3-visual'), moves: $('.g3-moves'),
+    back: $('.lk-back'),
+    stars: $('.stars'), transcript: $('.transcript'),
+    pad: $('.pad'), padTip: $('.pad-tip'),
+    ask: $('.ask'),
+    end: $('.end'), end1: $('.end-1'), end2: $('.end-2'), endFallback: $('.end-fallback'),
+    endcard: $('.endcard'), cont: $('.continue'),
+    bars: [...root.querySelectorAll('.letterbox')], black: $('.blackcut'),
+    no3d: $('.no3d'), live: stage.querySelector('.sr-only'),
+    signLayer: $('.layer.signs'), boardLayer: $('.layer.boards'),
+  };
+  el.endcard.querySelectorAll('.star').forEach((s) => s.classList.add('is-on'));
+  const padBtn = Object.fromEntries([...el.pad.querySelectorAll('.pad-btn')].map((b) => [b.dataset.key, b]));
 
-  <p class="g3-goal" data-ref="goal">Help Ananya reach <b>Room 12</b></p>
-  <div class="g3-stars" data-ref="stars" role="img" aria-label="0 of 3 stars">${[0, 1, 2].map(() => `<i>${star}</i>`).join('')}</div>
-  <p class="g3-transcript" data-ref="transcript" hidden></p>
+  // Landmark signs and room boards are page elements placed over the map each frame.
+  const signEls = {};
+  for (const name of Object.keys(signs)) {
+    const s = h(`<div class="sign" hidden>${name}</div>`);
+    el.signLayer.append(s);
+    signEls[name] = s;
+  }
+  const boardEls = {};
+  for (const room of rooms) {
+    const b = h(`<div class="board" hidden><span>${room.label}</span></div>`);
+    el.boardLayer.append(b);
+    boardEls[room.id] = b;
+  }
 
-  <div class="g3-start" data-ref="startOverlay">
-    <div class="g3-start__card">
-      <p class="g3-start__title">Help Ananya find Room 12</p>
-      <p>Listen to the Senior’s directions. Then choose the way at each turning.</p>
-      <button type="button" class="hero-start g3-start__btn" data-ref="start"><span class="hero-start__disc">${icons.play}</span><span>Start</span></button>
-    </div>
-  </div>
+  const hideBars = () => { gsap().set(el.bars[0], { yPercent: -101 }); gsap().set(el.bars[1], { yPercent: 101 }); };
+  hideBars();
 
-  <div class="g3-bars" aria-hidden="true"></div>
-  <div class="g3-black" data-ref="black" aria-hidden="true"></div>
-  <div class="g3-complete" data-ref="complete" hidden>
-    <img src="${completionArt[0]}" alt="Ananya walks into the registration office, smiling, holding her folder. A staff member at the desk greets her." draggable="false">
-    <img class="g3-complete__next" src="${completionArt[1]}" alt="Ananya hands her registration form to the staff member at the desk." draggable="false">
-    <div class="g3-complete__card">
-      <div class="g3-stars g3-stars--big">${[0, 1, 2].map(() => `<i class="is-on">${star}</i>`).join('')}</div>
-      <p class="g3-complete__title">Registration Room Found!</p>
-      <button type="button" class="btn primary g3-continue" data-ref="continue" hidden><span>Continue</span>${icons.play}</button>
-    </div>
-  </div>
-  <p class="g3-fallback" data-ref="fallback" hidden>This game needs 3D graphics, which this device or browser has turned off.</p>
-</div>`;
-  const r = {};
-  root.querySelectorAll('[data-ref]').forEach((el) => (r[el.dataset.ref] = el));
-  r.lesson = lesson;
-  r.stage = root.querySelector('.stage');
-  r.arrows = Object.fromEntries([...root.querySelectorAll('.g3-arrow')].map((b) => [b.dataset.dir, b]));
-  r.rooms = Object.fromEntries([...root.querySelectorAll('.g3-room')].map((b) => [b.dataset.room, b]));
-  r.signs = Object.fromEntries([...root.querySelectorAll('.g3-sign')].map((s) => [s.dataset.sign, s]));
-  return r;
+  let clearMsg = null;   // cancels the wait that clears the feedback bar
+  let pointAt = null;    // the walking button the hint is pointing at
+  const starEls = [...el.stars.querySelectorAll('.star')];
+
+  const ui = {
+    lesson,
+    el,
+    signEls, boardEls,
+
+    say(text) { el.live.textContent = ''; requestAnimationFrame(() => { el.live.textContent = text; }); },
+
+    // The feedback bar. kind: 'plain' (the narrator's line) | 'right' | 'wrong' | 'shown' (the answer, after two misses).
+    // Goes after it has had time to be read, unless hold is set.
+    message(kind, text, { hold = false, title } = {}) {
+      clearMsg?.();
+      clearMsg = null;
+      const k = { right: 'good', wrong: 'fix', shown: 'shown', hint: 'fix' }[kind] || 'info';
+      lesson.feedback(k, kind === 'right' ? praiseless(text) : text, title);
+      ui.say(text);
+      if (!hold) clearMsg = lesson.after(readTime(text), ui.clearMessage);
+    },
+    releaseMessage(after = 1200) {
+      clearMsg?.();
+      clearMsg = lesson.after(after, ui.clearMessage);
+    },
+    clearMessage() { clearMsg?.(); clearMsg = null; lesson.clearFeedback(); },
+
+    setStars(n, pop = false) {
+      starEls.forEach((s, i) => {
+        const on = i < n;
+        const was = s.classList.contains('is-on');
+        s.classList.toggle('is-on', on);
+        if (on && !was && pop && !reduced) {
+          gsap().fromTo(s, { scale: 1 }, { scale: 1.5, duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1, transformOrigin: '50% 50%' });
+        }
+      });
+      el.stars.setAttribute('aria-label', `${n} of 3 stars`);
+    },
+
+    showSign(name, on) { signEls[name].hidden = !on; },
+    showBoards(on) { for (const b of Object.values(boardEls)) b.hidden = !on; },
+    markBoard(id, state) {
+      const b = boardEls[id];
+      b.classList.toggle('is-right', state === 'right');
+      b.classList.toggle('is-wrong', state === 'wrong');
+      b.classList.toggle('is-hint', state === 'hint');
+      if (state === 'wrong' && !reduced) {
+        // Shake the label inside the board, so it never fights the board's own placing.
+        gsap().fromTo(b.firstElementChild, { x: -6 }, { x: 0, duration: 0.45, ease: 'elastic.out(1.2, 0.25)' });
+      }
+    },
+    clearBoards() { for (const id of Object.keys(boardEls)) ui.markBoard(id, null); },
+
+    // Put an overlay element so its bottom centre sits on a stage position.
+    put(node, x, y, visible = true) {
+      node.style.visibility = visible ? '' : 'hidden';
+      if (visible) node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+    },
+
+    setAsk(open) { el.ask.disabled = !open; },
+
+    // The walking buttons: always in their card, open only while the learner steers.
+    showPad(on) { el.pad.classList.toggle('is-locked', !on); if (!on) { el.pad.classList.remove('is-guiding'); ui.point(null); } },
+    lockPad(on) { el.pad.classList.toggle('is-locked', on); },
+    // The guide: the buttons pop up one after another and one line of help shows.
+    guide(on, tip = '') {
+      el.pad.classList.toggle('is-guiding', on);
+      if (!on) return;
+      if (tip) el.padTip.textContent = tip;
+      if (reduced) return;
+      const items = el.pad.querySelectorAll('.pad-item');
+      gsap().fromTo(items, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'back.out(1.8)', stagger: 0.1, overwrite: true });
+      gsap().fromTo(el.pad.querySelectorAll('.pad-btn svg'), { scale: 1 }, { scale: 1.3, duration: 0.22, ease: 'power2.out', yoyo: true, repeat: 3, stagger: 0.26, delay: 0.6, transformOrigin: '50% 50%', overwrite: true });
+    },
+    tip(text) { el.padTip.textContent = text; },
+    // The hint points at one walking button (key: ArrowUp, ArrowLeft …), or none.
+    point(key) {
+      if (pointAt) padBtn[pointAt]?.classList.remove('is-hint');
+      pointAt = key || null;
+      if (pointAt) padBtn[pointAt]?.classList.add('is-hint');
+    },
+    get pointing() { return pointAt; },
+    transcript(text) { el.transcript.hidden = !text; if (text) el.transcript.textContent = text; },
+
+    cinema(on) {
+      el.hud.classList.toggle('is-cinema', on);
+      el.moves.classList.toggle('is-cinema', on);
+      const d = reduced ? 0 : 0.6;
+      gsap().to(el.bars[0], { yPercent: on ? 0 : -101, duration: d, ease: 'power2.out', overwrite: true });
+      gsap().to(el.bars[1], { yPercent: on ? 0 : 101, duration: d, ease: 'power2.out', overwrite: true });
+    },
+    black(opacity, seconds) {
+      return new Promise((resolve) => {
+        gsap().to(el.black, { opacity, duration: reduced ? 0 : seconds, ease: 'power1.inOut', overwrite: true, onComplete: resolve, onInterrupt: resolve });
+      });
+    },
+
+    // The ending pictures. step 1: first picture, step 2: second picture.
+    async showEnd(step, seconds) {
+      const d = reduced ? 0 : seconds;
+      if (step === 1) {
+        el.wrap.classList.add('is-ending'); // the moves card goes; the pictures take the whole width
+        el.end.hidden = false;
+        el.cont.hidden = true;
+        gsap().set([el.end1, el.end2, el.endFallback], { opacity: 0 });
+        const target = el.end1.dataset.failed ? el.endFallback : el.end1;
+        await gsap().to(target, { opacity: 1, duration: d, ease: 'power1.out' });
+      } else {
+        if (el.end2.dataset.failed) return;
+        await gsap().to(el.end2, { opacity: 1, duration: d, ease: 'power1.out' });
+      }
+    },
+    showContinue() { el.cont.hidden = false; el.cont.focus({ preventScroll: true }); },
+    hideEnd() {
+      el.wrap.classList.remove('is-ending');
+      el.end.hidden = true;
+      gsap().set([el.end1, el.end2, el.endFallback], { opacity: 0 });
+    },
+
+    no3d() { el.hud.hidden = true; el.canvas.hidden = true; el.moves.hidden = true; el.no3d.hidden = false; },
+
+    resetAll() {
+      ui.clearMessage();
+      ui.setStars(0);
+      for (const name of Object.keys(signEls)) ui.showSign(name, false);
+      ui.showBoards(false);
+      ui.clearBoards();
+      ui.showPad(false);
+      ui.transcript('');
+      ui.hideEnd();
+      gsap().killTweensOf([el.black, ...el.bars]);
+      gsap().set(el.black, { opacity: 0 });
+      hideBars();
+      el.hud.classList.remove('is-cinema');
+      el.moves.classList.remove('is-cinema');
+    },
+  };
+  ui.tip(coarse ? 'Hold a button to move Ananya.' : 'Hold a button, or use the arrow keys.');
+
+  // Load the ending pictures ahead of time; fall back to a plain backdrop if missing.
+  for (const [img, file] of [[el.end1, 'registration-1-arrives.webp'], [el.end2, 'registration-2-hands-over.webp']]) {
+    img.onerror = () => { img.dataset.failed = '1'; img.hidden = true; };
+    img.decoding = 'async';
+    img.src = new URL(file, ART).href;
+  }
+
+  return ui;
 }
