@@ -1,0 +1,14 @@
+{
+  "name": "find-room-12",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Segment 3 \u00b7 Stage 3 \u00b7 Find Room 12 \u2014 a listening map game (three.js + GSAP, no build step)",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 5273",
+    "test": "node tests/e2e/stage3-spec.mjs http://localhost:5273 && node tests/e2e/door-action-spec.mjs http://localhost:5273"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}
