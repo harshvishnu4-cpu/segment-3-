@@ -40,9 +40,13 @@
   }
   if (!allowed || q === '0') return;
 
+  // Segment 7 is hidden from the home page; its screens stay out of this menu too.
+  // To list them again, set SHOW_SEGMENT_7 to true (and in home/registry.js).
+  const SHOW_SEGMENT_7 = false;
+
   // ---------- every screen, in order ----------
   // page: path from the site root.  key: which adapter knows how to jump there.
-  const GROUPS = [
+  const ALL_GROUPS = [
     { title: 'Home', page: '', items: [['', 'Segments (orbit)']] },
     { title: 'Segment 3', page: 'segment-3/path.html', items: [['', 'Learning path']] },
     {
@@ -178,14 +182,12 @@
       items: [['turn:1', 'Reply 1 (but)'], ['turn:2', 'Reply 2 (and)'], ['turn:3', 'Reply 3 (because)'], ['turn:4', 'Reply 4 (and / but)'], ['sent', 'All four sent'], ['compare', 'Compare'], ['end', 'Room 12 end card']],
     },
   ];
+  const GROUPS = ALL_GROUPS.filter((g) => SHOW_SEGMENT_7 || !g.page.startsWith('segment-7/'));
+
 
   // ---------- how each stage jumps, and says where it is ----------
   const ADAPTERS = {
-    's3-1': {
-      ready: () => !!document.querySelector('[data-goto]'),
-      go: (id) => document.querySelector(`[data-goto="${id}"]`)?.click(), // its own screens menu
-      at: () => document.querySelector('[data-goto][aria-current]')?.dataset.goto,
-    },
+    's3-1': { ready: () => !!window.askAgain?.jump, go: (id) => window.askAgain.jump(id), at: () => window.askAgain?.screen?.() },
     's3-2': { ready: () => !!window.stage2?.isReady?.(), go: (id) => window.stage2.go(id), at: () => window.stage2?.getScene?.() },
     's3-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },
     's7-1': { ready: () => !!window.meetMeera?.jump, go: (id) => window.meetMeera.jump(id), at: () => window.meetMeera?.screen?.() },

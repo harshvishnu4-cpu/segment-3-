@@ -1,21 +1,33 @@
 import { chromium } from 'playwright-core';
-import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { CLIPS } from '../../src/data/content.js';
+import { CLIPS, FEEDBACK, QUESTION, SAY_IT } from '../../src/data/content.js';
+// Stage 1 (Ask Again) from start to finish in the shared lesson layout: the
+// three narrated situations, the question screen (scene card + choices card),
+// feedback in the bar, the Hint after a guess, and screens that move on by
+// themselves (no Next or Continue inside the stage).
+// Needs Google Chrome and a static server in the repository root:
+//   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/narrator-context.mjs
+// BASE_URL overrides the address of this folder (default http://localhost:5173/segment-3/).
+const BASE = process.env.BASE_URL || 'http://localhost:5173/segment-3/';
 // Use real dialogue and feedback. Short fixtures keep intro and wrap quick.
 const n=1600,b=Buffer.alloc(44+n,128);b.write('RIFF',0);b.writeUInt32LE(36+n,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(8000,28);b.writeUInt16LE(1,32);b.writeUInt16LE(8,34);b.write('data',36);b.writeUInt32LE(n,40);
 const wav='data:audio/wav;base64,'+b.toString('base64');
 const audio=Object.fromEntries(Object.keys(CLIPS).filter(id=>['intro-1','intro-2','wrap'].includes(id)).map(id=>[id,wav]));
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--port','4183','--strictPort','--bypass-lock'],{stdio:'pipe'});
-await new Promise((resolve,reject)=>{server.stdout.on('data',resolve);server.on('error',reject);server.on('exit',code=>reject(new Error(`Preview exited ${code}`)));});
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 try {
  const context=await browser.newContext({viewport:{width:1280,height:720}});
  await context.addInitScript(audio=>window.__askAgainConfig={audio,tts:false},audio);
+ await context.addInitScript(()=>window.addEventListener('activityComplete',e=>(window.completions=(window.completions||[]).concat(e.detail))));
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- const phase=p=>page.waitForFunction(p=>askAgain.getState().phase===p,p);
+ const phase=(p,timeout=45000)=>page.waitForFunction(p=>askAgain.getState().phase===p,p,{timeout});
  const click=ref=>page.locator(`[data-ref="${ref}"]`).click();
- await page.goto('http://localhost:4183/');
+ const bar=()=>page.locator('.lk-fb__text').textContent();
+ const instruction=async()=>(await page.locator('.lk-instr').isVisible())?page.locator('.lk-instr p').textContent():null;
+ const narratorSpeaksFeedback=()=>page.waitForFunction(() => {
+  const guide = askAgain._debug.narrator;
+  return guide.mode === 'cues' && guide.element.dataset.mouth !== 'X' && !!guide.element.closest('.actor--feedback');
+ });
+ await page.goto(new URL('index.html?sw=on', BASE).href);
  await page.evaluate(() => Promise.all([askAgain._debug.narrator.ready, askAgain._debug.conductor.ready, askAgain._debug.shopkeeper.ready, askAgain._debug.friend.ready, askAgain._debug.learner.ready]));
  await page.evaluate(() => {
   window.blendedSpeakers = new Set();
@@ -32,12 +44,16 @@ try {
   };
   requestAnimationFrame(sample);
  });
- await click('gate');await page.waitForFunction(()=>askAgain.getState().introReady);await click('primary');
+ await click('gate');await page.waitForFunction(()=>askAgain.getState().introReady);await click('start');
  for(const [i,id] of ['bus','market','phone'].entries()) {
   await phase('context');
   await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
   assert.equal(await page.locator('.actor--context').count(),1);
   assert.equal(await page.evaluate(()=>askAgain._debug.ui.currentClip),`${id}-context`);
+  // one dot per situation: this one current, the earlier ones done
+  assert.equal(await page.locator('.lk-dots li').nth(i).getAttribute('class'),'is-current');
+  assert.equal(await page.locator('.lk-dots li.is-done').count(),i);
+  assert.equal(await instruction(),null,'no instruction while the scene plays');
   const character = { bus: 'conductor', market: 'shopkeeper', phone: 'friend' }[id];
   const actorSelector = { bus: '.bus-conductor', market: '.market-shopkeeper', phone: '.phone-friend' }[id] || '.actor--learner';
   assert.ok(await page.locator(actorSelector).isVisible());
@@ -68,18 +84,62 @@ try {
    await page.screenshot({path:`tests/e2e/screenshots/${id}-${character}-speaking.png`});
   }
   await phase('decision');await page.locator('.actor--context').waitFor({state:'detached'});
-  await click('replay');
-  await page.waitForSelector('.actor--context');
+
+  // The question screen: the scene in a left card, the two choices in a right
+  // card, the question in the instruction panel; the stage timer is running.
+  assert.equal(await page.locator('.s1.lk-cols > .lk-card').count(),2);
+  assert.ok(await page.locator('.s1-visual.lk-card > .stage').isVisible());
+  assert.ok(await page.locator('.s1-answers.lk-card [data-ref="ask"]').isVisible());
+  assert.ok(await page.locator('.s1-answers.lk-card [data-ref="guess"]').isVisible());
+  const [left,right]=await Promise.all(['.s1-visual','.s1-answers'].map(s=>page.locator(s).boundingBox()));
+  assert.ok(left.x+left.width<=right.x,'scene card left of the choices card');
+  assert.equal(await instruction(),QUESTION);
+  assert.ok(await page.evaluate(()=>askAgain._debug.lesson.timer.running));
+  assert.equal(await page.locator('.lk-hint').isVisible(),false,'no Hint before a wrong try');
+  await page.screenshot({path:`tests/e2e/screenshots/question-${id}.png`});
+
+  // Listen (header) plays the speaker's line again.
+  await page.click('.lk-listen');
+  await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-unclear`,id);
   assert.equal(await page.evaluate(()=>askAgain.getState().phase),'decision');
-  // A choice during context replay must cancel the guide and keep flow usable.
-  await click('ask');
-  await page.waitForFunction(() => {
-   const guide = askAgain._debug.narrator;
-   return guide.mode === 'cues' && guide.element.dataset.mouth !== 'X'
-     && !!guide.element.closest('.actor--feedback');
-  });
+
+  if (id === 'market') {
+   // The wrong try: "Not quite" in the bar, and the Hint appears.
+   await click('guess');
+   await page.waitForFunction(()=>document.querySelector('.lk-fb').dataset.kind==='fix');
+   assert.equal(await bar(),`Not quite${FEEDBACK.guess}`);
+   assert.ok(await page.locator('[data-ref="guess"]').evaluate(e=>e.classList.contains('is-wrong')));
+   assert.ok(await page.locator('[data-ref="ask"]').evaluate(e=>e.classList.contains('is-answer')));
+   await page.locator('.lk-hint').waitFor();
+   await narratorSpeaksFeedback();
+   // The Hint points at the key thing: the line again, and the better choice.
+   await page.click('.lk-hint');
+   assert.match(await bar(),/^Hint/);
+   await page.waitForFunction(()=>askAgain._debug.ui.currentClip==='market-unclear');
+   assert.ok(await page.locator('[data-ref="ask"]').evaluate(e=>e.classList.contains('is-hint')));
+   await page.screenshot({path:'tests/e2e/screenshots/question-market-hint.png'});
+  } else {
+   // A choice during the replay cancels it; the narrator says the feedback, which is also in the bar.
+   await click('ask');
+   await narratorSpeaksFeedback();
+   assert.equal(await page.evaluate(()=>document.querySelector('.lk-fb').dataset.kind),'good');
+   assert.equal(await bar(),`That’s it!${FEEDBACK.ask}`);
+   assert.ok(await page.locator('[data-ref="ask"]').evaluate(e=>e.classList.contains('is-right')));
+  }
+  assert.equal(await page.locator('.sheet').count(),0,'no bottom sheet');
+
+  // No Continue: the practice comes by itself once the feedback has been heard.
   await phase('rehearsal');
   assert.equal(await page.locator('.actor--context').count(),0);
+  assert.equal(await instruction(),SAY_IT);
+  assert.equal(await page.locator('.s1.lk-cols').count(),0,'the scene has the body again');
+  if (id === 'market') {
+   assert.ok(await page.locator('.lk-hint').isVisible());
+   await page.click('.lk-hint');
+   assert.match(await bar(),/^Hint.*could you say that again/);
+  } else {
+   assert.equal(await page.evaluate(()=>document.querySelector('.lk-fb').dataset.kind),undefined);
+  }
   if (id === 'phone') {
    await page.waitForFunction(() => {
     const { learner, friend, audio } = askAgain._debug;
@@ -97,27 +157,37 @@ try {
    });
    await page.screenshot({path:'tests/e2e/screenshots/phone-learner-resting.png'});
   }
-  await click('primary');
+  await click('primary'); // Done (the speaking task keeps it)
+  await phase('clearResponse');
   if (character) {
    await page.waitForFunction(name => askAgain._debug[name].mode === 'cues', character);
   }
   await page.waitForFunction(()=>askAgain.getState().clearDone);
+  assert.equal(await page.locator('.lk-dots li.is-done').count(),i,'the current dot stays current until the next situation');
   if (character) {
    assert.equal(await page.locator(`${actorSelector} .narrator`).getAttribute('data-mouth'), 'X');
    await page.waitForFunction(name => askAgain._debug[name].element.dataset.eyes === 'closed', character);
   }
-  await click('primary');
+  assert.equal(await page.locator('[data-ref="primary"]').isVisible(),false,'no Next button');
  }
  assert.deepEqual(await page.evaluate(() => [...blendedSpeakers].sort()),
   ['conductor', 'friend', 'learner', 'narrator', 'shopkeeper']);
+ // The wrap-up comes by itself, the timer stops, and the stage ends on its own.
  await phase('wrap');assert.equal(await page.locator('.actor--narrator').count(),1);
  assert.equal(await page.locator('.actor--context').count(),0);
+ assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false);
+ assert.equal(await page.locator('.lk-dots li.is-done').count(),3);
+ await phase('complete');
+ assert.ok(await page.locator('[data-ref="doneCard"]').isVisible());
+ assert.equal(await page.locator('[data-ref="toPath"]').getAttribute('href'),'./path.html');
+ assert.deepEqual(await page.evaluate(()=>window.completions),[{activityId:'ask-again',completed:true,situationsCompleted:3}]);
+ await page.screenshot({path:'tests/e2e/screenshots/complete.png'});
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await context.setOffline(true);await page.reload();
- await click('gate');await page.waitForFunction(()=>askAgain.getState().introReady);await click('primary');
+ await click('gate');await page.waitForFunction(()=>askAgain.getState().introReady);await click('start');
  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
  assert.equal(await page.locator('.actor--context').count(),1);
  assert.deepEqual(errors,[]);
- console.log('PASS: all three narrated contexts, cue lip sync, character hand-off, replay cancellation, small layouts, reduced motion, wrap reset, offline context playback');
-} finally {await browser.close();server.kill();}
+ console.log('PASS: lesson layout, all three narrated contexts, cue lip sync, character hand-off, question screen in two cards, Listen replay and its cancellation, feedback bar, Hint after a guess, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
+} finally {await browser.close();}

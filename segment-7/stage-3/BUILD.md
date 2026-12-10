@@ -3,6 +3,13 @@
 
 Target: Audio + Interactive HTML, 10 ± 2 minutes. Build as the third stage of the existing experience, preserving Stage 1 and Stage 2 navigation, visual tokens and progress integration.
 
+> **Changed for the shared lesson layout (December 2026).** The stage now uses the lesson kit in `shared/lesson/` like every other stage. Where this brief differs, these points win (details in `README.md`):
+> - **Layout:** a header (back, three dots, title, Hint, Pause, Listen, stage timer), an instruction panel and a feedback bar. Every call screen is two white cards: the call (place, portrait, name, captions) on the left, what happens now (waveform, microphone and ring, players, self-check) on the right. The title, teaching and end cards stay over a picture.
+> - **Buttons:** no Next, Continue, Start call or Finish inside the stage. Start on the title card (sound needs a tap), Done in a gap, the players, the self-check answers, the one retry, captions, and the end card's Play again and Continue remain. Every other screen moves on by itself when its sound ends or its words have been read.
+> - **Self-check:** the three statements are answered "Yes" or "Not yet". The feedback rules and wording are unchanged and show in the feedback bar; the next call comes once the feedback has been read.
+> - **Timers:** the 180-second call budget, its warning and the timeout card are replaced by one stage timer: 15 minutes (1.5 × the learning path's 10), from the first call to the end card; at 0 the whole stage starts again. The 5 + 3 second ring in each gap is unchanged.
+> - **Hint:** on a retry, a gap missed the time before (silent, or answered "Not yet") offers its model line in the feedback bar.
+
 ## 1. Learning goals
 - S-P2: Ask politely for an instruction to be repeated.
 - L-P2: Hear one instruction, carry it out, and say back what was asked. This stage specifically rehearses verbal confirmation; do not add a separate scored placement game.
@@ -13,9 +20,9 @@ Target: Audio + Interactive HTML, 10 ± 2 minutes. Build as the third stage of t
 ## 2. Visual and interaction direction
 Use the Stage 1 corridor illustration and Stage 2 storyboard as art references: warm Indian comic illustration, clean dark outlines, soft cel shading, warm cream surfaces, teal/blue accents, limited clutter. Use the generated Stage 3 storyboard as a visual guide, not as a flattened interactive image or the authoritative flow. It compresses some exchanges; implement all states below.
 
-Full-screen 16:9 design, responsive to landscape tablets and desktop; portrait uses a centered safe layout without clipping. No website header, sidebar, stage number or screen number in the learner-facing conversation. Title only on introduction. Three progress dots: completed filled, current ring, future muted. One focus at a time.
+Full-screen 16:9 design, responsive to landscape tablets and desktop; portrait uses a centered safe layout without clipping. No website header, sidebar, stage number or screen number in the learner-facing conversation. Title only on introduction. Three progress dots: completed filled, current ring, future muted. One focus at a time. *(Now: the shared lesson header carries the stage title, the three dots (done green, current a long bar), Hint, Pause, Listen and the stage timer; still no stage or screen numbers.)*
 
-Call-style interface shared across all three scenarios, including the two simulated face-to-face exchanges. Circular portrait centered near top, name/role below, sound waveform in center while the other person speaks. During gaps replace waveform with large microphone, circular countdown and small prompt. No visible model-answer text before learner attempts. Use optional synchronized captions for speaker audio, with the same accessibility setting across calls; do not display answer hints in gaps. Keep backgrounds simple and subdued. Avoid realistic phone OS controls or a fake incoming call requiring an extra tap.
+Call-style interface shared across all three scenarios, including the two simulated face-to-face exchanges. Circular portrait centered near top, name/role below, sound waveform in center while the other person speaks. During gaps replace waveform with large microphone, circular countdown and small prompt. *(Now: the portrait and name sit in the left card; the waveform, then the microphone and countdown, in the right card; the prompt is in the instruction panel.)* No visible model-answer text before learner attempts. Use optional synchronized captions for speaker audio, with the same accessibility setting across calls; do not display answer hints in gaps. Keep backgrounds simple and subdued. Avoid realistic phone OS controls or a fake incoming call requiring an extra tap.
 
 Portrait assets: A friendly Indian clinic receptionist wearing headset; B Indian shop supervisor in teal uniform shirt holding clipboard; C elderly Indian neighbour at gate. Use consistent portrait scale, lighting and outline weight. No full-body Ananya during calls. Intro/wrap may use Ananya and Meera from earlier stages if assets exist.
 
@@ -24,16 +31,16 @@ These are logical UI states, not separate pages. Keep each call mounted and tran
 
 | Screen | State | Visual and interaction |
 |---|---|---|
-| 01 | Stage intro | Title Speak in the Gap. Narration: explain that conversations have turns. Start button. Optional earlier-stage characters. |
-| 02 | Turn-taking teaching card | Three icons in sequence: Ask again → Listen → Say it back. Small visual examples for just past, behind, in front of, across from; Continue. Proposed introductory card, not a scored task. |
-| 03 | A: Clinic setup | Circular receptionist portrait, City Clinic; Start call. |
+| 01 | Stage intro | Title Speak in the Gap. Narration: explain that conversations have turns. Start button. Optional earlier-stage characters. *(Now: Start plays the narration; the teaching card follows by itself.)* |
+| 02 | Turn-taking teaching card | Three icons in sequence: Ask again → Listen → Say it back. Small visual examples for just past, behind, in front of, across from; Continue. Proposed introductory card, not a scored task. *(Now: no Continue; it moves on once read.)* |
+| 03 | A: Clinic setup | Circular receptionist portrait, City Clinic; Start call. *(Now, for all three setups: no Start call; the call starts by itself once the setup has been read.)* |
 | 04 | A: Opening | Waveform animates; play A.open once. |
 | 05 | A: Gap 1 | Wave stops; auto-open mic, prompt Ask for the time again. |
 | 06 | A: Clarification | Mic disappears; waveform resumes; play A.reply. |
 | 07 | A: Gap 2 | Auto-open mic, prompt Say it back. |
 | 08 | A: Confirmation | Play A.close; transition to review. |
-| 09 | A: Review | Listen to your call, then Hear the model; playback sequence includes both gaps. |
-| 10 | A: Self-check | Three checkboxes; supportive feedback; optional Try this call again once; Next. |
+| 09 | A: Review | Listen to your call, then Hear the model; playback sequence includes both gaps. *(Now, for all three reviews: both play by themselves, one after the other.)* |
+| 10 | A: Self-check | Three checkboxes; supportive feedback; optional Try this call again once; Next. *(Now, for all three self-checks: three "Yes / Not yet" lines; no Next or Finish; the next call comes once the feedback has been read.)* |
 | 11 | B: Shop setup | Supervisor portrait, clipboard, teal shirt; Start call. |
 | 12 | B: Opening | Waveform; play B.open. |
 | 13 | B: Gap 1 | Auto-open mic; Ask them to speak slowly. |
@@ -99,10 +106,12 @@ Use a single data-driven call component and a reducer or explicit finite state m
 - Show 5-second ring starting when recording is ready. At 5 seconds switch to subtle 3-second grace indicator; hard stop at 8 seconds. No forced speech or correctness gating.
 - Automatically continue on recording stop or timeout, including silence. No simultaneous speaker audio and mic recording. If permission pending, do not wait indefinitely; continue with nonrecording rehearsal fallback.
 - Use monotonic deadlines and recompute remaining time on visibility changes; do not decrement counters based solely on setInterval. Stop mic and cancel audio on timeout or stage exit.
-- Request permission through Start call user gesture, then auto-open mic at each gap. Explain recording purpose before requesting. Avoid repeated permission prompts.
+- Request permission through Start call user gesture, then auto-open mic at each gap. Explain recording purpose before requesting. Avoid repeated permission prompts. *(Now: there is no Start call button; permission is asked when the first call starts by itself, right after the setup screen has explained the recording.)*
 
 ### Call budget
 Each call has a 180-second active attempt deadline. On lapse, stop audio/recorder, discard partial attempt and restart current call only; preserve completed calls. A voluntary retry is offered once per call; timeout resets are separate. Proposed handling: deadline runs from Start call through review/self-check, including background time after start; waiting at setup is excluded. Optional retries and lapses may extend total wall-clock duration beyond 10 minutes. Do not silently skip calls to enforce an invented global hard deadline. Target typical pacing: intro ~30s, each call ~2–3 min, wrap ~10s.
+
+*(Replaced, December 2026: there is no per-call budget, warning or timeout card. The shared stage timer in the header allows 15 minutes (1.5 × the learning path's 10, `TIMING.stageLimitS` in `src/calls.js`, `?limit=<seconds>` for testing). It starts with the first call, stops while paused or hidden, and stops at the end card. At 0 the kit's "Time is up" pop-up stops sound and recording and its Start again restarts the whole stage from the title. The voluntary retry is unchanged.)*
 
 ## 6. Recording and playback engineering
 Use navigator.mediaDevices.getUserMedia and MediaRecorder; negotiate MIME via isTypeSupported (e.g. webm/opus or mp4 where supported). Keep blobs in memory by default; no server, upload, analytics payload, transcription, speech recognition, or scoring. Revoke object URLs and stop media tracks on disposal. Prefer HTTPS or localhost; file:// microphone access may fail. Do not promise persistent recordings across reloads. Optional device persistence only if explicitly required by host, with clear deletion policy.
@@ -125,6 +134,7 @@ Feedback rules:
 - If silence confidently observed in either gap: “That's OK. Listen to the model, then try this call again.” Show this as a separate supportive message; if retry already used, omit the retry button and allow Next.
 - For other partial selections, use neutral encouragement (proposed: “Keep practising these three steps.”).
 - Never disable Next because checkboxes are unchecked. No correctness marks, stars, score, or backend speech results. One optional retry only.
+- *(Now: each statement is answered "Yes" or "Not yet" instead of ticked, since there is no Next button; "Not yet" counts as not ticked for the rules above. Feedback shows in the lesson's feedback bar: all three as praise, the others as a plain note, the silence message as a plain note when the self-check opens.)*
 
 ## 8. Animation and UI choreography
 - Portrait entrance: 200–300 ms fade + scale 0.97→1; no aggressive bounce.

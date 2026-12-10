@@ -1,4 +1,5 @@
-// Run this only after ADDING, REMOVING or RENAMING media files (pictures, audio):
+// Run this after ADDING, REMOVING or RENAMING files (pictures, audio, code), and
+// before a release, so the offline copy is refreshed:
 //   node tools/refresh-file-lists.mjs
 // It rewrites two generated files:
 //   src/core/manifest.js  the list of media files the pages look up by name
@@ -60,6 +61,8 @@ const walk = (p) => {
   else if (!SKIP.test(p)) files.push(relative(root, full).split('\\').join('/'));
 };
 SITE.forEach(walk);
+// the screen layout shared by every segment lives beside this folder (../shared)
+files.push('../shared/lesson/lesson.css', '../shared/lesson/lesson.js');
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(join(root, f)));
 const version = hash.digest('hex').slice(0, 10);

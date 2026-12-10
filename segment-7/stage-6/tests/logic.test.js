@@ -1,7 +1,7 @@
 // node --test stage-6/tests/logic.test.js   (inside segment-7)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { P, initialSession, transition, target, tagDone, inTask1, inTask2 } from '../src/state-machine.js';
+import { P, initialSession, transition, target, tagDone } from '../src/state-machine.js';
 import { NARRATION, TAGS, SANA, INSTRUCTION, TARGETS, TARGET_TOKENS, CARDS, SORT, FIND, TIMING, SPEAK_INSTRUCTION, SPEAK } from '../src/content.js';
 import { wordsOf, tokenize } from '../../stage-4/src/highlight.js';
 
@@ -38,8 +38,8 @@ test('curriculum copy, word for word', () => {
     ['I called her.', 'She didn’t answer.', 'I called her, but she didn’t answer.'],
   ]);
   assert.ok(CARDS[1].also.includes('I woke up late, so I missed the bus'));
-  assert.deepEqual([SPEAK.check, SPEAK.like, SPEAK.again], ['Did you use the same joining word?', 'Mine is like the model', 'Try again']);
-  assert.deepEqual([TIMING.task1Ms, TIMING.task2Ms, TIMING.clipCapMs], [180000, 300000, 30000]);
+  assert.deepEqual([SPEAK.check, SPEAK.again, SPEAK.done], ['Did you use the same joining word?', 'Try again', 'Done']);
+  assert.deepEqual([TIMING.stageLimitS, TIMING.clipCapMs], [720, 30000]); // 1.5 x the 8 minutes on the learning path
 });
 
 test('exactly four occurrences, each its own word number; the two "and"s are different', () => {
@@ -71,11 +71,17 @@ test('all four right: "Yes", and on to classifying', () => {
   assert.equal(transition(toHighlight(), { type: 'TO_CLASSIFY' }).phase, P.HIGHLIGHT); // not before
 });
 
-test('first wrong check: right words kept, wrong ones dropped, and a hint that shows with the next try', () => {
+test('first wrong check: right words kept, wrong ones dropped; the hint waits for the Hint button', () => {
   let s = run(toHighlight(), sel(8, 15, 21, 3), 'CHECK'); // the last "and" is missing, "the" is wrong
-  assert.deepEqual([s.selectedTokenIds, s.highlightAttempts, s.highlightResult, s.highlightHint, s.hintVisible], [[8, 15, 21], 1, null, 'and-happy', false]);
+  assert.deepEqual([s.selectedTokenIds, s.highlightAttempts, s.highlightResult, s.highlightHint, s.highlightKept, s.hintVisible], [[8, 15, 21], 1, null, 'and-happy', 3, false]);
+  assert.equal(FIND.retry(3), 'You have 3 of the 4, and they stay chosen. Have another look.');
+  assert.equal(FIND.retry(0), 'None of those join two ideas. Have another look.');
   s = run(s, sel(8, 15, 21, 30));
+  assert.equal(s.hintVisible, false); // changing the words does not open it
+  s = run(s, 'SHOW_HINT');
   assert.equal(s.hintVisible, true);
+  assert.equal(transition(s, { type: 'SHOW_HINT' }), s);
+  assert.equal(transition(toHighlight(), { type: 'SHOW_HINT' }).hintVisible, false); // not before a wrong check
   // a different word missing points at its own sentence
   const other = run(toHighlight(), sel(15, 21, 32), 'CHECK');
   assert.equal(other.highlightHint, 'but');
@@ -100,14 +106,18 @@ test('classifying: in order, the right tag settles it', () => {
 
 test('classifying: one wrong tag is closed and can be retried; a second wrong one reveals the answer', () => {
   let s = run(toClassify(), tag('add'));
-  assert.deepEqual([tagDone(s), s.tagTried, s.tagAttemptsById.but], [false, ['add'], 1]);
+  assert.deepEqual([tagDone(s), s.tagTried, s.tagAttemptsById.but, s.tagHint], [false, ['add'], 1, false]);
   assert.equal(transition(s, tag('add')), s);
+  assert.equal(transition(toClassify(), { type: 'SHOW_HINT' }).tagHint, false); // no hint before a wrong try
+  s = run(s, 'SHOW_HINT');
+  assert.equal(s.tagHint, true);
   const right = run(s, tag('different'));
   assert.equal(right.tagResults.but, 'correct');
   const shown = run(s, tag('reason'));
   assert.deepEqual([shown.tagResults.but, tagDone(shown)], ['revealed', true]);
-  assert.equal(run(shown, 'NEXT_TAG').tagIndex, 1); // Continue is always open once settled
-  assert.deepEqual(run(shown, 'NEXT_TAG').tagTried, []);
+  assert.equal(transition(shown, { type: 'SHOW_HINT' }), shown); // the answer is out: no hint
+  assert.equal(run(shown, 'NEXT_TAG').tagIndex, 1); // the next word comes once settled (main.js sends NEXT_TAG after the feedback)
+  assert.deepEqual([run(shown, 'NEXT_TAG').tagTried, run(shown, 'NEXT_TAG').tagHint], [[], false]);
 });
 
 test('four words classified -> speaking, with Task 1 marked done', () => {
@@ -115,7 +125,7 @@ test('four words classified -> speaking, with Task 1 marked done', () => {
   assert.deepEqual([s.phase, s.task1Done, s.cardIndex, s.recordingState, s.modelShown], [P.SPEAK, true, 0, 'idle', false]);
 });
 
-test('a speaking card: record, then the model only when asked, then the self-check', () => {
+test('a speaking card: record, then the model (main.js asks for it straight after), then the card can finish', () => {
   let s = toSpeak();
   assert.equal(transition(s, { type: 'SHOW_MODEL' }), s); // no model before an attempt
   assert.equal(transition(s, { type: 'CARD_DONE' }), s);
@@ -123,14 +133,14 @@ test('a speaking card: record, then the model only when asked, then the self-che
   assert.equal(s.recordingState, 'recording');
   s = run(s, { type: 'REC_DONE', ok: true });
   assert.equal(s.modelShown, false);
-  assert.equal(transition(s, { type: 'CARD_DONE' }), s); // the self-check comes with the model
+  assert.equal(transition(s, { type: 'CARD_DONE' }), s); // not before the model
   s = run(s, 'SHOW_MODEL');
   assert.equal(s.modelShown, true);
   const next = run(s, 'CARD_DONE');
   assert.deepEqual([next.cardIndex, next.completedCards, next.recordingState, next.retryUsed], [1, [1], 'idle', false]);
 });
 
-test('one retry per card; after it the learner goes on whatever they think of their answer', () => {
+test('one retry per card; after it the card moves on whatever the learner thinks of their answer', () => {
   let s = run(toSpeak(), 'REC_START', 'REC_READY', { type: 'REC_DONE', ok: true }, 'SHOW_MODEL', 'TRY_AGAIN');
   assert.deepEqual([s.recordingState, s.modelShown, s.retryUsed, s.cardIndex], ['idle', false, true, 0]);
   s = run(s, 'REC_START', 'REC_READY', { type: 'REC_DONE', ok: true }, 'SHOW_MODEL');
@@ -138,8 +148,8 @@ test('one retry per card; after it the learner goes on whatever they think of th
   assert.equal(run(s, 'CARD_DONE').cardIndex, 1);
 });
 
-test('no microphone: practise aloud, then the model and self-check; nothing blocks', () => {
-  for (const reason of ['denied', 'unsupported', 'failed', 'hidden']) {
+test('no microphone, or a recording cut short: say it aloud and choose Done, then the model; nothing blocks', () => {
+  for (const reason of ['denied', 'unsupported', 'failed', 'hidden', 'paused']) {
     let s = run(toSpeak(), 'REC_START', { type: 'REC_FAIL', reason });
     assert.deepEqual([s.recordingState, s.micNote], ['idle', reason]);
     s = run(s, 'ALOUD', 'SHOW_MODEL', 'CARD_DONE');
@@ -156,25 +166,18 @@ test('four cards finish the stage', () => {
   assert.equal(run(s, 'REPLAY').phase, P.TEACH);
 });
 
-test('Task 1 lapse: only Task 1 is cleared; it can restart, or the learner can go on to speaking', () => {
-  let s = run(toClassify(), tag('add'));
-  assert.equal(inTask1(s), true);
-  const stale = s.attemptId;
-  s = run(s, { type: 'LAPSE', task: 1 });
-  assert.deepEqual([s.phase, s.lapseOf, s.selectedTokenIds, s.highlightAttempts, s.tagAttemptsById, s.task1Done], [P.LAPSE, 1, [], 0, {}, false]);
-  assert.equal(transition(s, { ...tag('different'), attemptId: stale }), s);
-  assert.equal(run(s, 'RESTART_TASK').phase, P.LISTEN);
-  assert.equal(run(s, 'CONTINUE_ANYWAY').phase, P.SPEAK);
-  assert.equal(transition(toSpeak(), { type: 'LAPSE', task: 1 }).phase, P.SPEAK); // Task 1's clock cannot touch Task 2
+test('a recording stopped by Pause is discarded and the card is ready again', () => {
+  let s = run(toSpeak(), 'REC_START', 'REC_READY', { type: 'REC_FAIL', reason: 'paused' });
+  assert.deepEqual([s.recordingState, s.micNote, s.modelShown], ['idle', 'paused', false]);
+  s = run(s, 'REC_START', 'REC_READY', { type: 'REC_DONE', ok: true });
+  assert.deepEqual([s.recordingState, s.micNote], ['recorded', null]);
 });
 
-test('Task 2 lapse: the cards restart from 1 with Task 1 still done; or the learner can finish', () => {
-  let s = run(cardDone(cardDone(toSpeak())), 'REC_START', 'REC_READY');
-  assert.equal(inTask2(s), true);
-  s = run(s, { type: 'LAPSE', task: 2 });
-  assert.deepEqual([s.phase, s.lapseOf, s.cardIndex, s.completedCards, s.recordingState, s.task1Done], [P.LAPSE, 2, 0, [], 'idle', true]);
-  const again = run(s, 'RESTART_TASK');
-  assert.deepEqual([again.phase, again.cardIndex, again.task1Done], [P.SPEAK, 0, true]);
-  assert.equal(run(s, 'CONTINUE_ANYWAY').phase, P.COMPLETE);
-  assert.equal(transition(toClassify(), { type: 'LAPSE', task: 2 }).phase, P.CLASSIFY);
+test('a late event from an earlier card or run changes nothing', () => {
+  const s = cardDone(toSpeak());
+  const stale = s.attemptId - 1;
+  assert.equal(transition(s, { type: 'CARD_DONE', attemptId: stale }), s);
+  assert.equal(transition(s, { type: 'REC_START', attemptId: stale }), s);
+  const fresh = initialSession();
+  assert.equal(transition(fresh, { type: 'TO_HIGHLIGHT' }), fresh); // not before Start
 });

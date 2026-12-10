@@ -1,7 +1,11 @@
 @import './design.css'; /* first, so this page's rules win in every build */
 
-/* Stage 3: Help Ananya Find Room 12. The map is drawn on the canvas; everything
-   the learner reads or taps is HTML on top of it. Controls are at least 48px. */
+/* Stage 3: Help Ananya Find Room 12. The page is the shared lesson kit
+   (shared/lesson/README.md): header with dots, Hint, Pause, Listen and the
+   timer; the instruction panel; the feedback bar. The map fills the body. It is
+   drawn on the canvas; everything the learner reads or taps on it is HTML on
+   top. Navy buttons with soft shadows (no solid lip), blue for hover and focus,
+   amber for "not quite", green for right. Controls are at least 48px. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -15,20 +19,19 @@
   height: 100%;
   display: block;
 }
-.stage {
-  position: relative;
-  aspect-ratio: 16 / 9;
+/* the map fills the lesson body, whatever its shape */
+.stage.g3 {
+  position: absolute;
+  inset: 0 var(--lk-side);
+  width: auto;
+  aspect-ratio: auto;
   overflow: hidden;
   container-type: inline-size;
   user-select: none;
   -webkit-user-select: none;
+  border-radius: var(--lk-r-card);
   background: #f3e6d6;
-}
-/* the map fills whatever shape the screen is, upright phones included */
-.panel__body > .stage.g3 {
-  overflow: hidden;
-  border-radius: 16px;
-  background: #f3e6d6;
+  box-shadow: var(--shadow);
 }
 .g3-canvas,
 .g3-layer {
@@ -49,7 +52,7 @@
   will-change: transform;
 }
 
-/* Ananya: a circular portrait, always upright */
+/* Ananya: a circular portrait, always upright (purple is hers: ring, trail) */
 .g3-marker {
   --d: clamp(52px, 5.4cqw, 78px);
   width: var(--d);
@@ -57,7 +60,7 @@
   margin: calc(var(--d) * -0.92) 0 0 calc(var(--d) * -0.5);
   border-radius: 50%;
   border: 3px solid #fff;
-  box-shadow: 0 0 0 3px #8a4fb0, 0 6px 12px -4px rgba(16, 24, 40, 0.5);
+  box-shadow: 0 0 0 3px #8a4fb0, 0 6px 12px -4px rgba(14, 26, 64, 0.5);
   overflow: hidden;
   background: #f2dcc8;
   pointer-events: none;
@@ -71,7 +74,8 @@
   display: block;
 }
 
-/* direction arrows: identical round buttons placed on the branches */
+/* direction arrows: identical round buttons placed on the branches. The frame
+   loop places them with `transform`; the shake moves `translate`. */
 .g3-arrow {
   --d: clamp(48px, 4.6cqw, 64px);
   width: var(--d);
@@ -80,37 +84,18 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 3px solid #8a4fb0;
+  border: 3px solid var(--lk-navy);
   border-radius: 50%;
-  background: #fffaf2;
-  color: #16181d;
-  box-shadow: 0 4px 0 #6d3b8e, 0 8px 14px -6px rgba(16, 24, 40, 0.45);
+  background: #fff;
+  color: var(--lk-navy);
+  box-shadow: var(--shadow-lift);
   z-index: 4;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .g3-arrow svg {
   width: 58%;
   height: 58%;
   display: block;
-}
-.g3-arrow:hover:not(:disabled) {
-  background: #f3d3f6;
-}
-.g3-arrow:disabled {
-  opacity: 0.6;
-}
-.g3-arrow.is-right,
-.g3-room.is-right {
-  border-color: #136c3e;
-  background: #dcf6e6;
-  box-shadow: 0 4px 0 #136c3e;
-  opacity: 1;
-}
-.g3-arrow.is-wrong,
-.g3-room.is-wrong {
-  border-color: #d93636;
-  box-shadow: 0 4px 0 #b42323;
-  opacity: 1;
 }
 
 /* room number boards */
@@ -120,21 +105,127 @@
   margin: -24px 0 0 0;
   translate: -50% 0;
   padding: 6px 12px;
-  border: 3px solid #1f7f8c;
-  border-radius: 14px;
-  background: #fffaf2;
-  color: #16181d;
+  border: 3px solid var(--lk-navy);
+  border-radius: var(--lk-r-small);
+  background: #fff;
+  color: var(--lk-navy);
   font-size: max(1.3cqw, 15px);
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 4px 0 #155e68;
+  box-shadow: var(--shadow-lift);
   z-index: 4;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.g3-room:hover:not(:disabled) {
-  background: #d3eefa;
+
+/* states, for arrows and boards alike */
+.g3-layer .g3-arrow:hover:not(:disabled),
+.g3-layer .g3-room:hover:not(:disabled) {
+  border-color: var(--lk-accent);
+  background: #eef2fd;
+  color: var(--lk-accent);
 }
-.g3-room:disabled {
-  opacity: 0.7;
+.g3-layer .g3-arrow:disabled,
+.g3-layer .g3-room:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.g3-layer .g3-arrow.is-answer,
+.g3-layer .g3-room.is-answer {
+  /* the way, shown after a second wrong try */
+  border-style: dashed;
+  border-color: var(--good);
+  background: #f2fbf5;
+  color: var(--good);
+  opacity: 1;
+}
+.g3-layer .g3-arrow.is-hint,
+.g3-layer .g3-room.is-hint {
+  border-color: var(--lk-accent);
+  background: var(--lk-mark);
+  color: var(--lk-navy);
+  opacity: 1;
+}
+.g3-layer .g3-arrow.is-hint::after,
+.g3-layer .g3-room.is-hint::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  animation: g3-glow 0.9s ease-out 3;
+  pointer-events: none;
+}
+.g3-layer .g3-arrow.is-right,
+.g3-layer .g3-room.is-right {
+  border-style: solid;
+  border-color: var(--good);
+  background: var(--good-soft);
+  color: var(--good);
+  opacity: 1;
+}
+.g3-layer .g3-arrow.is-wrong,
+.g3-layer .g3-room.is-wrong {
+  border-style: solid;
+  border-color: var(--fix);
+  background: var(--fix-soft);
+  color: var(--fix);
+  opacity: 1;
+}
+@keyframes g3-glow {
+  from {
+    box-shadow: 0 0 0 0 rgb(53 87 197 / 0.5);
+  }
+  to {
+    box-shadow: 0 0 0 16px rgb(53 87 197 / 0);
+  }
+}
+/* "not quite": a short sideways shake on `translate` (never `transform`) */
+.g3-arrow.is-shaking {
+  animation: g3-shake 0.45s linear;
+}
+.g3-room.is-shaking {
+  animation: g3-shake-board 0.45s linear;
+}
+@keyframes g3-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  16% {
+    translate: -6px 0;
+  }
+  33% {
+    translate: 6px 0;
+  }
+  50% {
+    translate: -4.2px 0;
+  }
+  66% {
+    translate: 4.2px 0;
+  }
+  83% {
+    translate: -1.8px 0;
+  }
+}
+@keyframes g3-shake-board {
+  0%,
+  100% {
+    translate: -50% 0;
+  }
+  16% {
+    translate: calc(-50% - 6px) 0;
+  }
+  33% {
+    translate: calc(-50% + 6px) 0;
+  }
+  50% {
+    translate: calc(-50% - 4.2px) 0;
+  }
+  66% {
+    translate: calc(-50% + 4.2px) 0;
+  }
+  83% {
+    translate: calc(-50% - 1.8px) 0;
+  }
 }
 
 /* landmark names, revealed as she passes them */
@@ -151,7 +242,7 @@
   z-index: 2;
 }
 
-/* HUD: goal top left, stars top right, Reset bottom left, Ask again bottom right */
+/* on the map: the goal top left, the stars top right */
 .g3-goal {
   position: absolute;
   left: 12px;
@@ -159,7 +250,7 @@
   padding: 8px 14px;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.94);
-  color: #16181d;
+  color: var(--lk-navy);
   font-size: max(1.15cqw, 14px);
   font-weight: 600;
   box-shadow: var(--shadow);
@@ -195,73 +286,21 @@
   height: 100%;
   display: block;
 }
-.g3-reset,
-.g3-ask {
-  position: absolute;
-  bottom: 12px;
-  min-height: 48px;
-  padding: 8px 18px;
-  background: rgba(255, 255, 255, 0.96);
-  font-size: max(1.15cqw, 15px);
-  --kw-edge: #c9cdd5;
-  z-index: 6;
-}
-.g3-reset {
-  left: 12px;
-}
-.g3-ask {
-  right: 12px;
-}
-.g3-reset .icon,
-.g3-ask .icon {
-  width: 1.15em;
-  height: 1.15em;
-}
-.g3-reset:disabled,
-.g3-ask:disabled {
-  background: rgba(255, 255, 255, 0.96);
-  color: #9aa0ab;
-}
-
-/* feedback: a small toast, never a blocking dialog */
-.g3-toast {
-  position: absolute;
-  left: 50%;
-  top: 12px;
-  translate: -50% 0;
-  max-width: min(60%, 560px);
-  padding: 10px 18px;
-  border-radius: 99px;
-  background: #fff;
-  color: #16181d;
-  font-size: max(1.2cqw, 15px);
-  font-weight: 700;
-  text-align: center;
-  box-shadow: 0 8px 18px -10px rgba(16, 24, 40, 0.45), 0 0 0 1px #e7e9ee;
-  z-index: 7;
-}
-.g3-toast[data-kind='ok'] {
-  background: #dcf6e6;
-  color: #136c3e;
-  box-shadow: inset 0 0 0 2px #bfe5cc, 0 8px 18px -10px rgba(16, 24, 40, 0.45);
-}
-.g3-toast[data-kind='no'] {
-  background: #fdecec;
-  color: #b42323;
-  box-shadow: inset 0 0 0 2px #f3b8b8, 0 8px 18px -10px rgba(16, 24, 40, 0.45);
-}
+/* the directions written out, only when no sound can play */
 .g3-transcript {
   position: absolute;
   left: 50%;
-  bottom: 72px;
+  bottom: 12px;
   translate: -50% 0;
-  max-width: min(80%, 620px);
+  width: max-content;
+  max-width: min(calc(100% - 24px), 620px);
   padding: 10px 16px;
-  border-radius: 14px;
-  background: #fdf2df;
-  color: #16181d;
-  font-size: 14px;
-  box-shadow: inset 0 0 0 2px #f1cf9a;
+  border-radius: var(--lk-r-small);
+  background: var(--fix-soft);
+  color: var(--lk-navy);
+  font-size: 15px;
+  line-height: 1.4;
+  box-shadow: inset 0 0 0 2px #f1cf9a, var(--shadow);
   z-index: 6;
 }
 
@@ -283,16 +322,16 @@
   gap: 12px;
   max-width: 460px;
   padding: 26px 28px 28px;
-  border-radius: 28px;
+  border-radius: var(--lk-r-card);
   background: #fff;
   color: var(--body-2);
   font-size: 16px;
   line-height: 1.5;
   text-align: center;
-  box-shadow: 0 12px 30px -18px rgba(16, 24, 40, 0.45);
+  box-shadow: var(--shadow-lift);
 }
 .g3-start__title {
-  color: var(--text);
+  color: var(--lk-navy);
   font-family: var(--kw-display);
   font-size: clamp(24px, 2.6cqw, 34px);
   font-weight: 750;
@@ -316,7 +355,7 @@
   background: #000;
   transition: height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   pointer-events: none;
-  z-index: 5; /* over the map, under the stars and the feedback line */
+  z-index: 5; /* over the map, under the stars */
 }
 .g3-bars::before {
   top: 0;
@@ -328,14 +367,10 @@
 .g3.is-cinema .g3-bars::after {
   height: 9%;
 }
-.g3-goal,
-.g3-reset,
-.g3-ask {
+.g3-goal {
   transition: opacity 0.3s ease;
 }
-.g3.is-cinema .g3-goal,
-.g3.is-cinema .g3-reset,
-.g3.is-cinema .g3-ask {
+.g3.is-cinema .g3-goal {
   opacity: 0;
   pointer-events: none;
 }
@@ -372,10 +407,20 @@
   opacity: 1;
 }
 .g3-complete img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+/* the ending is two pictures: the second fades in over the first */
+.g3-complete__next {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.g3-complete.is-step2 .g3-complete__next {
+  opacity: 1;
 }
 .g3-complete__card {
   position: absolute;
@@ -389,12 +434,12 @@
   width: max-content;
   max-width: calc(100% - 24px);
   padding: 16px 28px 20px;
-  border-radius: 24px;
+  border-radius: var(--lk-r-card);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 12px 30px -16px rgba(16, 24, 40, 0.5);
+  box-shadow: var(--shadow-lift);
 }
 .g3-complete__title {
-  color: var(--text);
+  color: var(--lk-navy);
   font-family: var(--kw-display);
   font-size: clamp(22px, 2.6cqw, 34px);
   font-weight: 750;
@@ -428,6 +473,7 @@
   display: grid;
   place-items: center;
   padding: 10%;
+  background: #f3e6d6;
   color: var(--body-2);
   font-size: 16px;
   text-align: center;
@@ -439,40 +485,23 @@
     font-size: 13px;
     padding: 7px 12px;
   }
-  .g3-toast {
-    top: 58px;
-    max-width: calc(100% - 24px);
-    border-radius: 16px;
-  }
-  .g3-reset span,
-  .g3-ask span {
+  .g3-transcript {
     font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .g3-complete,
+  .g3-complete__next,
   .g3-black,
   .g3-marker,
   .g3-bars::before,
   .g3-bars::after {
     transition: none;
   }
-}
-
-/* the ending is two pictures: the second fades in over the first */
-.g3-complete img {
-  position: absolute;
-  inset: 0;
-}
-.g3-complete__next {
-  opacity: 0;
-  transition: opacity 0.5s ease;
-}
-.g3-complete.is-step2 .g3-complete__next {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .g3-complete__next {
-    transition: none;
+  .g3-arrow.is-shaking,
+  .g3-room.is-shaking,
+  .g3-layer .g3-arrow.is-hint::after,
+  .g3-layer .g3-room.is-hint::after {
+    animation: none;
   }
 }

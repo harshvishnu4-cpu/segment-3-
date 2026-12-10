@@ -4,43 +4,44 @@
 // has since restarted).
 //
 //   teach -> listen -> highlight -> classify (four words) -> speak (four cards) -> complete
-//   Task 1 = listen + highlight + classify.   Task 2 = the four speaking cards.
-//   lapse: time ran out for one task; that task can restart, or the learner can go on.
+//
+// Time is the lesson kit's stage timer (in main.js): when it runs out the whole
+// stage starts again from initialSession(). There is no lapse screen here.
 
 import { TARGETS, TARGET_TOKENS, MAX_SELECTED, CARDS, TAG_ORDER } from './content.js';
 
-export const P = Object.freeze({ TEACH: 'teach', LISTEN: 'listen', HIGHLIGHT: 'highlight', CLASSIFY: 'classify', SPEAK: 'speak', LAPSE: 'lapse', COMPLETE: 'complete' });
+export const P = Object.freeze({ TEACH: 'teach', LISTEN: 'listen', HIGHLIGHT: 'highlight', CLASSIFY: 'classify', SPEAK: 'speak', COMPLETE: 'complete' });
 
 const freshTask1 = () => ({
   selectedTokenIds: [],
   highlightAttempts: 0, // wrong checks so far
   highlightResult: null, // 'correct' | 'revealed'
-  highlightHint: null, // after a first wrong check: the id of the occurrence to point towards
-  hintVisible: false, // the hint appears with the next try, not with the feedback
+  highlightKept: 0, // after a first wrong check: how many right words were kept
+  highlightHint: null, // after a first wrong check: the id of the occurrence the hint points towards
+  hintVisible: false, // the learner asked for that hint (the Hint button)
   limitNote: false,
   tagIndex: 0,
   tagAttemptsById: {},
   tagResults: {}, // occurrence id -> 'correct' | 'revealed'
   tagTried: [], // wrong tags already tried for the occurrence in hand
+  tagHint: false, // the learner asked for the hint on the occurrence in hand
 });
 const freshCard = () => ({
   recordingState: 'idle', // idle | starting | recording | recorded | aloud
-  micNote: null, // denied | unsupported | failed | hidden
-  modelShown: false, // the model is played and shown only when asked for
+  micNote: null, // denied | unsupported | failed | hidden | paused
+  modelShown: false, // the model is heard and shown once the learner has had a go
   retryUsed: false,
 });
 const freshTask2 = () => ({ cardIndex: 0, completedCards: [], ...freshCard() });
 
 export function initialSession() {
-  return { phase: P.TEACH, attemptId: 0, task1Done: false, lapseOf: null, ...freshTask1(), ...freshTask2() };
+  return { phase: P.TEACH, attemptId: 0, task1Done: false, ...freshTask1(), ...freshTask2() };
 }
 
 const bump = (s, patch) => ({ ...s, ...patch, attemptId: s.attemptId + 1 });
 const sorted = (ids) => [...new Set(ids)].sort((a, b) => a - b);
 export const target = (s) => TARGETS[s.tagIndex];
 export const tagDone = (s) => !!s.tagResults[target(s).id];
-export const inTask1 = (s) => [P.LISTEN, P.HIGHLIGHT, P.CLASSIFY].includes(s.phase);
-export const inTask2 = (s) => s.phase === P.SPEAK;
 const busy = (s) => s.recordingState === 'starting' || s.recordingState === 'recording';
 
 export function transition(s, ev) {
@@ -58,7 +59,7 @@ export function transition(s, ev) {
       const ids = sorted(ev.ids.filter((i) => Number.isInteger(i) && i >= 0));
       if (ids.length > MAX_SELECTED) return s.limitNote ? s : { ...s, limitNote: true }; // no fifth word: a neutral note
       if (ids.join() === s.selectedTokenIds.join()) return s.limitNote ? { ...s, limitNote: false } : s;
-      return { ...s, selectedTokenIds: ids, limitNote: false, hintVisible: s.highlightAttempts > 0 };
+      return { ...s, selectedTokenIds: ids, limitNote: false };
     }
     case 'CHECK': {
       if (s.phase !== P.HIGHLIGHT || s.highlightResult) return s;
@@ -66,13 +67,13 @@ export function transition(s, ev) {
       if (right) return { ...s, highlightResult: 'correct', limitNote: false, hintVisible: false };
       const highlightAttempts = s.highlightAttempts + 1;
       if (highlightAttempts >= 2) return { ...s, highlightAttempts, highlightResult: 'revealed', selectedTokenIds: sorted(TARGET_TOKENS), limitNote: false, hintVisible: false };
-      // first wrong check: the right ones are kept, and a hint is made ready for the next try
+      // first wrong check: the right ones are kept, and a hint is made ready for the Hint button
       const kept = s.selectedTokenIds.filter((i) => TARGET_TOKENS.includes(i));
       const missing = TARGETS.filter((t) => !kept.includes(t.token));
-      return { ...s, highlightAttempts, selectedTokenIds: kept, highlightHint: missing[0].id, hintVisible: false, limitNote: false };
+      return { ...s, highlightAttempts, selectedTokenIds: kept, highlightKept: kept.length, highlightHint: missing[0].id, hintVisible: false, limitNote: false };
     }
     case 'TO_CLASSIFY':
-      return s.phase === P.HIGHLIGHT && s.highlightResult ? { ...s, phase: P.CLASSIFY, tagIndex: 0, tagTried: [] } : s;
+      return s.phase === P.HIGHLIGHT && s.highlightResult ? { ...s, phase: P.CLASSIFY, tagIndex: 0, tagTried: [], tagHint: false } : s;
 
     // ---------- what does each one do? ----------
     case 'TAG': {
@@ -86,8 +87,14 @@ export function transition(s, ev) {
     }
     case 'NEXT_TAG':
       if (s.phase !== P.CLASSIFY || !tagDone(s)) return s;
-      if (s.tagIndex + 1 < TARGETS.length) return { ...s, tagIndex: s.tagIndex + 1, tagTried: [] };
+      if (s.tagIndex + 1 < TARGETS.length) return { ...s, tagIndex: s.tagIndex + 1, tagTried: [], tagHint: false };
       return bump(s, { phase: P.SPEAK, task1Done: true, ...freshTask2() });
+
+    // ---------- the Hint button: only after a first wrong try, and before the answer ----------
+    case 'SHOW_HINT':
+      if (s.phase === P.HIGHLIGHT && s.highlightAttempts === 1 && !s.highlightResult) return s.hintVisible ? s : { ...s, hintVisible: true };
+      if (s.phase === P.CLASSIFY && s.tagTried.length === 1 && !tagDone(s)) return s.tagHint ? s : { ...s, tagHint: true };
+      return s;
 
     // ---------- speaking cards ----------
     case 'REC_START':
@@ -97,37 +104,25 @@ export function transition(s, ev) {
       return s.phase === P.SPEAK && s.recordingState === 'starting' ? { ...s, recordingState: 'recording' } : s;
     case 'REC_FAIL':
       if (s.phase !== P.SPEAK || !busy(s)) return s;
-      return { ...s, recordingState: 'idle', micNote: ['denied', 'unsupported', 'failed', 'hidden'].includes(ev.reason) ? ev.reason : 'failed' };
+      return { ...s, recordingState: 'idle', micNote: ['denied', 'unsupported', 'failed', 'hidden', 'paused'].includes(ev.reason) ? ev.reason : 'failed' };
     case 'REC_DONE':
       if (s.phase !== P.SPEAK || s.recordingState !== 'recording') return s;
       return ev.ok ? { ...s, recordingState: 'recorded' } : { ...s, recordingState: 'idle', micNote: 'failed' };
-    case 'ALOUD': // no recording possible: the learner says it aloud and goes on
+    case 'ALOUD': // no recording possible: the learner says it aloud and chooses Done
       return s.phase === P.SPEAK && s.recordingState === 'idle' && s.micNote ? { ...s, recordingState: 'aloud' } : s;
-    case 'SHOW_MODEL':
+    case 'SHOW_MODEL': // straight after an attempt (main.js sends it): the model is heard and its words shown
       if (s.phase !== P.SPEAK || s.modelShown || !['recorded', 'aloud'].includes(s.recordingState)) return s;
       return { ...s, modelShown: true };
     case 'TRY_AGAIN': // one retry per card; the earlier clip is replaced
       if (s.phase !== P.SPEAK || !s.modelShown || s.retryUsed) return s;
-      return { ...s, recordingState: 'idle', modelShown: false, retryUsed: true };
+      return { ...s, recordingState: 'idle', modelShown: false, retryUsed: true, micNote: null };
     case 'CARD_DONE': {
-      // "Mine is like the model", or going on after the retry: either way the card is finished, nothing is judged
+      // the card moves on by itself once the model has been heard; nothing is judged
       if (s.phase !== P.SPEAK || !s.modelShown) return s;
       const completedCards = [...s.completedCards, CARDS[s.cardIndex].id];
       if (s.cardIndex + 1 < CARDS.length) return bump(s, { cardIndex: s.cardIndex + 1, completedCards, ...freshCard() });
       return bump(s, { phase: P.COMPLETE, completedCards, ...freshCard() });
     }
-
-    // ---------- time: one task at a time ----------
-    case 'LAPSE':
-      if (ev.task === 1 && inTask1(s)) return bump(s, { phase: P.LAPSE, lapseOf: 1, ...freshTask1() });
-      if (ev.task === 2 && inTask2(s)) return bump(s, { phase: P.LAPSE, lapseOf: 2, ...freshTask2() });
-      return s;
-    case 'RESTART_TASK':
-      if (s.phase !== P.LAPSE) return s;
-      return s.lapseOf === 1 ? bump(s, { phase: P.LISTEN, lapseOf: null }) : bump(s, { phase: P.SPEAK, lapseOf: null });
-    case 'CONTINUE_ANYWAY': // ungraded: the learner is never held in a task
-      if (s.phase !== P.LAPSE) return s;
-      return s.lapseOf === 1 ? bump(s, { phase: P.SPEAK, lapseOf: null, ...freshTask2() }) : bump(s, { phase: P.COMPLETE, lapseOf: null });
 
     case 'REPLAY':
       return s.phase === P.COMPLETE ? initialSession() : s;

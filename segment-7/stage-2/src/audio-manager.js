@@ -1,10 +1,12 @@
 // One voice at a time. Every narrator line, instruction and feedback clip goes
 // through play(); starting a clip stops the one before it, so audio can never
-// overlap. A clip with no sound file becomes a timed wait (the caller shows its
-// text), so the stage still works without audio.
+// overlap. A clip with no sound file, or one the browser cannot or will not
+// play, becomes a timed wait long enough to read its words (readTime in the
+// shared lesson kit), so the stage still works without audio. onFallback(clip)
+// tells the caller, so it can show the words.
 
 import { FILES } from './asset-list.js';
-import { fallbackMs } from './scenes.js';
+import { readTime } from '../../../shared/lesson/lesson.js';
 
 const EXT = ['mp3', 'm4a', 'ogg', 'wav'];
 const have = new Set(FILES);
@@ -16,7 +18,7 @@ export function findAsset(base, exts = EXT) {
 }
 export const hasAudio = (clip) => !!findAsset(clip.audio);
 
-export function createAudioManager({ silent = false } = {}) {
+export function createAudioManager({ silent = false, holdMs = readTime, onFallback = () => {} } = {}) {
   let el = null; // the HTMLAudioElement that is playing
   let src = null; // which clip it is (its file name without the ending)
   let token = 0; // goes up whenever playback is replaced or stopped
@@ -69,7 +71,7 @@ export function createAudioManager({ silent = false } = {}) {
       onDone = done || null;
       const url = silent ? null : findAsset(clip.audio);
       if (!url) {
-        timedLeft = fallbackMs(clip.text); // no file: the caller is showing the words
+        timedLeft = holdMs(clip.text); // no file: the caller is showing the words
         return { real: false };
       }
       el = cache.get(url) || new Audio(url);
@@ -83,12 +85,16 @@ export function createAudioManager({ silent = false } = {}) {
       }
       el.onended = () => finish(mine);
       el.onerror = () => {
-        // a broken file: fall back to a timed wait rather than stalling the stage
-        if (mine !== token) return;
+        // a broken or blocked file: fall back to a timed wait rather than stalling the stage
+        if (mine !== token || !el) return;
         el = null;
-        timedLeft = fallbackMs(clip.text);
+        timedLeft = holdMs(clip.text);
+        onFallback(clip);
       };
-      if (!paused) el.play().catch(() => el && el.onerror());
+      const me = el;
+      // blocked by the browser (no tap yet) or unplayable: the words are shown instead.
+      // An AbortError only means a pause came before the sound started; resuming plays it.
+      if (!paused) me.play().catch((err) => err?.name !== 'AbortError' && me.onerror?.());
       return { real: true };
     },
     stop,

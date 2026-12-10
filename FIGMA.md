@@ -1,5 +1,7 @@
 # Communication Skills: Figma build file
 
+> **Changed on 9 December 2026: new layout and look.** Every stage in both segments, both learning paths and the home page now use the shared lesson layout in [`shared/lesson/README.md`](shared/lesson/README.md): navy frame, a header with progress dots, Hint, Pause, Listen and a stage timer, an instruction panel, white cards (visual on the left, answers on the right), a feedback bar, navy buttons with soft shadows, Outfit only, and no Next buttons inside a stage. The learning path is now a list of stages with an overview card. Where this file describes the black frame, the 72 px top bar, buttons on a solid lip, Switzer headings or the winding learning path, the new guide wins. Content, pictures, sound and the story of each stage are unchanged.
+
 This file holds everything needed to rebuild the whole interface of Communication Skills in Figma: the home page, the two learning paths, the three stages of Segment 3 and the seven stages of Segment 7. Every position, size, colour, text and state in it was measured on the running pages or copied from the code on 3 December 2026.
 
 One thing is deliberately different from the running pages: the type. In this file every text is 12, 13 or 14 px in regular weight, and nothing is bold. The real pages use larger and heavier type. The rule is at the start of "Text styles" in section 4.

@@ -1,26 +1,28 @@
 // The controller for Stage 4. It owns the session, sends events to the state
-// machine, and starts audio when asked. One frame loop adds up active time for
-// the two limits (they stop while the page is hidden or a sound is playing).
+// machine, and starts audio when asked. The header (shared lesson kit) holds the
+// stage timer, Pause, Listen and Hint; screens move on by themselves after the
+// narration or the feedback (there is no Continue button inside the stage).
 // Timed steps carry the attempt they belong to, so a late one cannot touch a
 // sentence that has since restarted.
 
 import { QUESTIONS, VOCAB, TEACH, TIMING, COPY, revealedFeedback } from './content.js';
-import { S, STEP, initialSession, transition, isOpen } from './state-machine.js';
+import { S, STEP, initialSession, transition } from './state-machine.js';
 import { createAudio, imageUrl } from './audio.js';
-import { createUI } from './ui.js';
+import { createUI, feedbackFor } from './ui.js';
+import { readTime } from '../../../shared/lesson/lesson.js';
 import { markDone } from '../../src/stages.js';
 import { createGuide } from '../../src/guide.js';
 import { MOUTH } from './mouth-cues.js';
 
 // Development switches (not shown to learners): ?silent=1 ignores the sound
-// files; ?idle=3000 and ?budget=20000 shorten the two limits (ms);
-// ?hint=200 shortens the pause after a first wrong choice.
+// files; ?limit=20 sets the stage timer in seconds; ?hint=200 shortens the
+// pause after a first wrong choice; ?read=300 shortens how long feedback stays.
 // ?view=library opens only the word library (the link on the learning path).
 const params = new URLSearchParams(window.location.search);
 const num = (key, fallback) => (Number(params.get(key)) > 0 ? Number(params.get(key)) : fallback);
-const idleMs = num('idle', TIMING.idleMs);
-const budgetMs = num('budget', TIMING.budgetMs);
+const limitS = num('limit', TIMING.stageLimitS);
 const hintLockMs = num('hint', TIMING.hintLockMs);
+const readMs = (text) => num('read', readTime(text));
 const fromMenu = params.get('view') === 'library';
 const BACK = window.lessonConfig?.backUrl || '../path.html';
 const STORE = 'segment7.stage4'; // finished sentence ids only
@@ -52,15 +54,26 @@ const audio = createAudio({
 view.introSound = audio.has(TEACH.narration.audio);
 for (const w of VOCAB) view.vocabSound[w.id] = audio.has(w.audioSrc);
 
-const ui = createUI(document.getElementById('app'), { onAction, onHighlight, backUrl: BACK, imageUrl });
+const ui = createUI(document.getElementById('app'), {
+  onAction,
+  onHighlight,
+  backUrl: BACK,
+  imageUrl,
+  timeLimit: fromMenu ? 0 : limitS,
+  lessonHooks: {
+    onPause: () => audio.stop(),
+    onListen: listen,
+    onHint: hint,
+    onTimeUp: restartStage,
+    onRestart: restartStage,
+  },
+});
+const lesson = ui.lesson;
 const guide = createGuide({ root: document.getElementById('app'), media: audio.media, mouth: MOUTH }); // the narrator from Segment 3
 
 let session = initialSession(fromMenu ? { entry: 'menu' } : { completedIds: readDone() });
-let idleFor = 0; // ms of active time since the last tap or key on this sentence
-let budgetUsed = 0; // ms of active time on unfinished sentences
 let hintFor = 0;
 let teachFor = 0;
-let lastLapse = null; // 'idle' | 'budget'
 let completeSent = false;
 let devUsed = false; // after a dev-menu jump nothing is saved as progress
 
@@ -80,15 +93,17 @@ function dispatch(ev) {
 
 function react(prev, next) {
   const moved = prev.screen !== next.screen || prev.questionIndex !== next.questionIndex || prev.attemptId !== next.attemptId;
-  if (moved) audio.stop(); // sound never carries over to another screen
+  if (moved) {
+    audio.stop(); // sound never carries over to another screen
+    lesson.cancelWaits(); // nor does a screen's wait to move on
+  }
   if (!devUsed && prev.completedIds !== next.completedIds && next.screen !== S.COMPLETE) saveDone(next.completedIds);
   const item = QUESTIONS[next.questionIndex];
-  ui.setStatus(next.screen === S.LIBRARY ? COPY.libraryTitle : next.screen === S.COMPLETE ? 'Done' : next.screen === S.TEACHING ? 'Story' : `Sentence ${next.questionIndex + 1} of ${QUESTIONS.length}`);
 
   if (next.screen === S.QUESTION) {
     view.hasSound = audio.has(item.audioSrc);
+    if (!devJumping) lesson.timer.start(); // the timer starts after the opening
     if (moved) {
-      idleFor = 0;
       hintFor = 0;
       ui.announce(`Sentence ${next.questionIndex + 1} of ${QUESTIONS.length}. ${item.sentence} ${COPY.ask(item.target)}`);
     } else if (prev.step !== next.step) {
@@ -96,7 +111,11 @@ function react(prev, next) {
         hintFor = 0;
         ui.announce(`${item.wrongFeedback} The underlined words are the clues. Choose again.`);
       } else if (next.step === STEP.RESOLVED) {
+        const fb = feedbackFor(next);
         ui.announce(next.resolved === 'correct' ? item.correctFeedback : revealedFeedback(item));
+        // no Continue button: the next sentence comes once the feedback has been read
+        const attempt = next.attemptId;
+        lesson.after(readMs(fb.text), () => dispatch({ type: 'NEXT', attemptId: attempt }));
       }
     }
   } else if (next.screen === S.LAPSE && prev.screen !== S.LAPSE) {
@@ -108,9 +127,50 @@ function react(prev, next) {
   } else if (next.screen === S.TEACHING) {
     view.exampleShown = false;
     teachFor = 0;
-    budgetUsed = 0;
+    if (moved && !devJumping) openingNarration();
   }
+  if (next.screen === S.LIBRARY || next.screen === S.COMPLETE) lesson.timer.stop();
   draw();
+}
+
+// ---------- the opening: the narrator speaks, then the first sentence comes by itself ----------
+let openingRun = 0;
+async function openingNarration() {
+  const run = ++openingRun;
+  const how = await audio.play('intro', TEACH.narration.audio);
+  if (run !== openingRun || session.screen !== S.TEACHING) return;
+  // without sound (none, or the browser blocked it) the words stay long enough to read
+  const ms = how === 'ended' ? TIMING.afterNarrationMs : readMs(`${TEACH.narration.text} ${TEACH.support}`);
+  lesson.after(ms, () => {
+    if (run === openingRun && session.screen === S.TEACHING) dispatch({ type: 'CONTINUE' });
+  });
+}
+
+// ---------- header buttons ----------
+function listen() {
+  if (session.screen === S.QUESTION) toggleSound(`q:${q().id}`, q().audioSrc);
+  else if (session.screen === S.TEACHING) toggleSound('intro', TEACH.narration.audio);
+}
+/** The Hint button (after a first wrong choice): the clue words glow again and the hint is read out. */
+function hint() {
+  if (session.screen !== S.QUESTION || session.step === STEP.RESOLVED) return;
+  const line = document.querySelector('.s4-sentence');
+  if (line) {
+    line.classList.remove('is-glow');
+    void line.offsetWidth; // restart the glow
+    line.classList.add('is-glow', 'show-clues');
+  }
+  lesson.feedback('fix', q().wrongFeedback, 'Hint');
+  ui.announce(`Hint: ${q().wrongFeedback}`);
+}
+/** Time is up, or "Start again" in the pause pop-up: the whole stage starts again. */
+function restartStage() {
+  audio.stop();
+  lesson.cancelWaits();
+  saveDone([]);
+  const prev = session;
+  session = initialSession();
+  react({ ...prev, screen: 'RESTART', attemptId: -1 }, session);
 }
 
 function onHighlight(ids) {
@@ -143,12 +203,11 @@ function devJump(target) {
   }
   devUsed = true;
   devJumping = true;
+  openingRun++;
   const prev = session;
   session = s;
   react({ ...prev, screen: 'DEV', attemptId: -1 }, s);
   devJumping = false;
-  lastLapse = null;
-  budgetUsed = 0;
 }
 function devScreen() {
   const s = session;
@@ -200,11 +259,7 @@ function onAction(act, value) {
       dispatch({ type: 'NEXT', attemptId: id });
       break;
     case 'resume':
-      if (dispatch({ type: 'RESUME' })) {
-        idleFor = 0; // a fresh window for this sentence
-        if (lastLapse === 'budget') budgetUsed = 0;
-        lastLapse = null;
-      }
+      dispatch({ type: 'RESUME' });
       break;
     case 'say': {
       const w = VOCAB.find((x) => x.id === value);
@@ -231,16 +286,10 @@ function onAction(act, value) {
   }
 }
 
-// ---------- activity, visibility, leaving ----------
-const app = document.getElementById('app');
-const active = () => {
-  idleFor = 0;
-};
-// on the document: a key pressed with nothing focused still counts as being here
-document.addEventListener('pointerdown', active, { passive: true });
-document.addEventListener('keydown', active);
+// ---------- visibility, leaving ----------
+// (a hidden page also opens the Pause pop-up, which stops the timer: the lesson kit)
 const onVisibility = () => {
-  if (document.hidden) audio.stop(); // nothing plays to a hidden page; the limits stop by themselves
+  if (document.hidden) audio.stop(); // nothing plays to a hidden page
   last = performance.now();
 };
 document.addEventListener('visibilitychange', onVisibility);
@@ -255,7 +304,7 @@ let raf = 0;
 function frame(now) {
   const dt = Math.min(250, Math.max(0, now - last)); // a long gap (hidden tab) is not counted
   last = now;
-  if (!document.hidden) {
+  if (!document.hidden && !lesson.isPaused()) {
     if (session.screen === S.TEACHING && !view.exampleShown) {
       teachFor += dt;
       if (teachFor >= 500) {
@@ -268,24 +317,14 @@ function frame(now) {
         hintFor += dt;
         if (hintFor >= hintLockMs) dispatch({ type: 'HINT_SHOWN', attemptId: mine() });
       }
-      // the limits count only while a sentence is open and nothing is being listened to
-      if (isOpen(session) && !view.playing) {
-        idleFor += dt;
-        budgetUsed += dt;
-        const why = idleFor >= idleMs ? 'idle' : budgetUsed >= budgetMs ? 'budget' : null;
-        if (why) {
-          lastLapse = why;
-          dispatch({ type: 'LAPSE' });
-        }
-      }
     }
   }
   raf = requestAnimationFrame(frame);
 }
 
 // ---------- go ----------
-ui.setStatus(session.screen === S.LIBRARY ? COPY.libraryTitle : 'Story');
 draw();
+if (session.screen === S.TEACHING) openingNarration();
 raf = requestAnimationFrame(frame);
 
 // For the host page, the dev menu and tests. Read-only.
@@ -299,8 +338,7 @@ window.stage4 = {
     guide.destroy();
     audio.stop();
     ui.destroy();
-    document.removeEventListener('pointerdown', active);
-    document.removeEventListener('keydown', active);
+    lesson.destroy();
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('pagehide', onLeave);
   },
@@ -319,7 +357,9 @@ window.stage4 = {
     attemptId: session.attemptId,
     audioStatus: view.playing ? 'playing' : 'idle',
     playing: view.playing,
-    idleLeftMs: Math.round(idleMs - idleFor),
-    budgetLeftMs: Math.round(budgetMs - budgetUsed),
+    timeLeftS: Math.round(lesson.timer.left),
+    timerRunning: lesson.timer.running,
+    paused: lesson.isPaused(),
+    hintShown: !lesson.els.hint.hidden,
   }),
 };

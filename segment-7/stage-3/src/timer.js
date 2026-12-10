@@ -1,27 +1,15 @@
-// Deadlines on a monotonic clock. Nothing here counts ticks: every question
-// ("how long is left?", "has it passed?") is answered from performance.now(),
-// so a throttled or hidden tab cannot stretch a limit.
+// The clock for a speaking turn (a gap): the 200 ms settle, the microphone
+// opening, and the 5 + 3 second ring. Nothing here counts ticks: elapsed time
+// is read from performance.now(), so a throttled frame loop cannot stretch a
+// turn. A turn that is interrupted (Pause, a hidden page) is thrown away and
+// starts again from 0, so this never needs to stop and carry on.
+//
+// The stage's own time limit is the header timer of the shared lesson kit
+// (shared/lesson/lesson.js), not this file.
 
 const clock = () => performance.now();
 
-/** A deadline that starts when armed. */
-export function createDeadline(ms, now = clock) {
-  let end = null;
-  return {
-    arm(length = ms) {
-      end = now() + length;
-    },
-    disarm() {
-      end = null;
-    },
-    armed: () => end != null,
-    /** Milliseconds left, never below 0; Infinity when not armed. */
-    remaining: () => (end == null ? Infinity : Math.max(0, end - now())),
-    passed: () => end != null && now() >= end,
-  };
-}
-
-/** Time since a moment, on the same clock. */
+/** Time since a moment, on a monotonic clock. */
 export function createStopwatch(now = clock) {
   let from = null;
   return {

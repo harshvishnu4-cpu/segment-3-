@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { P, initialSession, transition, canReplaySlow, isTimed } from '../src/state-machine.js';
-import { SCENES, scaffolds } from '../src/scenes.js';
+import { SCENES, TIMING, COPY, scaffolds } from '../src/scenes.js';
 
 const go = (s, ...events) => events.reduce((acc, e) => transition(acc, typeof e === 'string' ? { type: e } : e), s);
 const toScene = () => go(initialSession(), 'LISTEN', 'NARRATION_END', 'START', 'CONTINUE');
@@ -165,4 +165,14 @@ test('content matches the brief', () => {
   assert.equal(SCENES[3].wrongFeedback[13].text, 'Three, not thirteen. Listen again.');
   assert.deepEqual(SCENES.map((s) => scaffolds(s)[2]), ['Sorry, how many days?', 'Sorry, which bus?', 'Sorry, which counter?', 'Sorry, which platform?']);
   for (const s of SCENES) for (const o of s.options) if (o !== s.correct) assert.ok(s.wrongFeedback[o], `${s.id} ${o}`);
+});
+
+test('each place has a hint that does not give the answer away; the stage timer is 1.5 x 10 minutes', () => {
+  const answer = { chemist: /five|\b5\b/i, bus: /twenty-one|\b21\b/i, bank: /\bfour\b|\b4\b/i, railway: /\bthree\b|\b3\b/i };
+  for (const s of SCENES) {
+    assert.ok(s.hint && s.hint.length > 10, `${s.id} has a hint`);
+    assert.doesNotMatch(s.hint, answer[s.id], `${s.id} hint gives the answer`);
+  }
+  assert.equal(TIMING.stageLimitS, 15 * 60);
+  for (const s of SCENES) assert.match(COPY.check(s), new RegExp(`^${s.question.replace('?', '\\?')} `));
 });

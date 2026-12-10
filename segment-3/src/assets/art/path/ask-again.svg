@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-label="Two speech bubbles, one with a question mark">
+  <defs>
+    <linearGradient id="b1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f9bff"/><stop offset="1" stop-color="#3557c5"/></linearGradient>
+    <linearGradient id="b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7a8"/><stop offset="1" stop-color="#f4a261"/></linearGradient>
+    <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#0e1a40" stop-opacity="0.22"/><stop offset="1" stop-color="#0e1a40" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="112" cy="196" rx="78" ry="12" fill="url(#sh)"/>
+  <!-- back bubble: three dots -->
+  <path d="M120 36h62a20 20 0 0 1 20 20v34a20 20 0 0 1-20 20h-6l4 16-22-16h-38a20 20 0 0 1-20-20V56a20 20 0 0 1 20-20z" fill="#d9833f" transform="translate(4 6)"/>
+  <path d="M120 36h62a20 20 0 0 1 20 20v34a20 20 0 0 1-20 20h-6l4 16-22-16h-38a20 20 0 0 1-20-20V56a20 20 0 0 1 20-20z" fill="url(#b2)"/>
+  <path d="M118 44h66a12 12 0 0 1 12 12v4H106v-4a12 12 0 0 1 12-12z" fill="#fff" opacity="0.35"/>
+  <circle cx="132" cy="73" r="7" fill="#fff"/><circle cx="152" cy="73" r="7" fill="#fff"/><circle cx="172" cy="73" r="7" fill="#fff"/>
+  <!-- front bubble: question mark -->
+  <path d="M44 78h92a24 24 0 0 1 24 24v46a24 24 0 0 1-24 24H82l-30 22 6-22h-14a24 24 0 0 1-24-24v-46a24 24 0 0 1 24-24z" fill="#243f99" transform="translate(5 8)"/>
+  <path d="M44 78h92a24 24 0 0 1 24 24v46a24 24 0 0 1-24 24H82l-30 22 6-22h-14a24 24 0 0 1-24-24v-46a24 24 0 0 1 24-24z" fill="url(#b1)"/>
+  <path d="M46 86h88a16 16 0 0 1 16 16v4H30v-4a16 16 0 0 1 16-16z" fill="#fff" opacity="0.25"/>
+  <path d="M76 112a14 14 0 1 1 22 11.5c-5 3.4-8 6-8 12" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="90" cy="153" r="6.5" fill="#fff"/>
+</svg>

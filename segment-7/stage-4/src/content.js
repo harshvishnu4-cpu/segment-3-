@@ -5,12 +5,12 @@
 
 export const TITLE = 'Words Around the Word';
 
-// Timer policy (BUILD.md section 9). These are proposals awaiting curriculum
-// approval, kept here so they can be changed in one place.
+// Timing, kept here so it can be changed in one place. At 0 the header timer
+// shows "Time is up" and the stage starts again (the shared lesson kit).
 export const TIMING = {
-  budgetMs: 8 * 60 * 1000, // active time allowed across the five sentences
-  idleMs: 90 * 1000, // no tap or key on one sentence for this long restarts that sentence
+  stageLimitS: 12 * 60, // the stage timer in the header (the learning path says about 8 minutes; this is 1.5 times that)
   hintLockMs: 900, // after a first wrong choice the cards are held this long while the clues glow
+  afterNarrationMs: 1200, // the teaching card stays this long after the narrator stops
 };
 
 const A = (path) => `assets/audio/${path}`;
@@ -104,6 +104,7 @@ export const VOCAB = Object.freeze([
 
 export const COPY = {
   ask: (word) => `What does “${word}” mean?`,
+  choose: 'Choose the meaning',
   clear: 'Clear highlights',
   hear: 'Hear the sentence',
   libraryTitle: 'Word library',

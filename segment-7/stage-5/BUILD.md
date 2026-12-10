@@ -3,6 +3,8 @@
 
 **Segment:** 7 | **Stage:** 5 | **Duration:** 9 ± 2 minutes | **Mode:** Interactive HTML + Audio
 
+> **Built with the shared lesson layout (December 2026).** The stage now uses `shared/lesson/` (see its README): the lesson header (Back, one dot per part, title, Hint, Pause, Listen, one stage timer), the instruction panel, two white cards in the body (the conversation or the auto-rickshaw on the left, the replies or the response on the right) and the feedback bar. Screens move on by themselves: there is no Continue, Next or Try another way inside the stage. Wrong replies follow the shared two-try rule (Not quite with Hint, then Here it is). The per-part 180-second timers are replaced by one stage timer of 810 seconds (1.5 × 9 minutes) that restarts the whole stage at 0. The curriculum copy below is unchanged; where this brief names a button or timer that no longer exists, the change is noted in place and described in full in `README.md`.
+
 ## 1. Goal and scope
 
 Build a complete playable, full-screen learning experience in which the learner discovers that repeating the same words more loudly is not the same as clarifying. The learner chooses better replies in two branching conversations, then rehearses an original response to an auto-rickshaw driver by speaking or typing. The activity is ungraded; no speech recognition, transcription, automated evaluation, or backend submission is permitted.
@@ -20,9 +22,9 @@ Use the existing warm Indian comic illustration style: clean dark outlines, warm
 
 - Full-screen cinematic 16:9 design canvas; responsive fit on smaller screens, no browser-page aesthetic. Allow vertical scrolling within the chat or checklist only when necessary.
 - One main action per view. Keep safe margins, large readable type, minimal decorative elements and clear touch targets (at least 44 CSS px).
-- Show the stage title only on the opening screen. Use three small progress indicators for Parts A, B and C; completed indicators persist across part transitions.
+- The stage title is in the lesson header. The header's three progress dots stand for Parts A, B and C; completed dots persist across part transitions.
 - Establish each situation with a wide scene illustration before switching to a simple chat or response interface.
-- Chat view: circular portrait centered at top, conversation thread beneath, three stacked reply cards at bottom. The learner's selected reply moves into a right-aligned bubble; character reply enters from the left. No options remain active while dialogue is playing.
+- Chat view: two cards. Left: circular portrait centered at top, conversation thread beneath. Right: the three stacked reply cards and the five points. The learner's selected reply moves into a right-aligned bubble; character reply enters from the left. No options remain active while dialogue is playing.
 - No red failure overlays, score counters, stars or leaderboard. Use neutral coaching feedback and a distinct positive confirmation.
 - Use existing artwork for delivery person, shopkeeper and auto-rickshaw. Actual artwork files have not been supplied in this brief; inspect the project and do not assume they exist at a particular path.
 
@@ -46,23 +48,23 @@ The curriculum defines four principal screens (checklist, A, B, C). The followin
 
 | State | Visual / camera | Interaction and audio | Transition |
 |---|---|---|---|
-| 01 Teaching | Cream checklist card, five icons, uncluttered | Narrator; Start | A intro |
-| 02 A situation | Wide market scene, delivery person on phone | Situation card: You said: “My house is near the market.” The delivery person does not understand. | Continue opens chat |
+| 01 Teaching | Checklist card, five icons, uncluttered, narrator beside it | Start; the narrator speaks | A intro, by itself |
+| 02 A situation | Wide market scene, delivery person on phone | Situation card: You said: “My house is near the market.” The delivery person does not understand. | Chat opens by itself once read |
 | 03 A question | Circular neutral portrait, chat bubbles | Play delivery person's opening; show 3 reply choices | Select one |
 | 04 A selected reply | Same chat, selected card animates into learner bubble | Disable choices; play selected branch reply; switch expression | Branch result |
-| 05 A wrong branch | Annoyed for a / confused for c | Exact branch-specific feedback; Try another way | Return to A question |
-| 06 A success | Happy portrait | Positive feedback; Next | Mark A complete; B intro |
-| 07 B situation | Wide mobile shop, shopkeeper holding laptop charger | Situation: You said: “I want a charger.” She brings a laptop charger. | Continue opens chat |
+| 05 A wrong branch | Annoyed for a / confused for c | Not quite: exact branch-specific feedback in the bar; Hint | The other two replies stay open; a second wrong reply shows b (Here it is) |
+| 06 A success | Happy portrait | That's it: positive feedback in the bar | Mark A complete; B intro, by itself |
+| 07 B situation | Wide mobile shop, shopkeeper holding laptop charger | Situation: You said: “I want a charger.” She brings a laptop charger. | Chat opens by itself once read |
 | 08 B question | Circular portrait, initial chat bubble, optional laptop charger thumbnail | Play “This one?”; three reply choices | Select one |
 | 09 B selected reply | Selected card becomes learner bubble | Play branch audio; for b, show learner's phone via small illustration or gesture | Branch result |
-| 10 B wrong branch | Annoyed for a / confused for c | Exact branch-specific feedback; Try another way | Return to B question |
-| 11 B success | Happy portrait; optional Type-C charger reveal if artwork exists | Positive feedback; Next | Mark B complete; C intro |
+| 10 B wrong branch | Annoyed for a / confused for c | Not quite: exact branch-specific feedback in the bar; Hint | The other two replies stay open; a second wrong reply shows b (Here it is) |
+| 11 B success | Happy portrait; optional Type-C charger reveal if artwork exists | That's it: positive feedback in the bar | Mark B complete; C intro, by itself |
 | 12 C situation | Wide auto-rickshaw scene, driver leaning out, question-mark bubble | Display prompt; driver says “Kahan? Where?” | Reveal input mode |
 | 13 C response mode | Same scene, Speak / Type segmented control | Learner chooses input mode; checklist panel visible but not yet submitted | Speak or Type |
-| 14 C Speak | Mic button, recording indicator, stop button, local playback | Record original response; allow re-record or use response | Submit to self-check |
-| 15 C Type | Accessible text area and use-response button | Learner types original response; preserve draft when switching mode | Submit to self-check |
-| 16 C self-check | Five checklist rows with tick boxes, learner response preview | Learner independently ticks items used; no evaluation or required number | Show model |
-| 17 C model | Same driver art; model text and audio, checklist comparison | Hear/read exact model; optionally replay own audio; no correctness marking | Continue |
+| 14 C Speak | Mic button, recording indicator, Done | Record original response; Done keeps it | Self-check, by itself |
+| 15 C Type | Accessible text area and Send | Learner types original response; preserve draft when switching mode | Send: self-check |
+| 16 C self-check | Five checklist rows with tick boxes, learner response preview (with local playback) | Learner independently ticks items used; no evaluation or required number | Done: model |
+| 17 C model | Same driver art; model text and audio, checklist comparison | Hear/read exact model (Listen replays it); optionally replay own audio; no correctness marking | End card, by itself |
 | 18 Completion | Minimal closing card, 3 completed progress indicators | Suggested closing copy: “Say it another way.” | Existing segment navigation |
 
 ### Animation and camera behavior
@@ -83,7 +85,7 @@ Use CSS transforms/opacity and existing animation utilities. Keep illustrated ba
 | b | The vegetable market. My house is just past the temple. Blue gate. Is that clear? | OK, I can see the temple. Blue gate. I'm coming. | Happy | Yes. You used a landmark, a detail and a check. | Next |
 | c | It's there only, you know. | Sorry, I don't know this area. | Confused | 'There' and 'you know' don't tell him anything. Use a landmark. | Try another way |
 
-Correct path: b. Keep all options available when retrying. Do not reveal the correct option before the learner selects. Do not automatically choose b after a wrong response. Retry returns to the initial conversation context, clears only the abandoned branch bubbles and resets portrait; keep part timer running. Wrong choices do not affect a score.
+Correct path: b. Do not reveal the correct option before the learner selects. Wrong choices do not affect a score. *As built (shared two-try rule):* after a first wrong reply the other two stay open and Hint lights up checklist point 3; choosing again replaces the abandoned branch in the chat. After a second wrong reply, b is shown (Here it is, dashed green) and played in the chat, and the stage moves on. The stage timer keeps running.
 
 ## 6. Part B — Mobile shop
 
@@ -125,11 +127,11 @@ Correct path: b. The learner shows the phone as part of this choice: display a s
 - Multiline accessible text area with neutral placeholder: “Say it another way…” (suggested UI copy).
 - Do not autocorrect the response, check keywords, grade grammar or compare with the model. Preserve original text, including punctuation.
 - Retain the typed draft if switching modes. Recording and typing are alternatives; submitting one mode must not merge the other into the submitted response.
-- Use an explicit Use my response action. If empty, offer a gentle prompt and an optional continue-to-model route rather than marking wrong.
+- Use an explicit action (as built: Send). If empty, offer a gentle prompt and an optional continue-to-model route rather than marking wrong (as built: a note in the bar; Send again with nothing goes on to the model).
 
 ### Self-check and model
 
-After submission, show the same five checklist items with independent tick boxes. The learner ticks what they used. All combinations, including zero ticks, are valid. Do not infer ticks from recorded or typed content. Continue reveals and plays the exact model. Display their typed text as plain text or provide local audio playback of their recording, and let them compare with the checklist. Model location details are fictional exercise content, not verified real-world directions.
+After submission, show the same five checklist items with independent tick boxes. The learner ticks what they used. All combinations, including zero ticks, are valid. Do not infer ticks from recorded or typed content. Done (as built) reveals and plays the exact model. Display their typed text as plain text or provide local audio playback of their recording, and let them compare with the checklist. Model location details are fictional exercise content, not verified real-world directions.
 
 ## 8. Audio specification
 
@@ -186,11 +188,9 @@ State includes `part`, `view`, `selectedChoice`, `attemptCount`, `portrait`, `ch
 
 ### Timer and navigation
 
-- A, B and C each have a 180-second maximum. Start when that part's situation appears; do not reset on wrong choice, mode switch or replay. Teaching card is outside these part budgets.
-- On lapse, stop audio/recording, clear current part's branch/draft/self-check state and restart that part only. Previously completed parts remain complete. Provide a brief accessible restart notice.
-- Use a monotonic timer and reconcile elapsed time on tab visibility changes. Do not keep recording in a hidden tab; stop safely and offer retry. Avoid silently restarting a completed part.
-- Total target is nine minutes; teaching and restarted parts may increase actual time. No global forced exit that conflicts with part-local restarts.
-- Retry A/B is unlimited within the part budget, since no attempt cap is specified. Provide explicit navigation only through existing segment menu; completion callback fires once after C model/Continue.
+- *As built (shared lesson rules):* one stage timer in the header, 810 seconds (1.5 × the nine-minute target), kept in `TIMING.stageLimitS`. It starts at Part A's reply screen (the teaching card and Part A's opening are outside it), stops while paused or with the page hidden, and stops at the end card. At 0, "Time is up" and Start again restart the whole stage from the teaching card; nothing of the learner's is kept. This replaces the per-part 180-second budgets and part-only restarts.
+- Pause stops the timer, all sound and every wait; a recording in progress is discarded and the microphone released. Do not keep recording in a hidden tab (hiding the page pauses).
+- A and B follow the shared two-try rule (see section 5). Provide explicit navigation only through the lesson header and the end card; completion callback fires once when the end card appears after the C model.
 
 ### Local data and privacy
 
@@ -215,11 +215,11 @@ Prefer transparent PNG/WebP portraits, SVG icons, optimized WebP scene backgroun
 ## 11. Acceptance criteria / QA
 
 - All 18 logical states reachable; A and B each exercise all three branches with exact reply, portrait and feedback mapping.
-- Wrong choice returns via Try another way; correct choice unlocks Next; options cannot be double-submitted.
+- Wrong choice: Not quite and Hint, the other replies stay open; a second wrong choice shows b; correct choice moves on by itself; options cannot be double-submitted.
 - A and B do not record microphone input. B correct branch visibly shows a phone.
-- C driver audio plays; Speak/Type can be switched, recording can stop/play/re-record, permission denial offers typing, typed draft preserved on mode switch.
+- C driver audio plays; Speak/Type can be switched, recording can be stopped (Done) and played back, permission denial offers typing, typed draft preserved on mode switch.
 - Model hidden before response/self-check; all checklist combinations accepted; no automated grade or speech/text analysis.
-- Each 180-second timeout resets only active part; retry does not reset timer. Test timeouts during recording, NPC audio, and model playback.
+- As built: the stage timer restarts the whole stage at 0; a retry does not reset it. Test time-up during recording, NPC audio, and model playback, and Pause during each.
 - Previously completed parts and earlier stages remain intact. Repeated mounting/unmounting creates no duplicate listeners or audio overlap.
 - Keyboard focus, Enter/Space controls, visible focus, accessible labels, reduced motion, contrast and responsive touch targets work.
 - No learner data leaves device; inspect network traffic and cleanup behavior. Test unsupported recording APIs and missing assets/audio.
@@ -229,8 +229,8 @@ Prefer transparent PNG/WebP portraits, SVG icons, optimized WebP scene backgroun
 ## 12. Explicit implementation decisions / unresolved dependencies
 
 - Four curriculum screens are expanded into 18 logical states for implementation clarity, not extra mandatory lessons.
-- Three progress indicators, neutral starting portraits, introduction Continue buttons, animation timings, 30-second recording cap and completion copy are proposed UI defaults, not exact curriculum requirements.
-- Wrong branches remain retryable until success or timeout; the brief specifies no two-attempt answer reveal for this stage, unlike some prior stages.
+- Three progress indicators, neutral starting portraits, animation timings, 30-second recording cap and completion copy are proposed UI defaults, not exact curriculum requirements. (The introduction Continue buttons were removed with the shared lesson layout: situations move on by themselves.)
+- The brief specifies no two-attempt answer reveal for this stage; the shared lesson layout now applies one to every stage (first wrong: Not quite and Hint; second wrong: Here it is with b).
 - A/B exact feedback is displayed after NPC response. C model is after self-check, never a scored answer.
 - A blank-response model route is a proposed accessibility fallback; do not present it as a curriculum rule.
 - Actual source art, audio, existing repository architecture and navigation interface need inspection. No claim is made that those files were verified or that the experience has already been implemented.

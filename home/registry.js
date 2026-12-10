@@ -9,6 +9,8 @@
 import * as seg3 from '../segment-3/src/path/stages.js';
 import * as seg7 from '../segment-7/src/stages.js';
 
+const SHOW_SEGMENT_7 = false;
+
 /** Progress for a segment that has a learning path (a stages.js file). */
 const pathProgress = (seg) => () => ({ done: seg.STAGES.filter((s) => seg.readProgress()[s.id] === 'done').length, total: seg.STAGES.length });
 
@@ -30,10 +32,16 @@ export const READY = {
     coverKey: seg3.COVER_KEY, // its learning-path page finishes the launch animation
     progress: pathProgress(seg3),
   },
-  7: {
-    name: 'Meet Meera',
-    href: './segment-7/path.html',
-    coverKey: seg7.COVER_KEY,
-    progress: pathProgress(seg7),
-  },
+  // Segment 7 is hidden for now (10 December 2026): its planet shows as "not open yet".
+  // Its pages are all still in segment-7/; to show it again, set SHOW_SEGMENT_7 to true.
+  ...(SHOW_SEGMENT_7
+    ? {
+        7: {
+          name: 'Meet Meera',
+          href: './segment-7/path.html',
+          coverKey: seg7.COVER_KEY,
+          progress: pathProgress(seg7),
+        },
+      }
+    : {}),
 };

@@ -1,5 +1,7 @@
 # BUILD.md — Meet Meera
 
+> **Changed since this brief (December 2026).** Stage 1 now uses the shared lesson layout (`../shared/lesson/README.md`), so a few controls below no longer exist as written: the S14 Start button, the S15 Play / Stop / Continue controls and the Continue after each check are gone (those screens move on by themselves); a stop without a recording moves on after the same eight seconds or on Done; the 7-minute budget is the header timer at 1.5 x 7 minutes (10:30); answer feedback is in the bar at the bottom; and leaving the page opens the Pause pop-up, which throws a recording in progress away instead of keeping it. The rest of the brief stands. Details: README.md.
+
 ## 1. Claude Code mission
 
 Act as a senior frontend game developer, interactive learning designer and 2D animation engineer. Build a production-ready, full-screen interactive HTML learning experience called **Meet Meera**. Implement the entire flow, not just a mockup. Read this document before coding. Inspect the existing repository and available assets first; preserve its conventions where practical. Do not invent missing artwork, audio or assessment requirements silently. Use clearly identified development fallbacks and document missing assets.

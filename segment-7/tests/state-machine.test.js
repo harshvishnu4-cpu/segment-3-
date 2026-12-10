@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PHASE, initialSession, transition, pendingStop, lineSuppressed, sceneById } from '../src/state-machine.js';
-import { SCENES, LINES, STOPS, CHECKS } from '../src/content.js';
+import { SCENES, LINES, STOPS, CHECKS, TIMING, checkFeedback } from '../src/content.js';
+import { STAGES } from '../src/stages.js';
 
 const send = (s, type, extra = {}) => transition(s, { type, ...extra });
 
@@ -162,4 +163,32 @@ test('content matches the brief', () => {
   for (const k of ['stop1', 'stop2', 'stop3']) assert.equal(STOPS[k].hints.length, 2);
   assert.equal(CHECKS.check1.correct, 'B');
   assert.equal(CHECKS.check2.correct, 'B');
+});
+
+test('the stage timer is 1.5 times the minutes on the learning path', () => {
+  const minutes = Number(STAGES.find((st) => st.id === 'stage1').contents.match(/about (\d+) minutes/)[1]);
+  assert.equal(minutes, 7);
+  assert.equal(TIMING.stageLimitS, 1.5 * minutes * 60);
+  assert.equal(TIMING.stageLimitS, 630);
+});
+
+test('check feedback for the bar: right without "Yes.", a targeted "not quite", then the answer', () => {
+  let s = toChecks();
+  assert.equal(checkFeedback('check1', s.checks.check1), null, 'nothing before answering');
+  s = send(s, 'ANSWER', { choice: 'A' });
+  assert.deepEqual(checkFeedback('check1', s.checks.check1), { kind: 'fix', text: "Ananya didn't guess. Listen to what she said after Meera spoke fast. Try again." });
+  s = send(s, 'ANSWER', { choice: 'C' });
+  const shown = checkFeedback('check1', s.checks.check1);
+  assert.equal(shown.kind, 'shown');
+  assert.equal(shown.text, 'The answer is B: She asked her to speak slowly. Ananya politely asked Meera to speak slowly instead of guessing.');
+  s = send(send(s, 'CONTINUE'), 'ANSWER', { choice: 'B' });
+  assert.deepEqual(checkFeedback('check2', s.checks.check2), { kind: 'good', text: 'Meera is new too. Ananya has a friend now.' });
+});
+
+test('each check has a picture and a hint that marks words from its line', () => {
+  for (const [key, def] of Object.entries(CHECKS)) {
+    assert.ok(def.picture.still && def.picture.alt, `${key} picture`);
+    assert.ok(def.hint.still && def.hint.alt && def.hint.text, `${key} hint`);
+    assert.ok(LINES[def.hint.line].text.includes(def.hint.mark), `${key}: "${def.hint.mark}" is in line ${def.hint.line}`);
+  }
 });

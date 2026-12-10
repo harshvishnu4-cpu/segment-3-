@@ -2,13 +2,21 @@
 // Dialogue, prompts and model lines are verbatim from BUILD.md section 4.
 // The three calls are data only: one controller and one screen play them all.
 
+import { readTime } from '../../../shared/lesson/lesson.js';
+
 export const TITLE = 'Speak in the Gap';
+
+// Timing, kept here so it can be changed in one place. At 0 the header timer
+// shows "Time is up" and the whole stage starts again (the shared lesson kit).
+export const TIMING = {
+  stageLimitS: 15 * 60, // the stage timer in the header (the learning path says about 10 minutes; this is 1.5 times that)
+  afterNarrationMs: 1200, // the title card stays this long after the narrator stops
+  reviewGapMs: 700, // a short beat before each player of the review starts by itself
+};
 
 export const GAP = { ringMs: 5000, graceMs: 3000 }; // 5 s ring + 3 s grace = hard stop at 8 s
 export const GAP_SETTLE_MS = 200; // the waveform leaves before the microphone opens
 export const MIC_OPEN_LIMIT_MS = 2500; // a microphone that will not open is not waited for
-export const CALL_LIMIT_MS = 180 * 1000; // one attempt at one call, from Start call to Next
-export const WARN_AT_MS = 30 * 1000;
 export const NO_CLIP_MS = 1400; // "no recording" marker in the playback of your call
 
 const A = (name) => `assets/audio/${name}`;
@@ -28,6 +36,10 @@ export const PLACE_WORDS = [
   { id: 'in-front-of', word: 'in front of', alt: 'A ball is in front of a box.' },
   { id: 'across-from', word: 'across from', alt: 'Two shops face each other across a road.' },
 ];
+export const TEACH_TITLE = 'Take turns';
+export const WORDS_LEAD = 'You will hear these place words:';
+/** Every word on the teaching card: it stays up for readTime() of this, then the first call comes. */
+export const TEACH_TEXT = [TEACH_TITLE, ...STEPS.map((s) => `${s.label}.`), WORDS_LEAD, PLACE_WORDS.map((w) => w.word).join(', ')].join(' ');
 
 const call = (id, key, c) => ({
   id,
@@ -74,40 +86,71 @@ export const CALLS = Object.freeze([
   }),
 ]);
 
-// ---------- self-check (not scored) ----------
-export const REVIEW_LINE = 'Listen to your call. Now listen to the model.';
+// ---------- review and self-check (not scored) ----------
+// The brief's line "Listen to your call. Now listen to the model." is split over
+// the two review screens, which play by themselves one after the other.
+export const REVIEW_STEPS = ['Listen to your call.', 'Now listen to the model.'];
+export const REVIEW_LINE = REVIEW_STEPS.join(' ');
 export const CHECKS = ["I said 'Sorry' or 'please'.", 'I asked for what I missed.', 'I said it back to check.'];
+// Which gap each line is about, for the Hint on a retry (0: asking again, 1: saying it back).
+export const CHECK_GAP = [0, 0, 1];
 export const FEEDBACK = {
   all: 'Well done. You asked, listened and checked.',
   noCheck: 'Saying it back is the last step. It shows you understood.',
   partial: 'Keep practising these three steps.',
   silence: "That's OK. Listen to the model, then try this call again.",
 };
-/** The line under the checkboxes. Nothing is said until the learner has ticked something. */
-export function checkFeedback(ticks) {
-  if (!ticks.some(Boolean)) return null;
-  if (ticks.every(Boolean)) return FEEDBACK.all;
-  if (!ticks[2]) return FEEDBACK.noCheck;
+/**
+ * The feedback once every line has an answer (true = "Yes", false = "Not yet").
+ * Nothing is said while a line is still unanswered (null).
+ */
+export function checkFeedback(answers) {
+  if (answers.some((a) => a == null)) return null;
+  if (answers.every((a) => a === true)) return FEEDBACK.all;
+  if (answers[2] !== true) return FEEDBACK.noCheck;
   return FEEDBACK.partial;
+}
+/** A brief line split for the feedback bar: its first sentence becomes the bold title. */
+export const splitLine = (line) => {
+  const [title, ...rest] = line.split(/(?<=[.!?])\s+/);
+  return { title, text: rest.join(' ') };
+};
+/** What the feedback bar shows for the self-check: { kind, title, text }, or null. */
+export function selfCheckFeedback(answers) {
+  const line = checkFeedback(answers);
+  if (!line) return null;
+  // nothing here is right or wrong: all three "Yes" is praise, anything else a plain note
+  return line === FEEDBACK.all ? { kind: 'good', ...splitLine(line) } : { kind: 'info', title: '', text: line };
 }
 
 export const COPY = {
   privacy: 'Your voice is recorded on this device only, so you can hear your own call. Nobody else can hear it.',
-  startCall: 'Start call',
+  micReady: 'The microphone opens by itself when it is your turn.',
+  micNone: 'No microphone. You can say your turns aloud.',
+  starting: 'The call starts in a moment',
   askingMic: 'Allow the microphone, so you can hear your call afterwards.',
-  noMicButton: 'Continue without the microphone',
+  waitingMic: 'Waiting for the microphone',
+  noMicButton: 'Go on without the microphone',
   noMic: 'No microphone. Say it aloud.',
+  yourTurn: 'Your turn',
   done: 'Done',
-  ownTitle: 'Listen to your call',
-  modelTitle: 'Hear the model',
+  ownTitle: 'Your call',
+  modelTitle: 'The model',
   noClip: 'No recording here',
   quiet: 'A quiet gap',
-  timeoutTitle: 'Let’s try this call again',
-  timeout: 'Time ran out for this call. It starts again from the beginning.',
+  checkAsk: 'What did you do in this call? Nothing is scored.',
+  yes: 'Yes',
+  notYet: 'Not yet',
+  retry: 'Try this call again',
+  hintReady: 'This time, Hint shows what you could say in your turn.',
+  hintSay: (model) => `You could say: “${model}”`,
   completeTitle: 'Well done',
   complete: 'You practised three turns in every call.',
   recap: ['Ask', 'Listen', 'Check'],
 };
 
-/** With no sound file, a line is held on screen for a time worked out from its length. */
-export const fallbackMs = (text) => Math.max(1500, text.trim().split(/\s+/).length * 380 + 500);
+/**
+ * With no sound file (or a sound the browser will not play), a line is held on
+ * screen long enough to read it: the shared lesson kit's readTime.
+ */
+export const fallbackMs = (text) => readTime(text);

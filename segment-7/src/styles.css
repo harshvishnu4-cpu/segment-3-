@@ -1,5 +1,6 @@
 /* Meet Meera. A full-screen 16:9 stage. Sizes use --u (1% of the stage width)
    with pixel minimums, so text and touch targets stay usable on small screens. */
+@import '../../shared/lesson/lesson.css'; /* the shared screen layout: header, instruction, feedback bar */
 @font-face {
   font-family: 'Outfit Variable';
   src: url('../assets/fonts/outfit-latin-wght-normal.woff2') format('woff2');
@@ -1532,4 +1533,155 @@ body {
     transition: none;
     transform: none;
   }
+}
+
+/* ==========================================================================
+   New look (the Segment 6 design guide, shared/lesson/README.md): navy frame,
+   white cards, navy buttons with soft shadows (no solid lip), blue for
+   "selected" and focus, green for right, amber for "not quite". Outfit only.
+   This block comes last, so it wins over everything above.
+   ========================================================================== */
+:root {
+  --shell: #0e1a40;
+  --letterbox: #0e1a40;
+  --navy: #0e1a40;
+  --text: #0e1a40;
+  --ink: #0e1a40;
+  --body-2: #3d4560;
+  --muted: #6a7080;
+  --accent: #3557c5;
+  --mark: #fff1a8;
+  --mark-2: #ffe08a;
+  --line: #e3e6ec;
+  --r-lg: 20px;
+  --r-sm: 14px;
+  --shadow: 0 1px 2px rgba(14, 26, 64, 0.06), 0 6px 18px -10px rgba(14, 26, 64, 0.22);
+  --display: var(--font);
+}
+html,
+body {
+  background: var(--shell);
+  color: var(--text);
+}
+.frame {
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.btn {
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow);
+}
+.btn--primary {
+  background: var(--navy);
+  color: #fff;
+}
+.btn--primary:hover:not(:disabled) {
+  filter: none;
+  background: #1d2c5e;
+}
+.btn--ghost {
+  background: #fff;
+  color: var(--navy);
+  box-shadow: inset 0 0 0 1.5px #d6dae3;
+}
+.btn--ghost:hover:not(:disabled) {
+  filter: none;
+  background: #eef1f8;
+}
+.btn--text {
+  box-shadow: none;
+  color: var(--accent);
+}
+.btn:disabled {
+  background: #e3e6eb;
+  color: #9aa0ab;
+  box-shadow: none;
+}
+.hud-btn {
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: var(--shadow);
+}
+.prompt {
+  background: var(--navy);
+  box-shadow: var(--shadow);
+}
+.mic__btn,
+.mic[data-state='rec'] .mic__btn,
+.mic[data-state='saving'] .mic__btn,
+.mic[data-state='off'] .mic__btn {
+  box-shadow: var(--shadow);
+}
+.mic__btn {
+  background: var(--navy);
+}
+.timewarn {
+  box-shadow: none;
+}
+.sheet,
+.pause {
+  background: rgba(14, 26, 64, 0.42);
+}
+.sheet--clear {
+  background: rgba(14, 26, 64, 0.14);
+}
+.card {
+  border-radius: 20px;
+  color: var(--body-2);
+  box-shadow: 0 2px 4px rgba(14, 26, 64, 0.08), 0 14px 30px -14px rgba(14, 26, 64, 0.35);
+}
+.title,
+.card__title,
+.question {
+  color: var(--navy);
+  letter-spacing: -0.01em;
+}
+.qhead__icon {
+  background: #e9edf8;
+  color: var(--accent);
+}
+.opt {
+  border: 2px solid var(--line);
+  border-radius: var(--r-sm);
+  box-shadow: none;
+  color: var(--navy);
+}
+.opt:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+  background: #f5f7fd;
+}
+.opt__letter {
+  background: #eef1f8;
+  color: var(--navy);
+}
+.opt.is-wrong {
+  border-color: var(--fix);
+  box-shadow: none;
+}
+.opt.is-right {
+  border-color: var(--good);
+  box-shadow: none;
+}
+.opt.is-answer {
+  box-shadow: none;
+}
+.marker {
+  border-color: var(--line);
+}
+.marker.is-on {
+  box-shadow: none;
+}
+.cover {
+  background: var(--shell);
+}
+@media (min-aspect-ratio: 1/1) {
+  .has-guide .guide[data-guide='tall'] {
+    border-radius: 20px 0 0 20px; /* on a narrow screen she is a round picture on the card's top edge */
+  }
+}
+/* the old top bar is replaced by the lesson header (shared/lesson/lesson.js) */
+.lk .topbar {
+  display: none;
 }

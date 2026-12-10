@@ -1,547 +1,621 @@
 @import './design.css';
-/* The learning path, shared by every segment.
-   One idea carries the page: the route down the left. Real stages are large
-   stops with a name; stages that are not built yet are small and quiet. On the
-   right, one black strip says where you are and one card says what is next. */
+/* The learning path, shared by every segment (path-core.js builds it).
+   Light grey page, no frame. Left: a small line, the segment's name, "Your N
+   stages" and the stages, joined by a grey line; a green line runs from the
+   heading to the chosen stage and the marker sits on its dot; the chosen
+   stage's name is a white card. Right: one large white card with the stage's
+   name, what it is about, two facts, Start and its picture in dashed rings.
+   Sizes are for a 1440 x 900 window; narrow and short screens follow below. */
 .path-page {
-  --path: #2fae62;
-  --path-deep: #1f8a4a;
-  --ink: #1d1f25;
+  --road-bg: #f3f4f6;
+  --road-ink: #0e1a40;
+  --road-muted: #6a7080;
+  --road-soft: #9aa0ab;
+  --road-line: #dde0e6;
+  --road-green: #2f9e52;
+  --road-done: #2fae62;
+  background: var(--road-bg);
 }
-.path-page .tb-place {
-  color: #fff;
-  text-decoration: none;
-}
-.path-page .tb-back {
-  width: auto;
-  padding: 0 14px;
-}
-.path-page .tb-back span {
-  display: inline;
-}
-.path {
+#app.road-page {
   position: relative;
-  background: #f3f4f6;
-}
-.map {
-  position: absolute;
-  inset: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scroll-padding: 40px;
-}
-.map__col {
-  width: min(100%, 1180px);
-  margin: 0 auto;
-  padding: 44px 48px 96px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
-  column-gap: clamp(32px, 6vw, 96px);
-  align-items: start;
-}
-
-/* ---------- right: where you are, and what is next ---------- */
-.map__sidebar {
-  grid-column: 2;
-  grid-row: 1;
-  position: sticky;
-  top: 44px;
-  display: grid;
-  gap: 14px;
-}
-.path__head {
-  padding: 22px 26px 24px;
-  border-radius: 22px;
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 4px 0 #000;
-}
-.path-page .path__head .crumb {
   display: block;
-  margin: 0 0 2px;
-  color: #a3a7b1;
-  font-size: 15px;
-  font-weight: 600;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--road-bg);
+  color: var(--road-ink);
+  font-family: var(--lk-font);
 }
-.path__title {
-  margin: 0;
-  font-family: var(--kw-display);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-.path__progress {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 18px;
-  color: #c9ccd3;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-/* one pip per stage, so the bar shows the real number of stages */
-.path__pips {
-  flex: 1;
-  display: flex;
-  gap: 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.path__pips li {
-  flex: 1;
-  height: 8px;
-  border-radius: 99px;
-  background: #3a3d45;
-}
-.path__pips .is-done {
-  background: var(--path);
-}
-.path__pips .is-next {
-  background: #fff;
-}
-/* an extra that belongs to the whole segment, not to one stage (Segment 7: the word library) */
-.path__extra {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-top: 14px;
-  padding: 0 16px 0 14px;
-  border-radius: 99px;
-  background: #2b2e36;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 3px 0 #000;
-}
-.path__extra:hover {
-  background: #353943;
-}
-.path__extra svg {
-  width: 18px;
-  height: 18px;
+.road-page :focus-visible {
+  outline: 3px solid var(--lk-accent);
+  outline-offset: 3px;
 }
 
-.map__aside,
-.node__card {
-  padding: 26px 26px 28px;
-  border-radius: 22px;
+/* back to the segments: a quiet round button in the top left corner */
+.road__back {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 24px -18px rgba(16, 24, 40, 0.35);
+  color: var(--road-ink);
+  box-shadow: 0 1px 2px rgba(14, 26, 64, 0.06), 0 6px 16px -10px rgba(14, 26, 64, 0.3);
 }
-.map__aside:empty {
-  display: none;
-}
-.details__label {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
-}
-.details__label b {
-  padding-left: 10px;
-  border-left: 2px solid #e1e4ea;
-  color: var(--path-deep);
-  font-weight: 700;
-}
-.is-soon .details__label b,
-.is-locked .details__label b {
-  color: var(--muted);
-}
-/* why a locked stage has no Start button */
-.details__lock {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 0 0;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #f1f2f5;
-  color: #5d6470;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.details__lock .node__icon {
-  flex: none;
+.road__back svg {
   width: 22px;
   height: 22px;
-  color: #afb4bd;
 }
-.details__name {
-  margin: 0 0 10px;
-  font-family: var(--kw-display);
-  font-size: clamp(28px, 2.4vw, 36px);
+.road__back:hover {
+  background: #eef1f8;
+}
+
+.road {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 740px);
+  justify-content: center;
+  column-gap: 28px;
+  padding: 14px 24px 16px;
+}
+
+/* ---------- left: the segment and its stages ---------- */
+.road__side {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 30px 4px 24px 0;
+  scrollbar-width: none;
+}
+.road__side::-webkit-scrollbar {
+  display: none;
+}
+.road__crumb {
+  margin: 0;
+  color: var(--road-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.road__seg {
+  margin: 6px 0 0;
+  font-size: 38px;
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.08;
 }
-.details__desc {
-  margin: 0;
-  max-width: 34em;
-  color: var(--body-2);
-  font-size: 17px;
-  line-height: 1.5;
-}
-/* facts about the stage, set as a short row with rules between */
-.details__facts {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: 6px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-}
-.details__facts li {
-  padding: 2px 14px;
-  border-left: 2px solid #e1e4ea;
-}
-.details__facts li:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.details__actions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-top: 24px;
-}
-.path-page .path-btn {
-  flex: 1;
-  min-height: 56px;
-  padding: 0 28px;
-  border: 0;
-  border-radius: 99px;
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 4px 0 #000;
-  font: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.path-link {
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-/* ---------- left: the route ---------- */
-.map__nodes {
-  --swing: 84px;
-  grid-column: 1;
-  grid-row: 1;
+.road__track {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 46px;
-  margin: 0;
-  padding: 64px 0 24px;
-  list-style: none;
+  margin-top: 36px;
 }
-.node {
-  --x: calc(var(--w) * var(--swing));
-  --face: #fff;
-  --lip: #cfd4dc;
-  --rim: #e9ecf1;
-  --size: 88px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-}
-.node__row {
+.road__title {
   position: relative;
   z-index: 1;
-  margin-bottom: 8px; /* room for the lip */
-  transform: translateX(var(--x));
+  margin: 0 0 18px;
+  padding-left: 47px; /* it starts over the column of dots */
+  color: #4a5068;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
-/* a round face on a solid lip: a button you can press */
-.node__btn {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--size);
-  height: var(--size);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--face);
-  color: var(--ink);
-  box-shadow: 0 8px 0 var(--lip), 0 0 0 5px var(--rim), 0 8px 0 5px var(--rim);
-  font: inherit;
-  cursor: pointer;
-  transition: filter 0.1s ease;
-}
-.node__btn:hover {
-  filter: brightness(0.96);
-}
-.node__icon {
-  width: calc(var(--size) * 0.5);
-  height: calc(var(--size) * 0.5);
-}
-.node__num {
-  font-family: var(--kw-display);
-  font-size: calc(var(--size) * 0.38);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-.node.is-done {
-  --face: var(--path);
-  --lip: var(--path-deep);
-  --rim: #cdeeda;
-}
-.node.is-done .node__btn,
-.node.is-next .node__btn {
-  color: #fff;
-}
-.node.is-next {
-  --face: var(--ink);
-  --lip: #000;
-  --rim: #cdeeda;
-  --size: 96px;
-}
-/* cannot be opened yet: a grey disc on a darker lip, with a grey star (a cup at the end) */
-.node.is-locked,
-.node.is-soon,
-.node.is-finish {
-  --face: #e5e6ea;
-  --lip: #b9bcc4;
-  --rim: #eef0f3;
-}
-.node.is-locked .node__btn,
-.node.is-soon .node__btn,
-.node.is-finish .node__btn {
-  color: #afb2ba;
-}
-/* not built yet: smaller as well, so the real stages lead */
-.node.is-soon {
-  --size: 58px;
-  margin-top: -14px;
-}
-.node.is-complete {
-  --face: #fde8b0;
-  --lip: #e2bd5c;
-  --rim: #fdf3d6;
-}
-.node.is-complete .node__btn {
-  color: #8a5a00;
-}
-.node.is-chosen {
-  --rim: #a9e2bf;
-}
-.node.is-chosen.is-locked,
-.node.is-chosen.is-soon,
-.node.is-chosen.is-finish {
-  --rim: #cfd4dc;
-}
-/* the end reached: the cup turns gold (after the grey rules, so it wins) */
-.node.is-complete.is-chosen {
-  --rim: #f6dc93;
-}
-/* a finished stage carries a small round tick */
-.node.is-done .node__btn::after {
-  content: '';
+.road__line {
   position: absolute;
-  right: -6px;
-  bottom: -12px;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.600l4 4L18 8.200' fill='none' stroke='%231f8a4a' stroke-width='3.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 64% no-repeat;
-  box-shadow: 0 0 0 3px var(--path);
+  width: 3px;
+  border-radius: 99px;
+  background: var(--road-line);
 }
-.node__flag {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: calc(100% + 18px);
-  transform: translateX(-50%);
-  padding: 6px 14px;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--path-deep);
-  font-size: 15px;
-  font-weight: 800;
-  box-shadow: 0 0 0 2px #e1e4ea, 0 3px 0 2px #e1e4ea;
-}
-.node__flag::after {
-  content: '';
-  position: absolute;
-  left: calc(50% - 6px);
-  bottom: -7px;
-  width: 12px;
-  height: 12px;
-  background: #fff;
-  box-shadow: 2px 2px 0 #e1e4ea;
-  transform: rotate(45deg);
-}
-/* the name sits on the outer side of each bend */
-.node__name {
-  position: absolute;
-  left: calc(100% + 24px);
-  top: 50%;
-  transform: translateY(-50%);
-  width: 200px;
-  line-height: 1.2;
-}
-.node.label-left .node__name {
-  left: auto;
-  right: calc(100% + 24px);
-  text-align: right;
-}
-.node__name small {
-  display: block;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-.node__name strong {
-  display: block;
-  margin: 2px 0 3px;
-  color: var(--text);
-  font-family: var(--kw-display);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
-}
-.node.is-soon .node__name small,
-.node.is-locked .node__name small {
-  color: #9aa0ab;
-}
-.node.is-locked .node__name strong {
-  color: #8b919c;
-}
-.node.is-finish .node__name strong {
-  color: #9aa0ab;
-  font-size: 16px;
-}
-.node.is-complete .node__name strong {
-  color: #8a5a00;
-}
-/* small dots join one stop to the next; green as far as you have come */
-.map__trail {
+.road__green {
   position: absolute;
   left: 0;
   top: 0;
   overflow: visible;
   pointer-events: none;
 }
-.map__trail path {
+.road__green path {
   fill: none;
-  stroke: #d3d7df;
-  stroke-width: 7px;
+  stroke: var(--road-green);
+  stroke-width: 3;
   stroke-linecap: round;
-  stroke-dasharray: 0.1 17;
+  stroke-linejoin: round;
 }
-.map__trail .map__trail-done {
-  stroke: var(--path);
+.road__marker {
+  position: absolute;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  pointer-events: none;
+  transition: left 0.35s ease, top 0.35s ease;
 }
-.node__card {
-  z-index: 2;
+.road__marker img {
   width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
-.node__card[hidden] {
+/* until the mascot's picture is supplied: a green marker with a soft halo */
+.road__marker i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--road-done);
+  box-shadow: 0 0 0 4px #fff, 0 0 0 9px rgba(47, 174, 98, 0.2), 0 6px 12px -4px rgba(14, 26, 64, 0.35);
+}
+
+.road__list {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.road__row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 36px 22px minmax(0, 1fr);
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.road__num {
+  color: var(--road-muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.road__stop.is-chosen .road__num {
+  color: var(--road-green);
+}
+.road__dot {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #d5d9e0;
+  border-radius: 50%;
+  background: var(--road-bg);
+}
+.road__dot .road__icon {
+  width: 11px;
+  height: 11px;
+}
+.road__stop.is-done .road__dot {
+  border-color: var(--road-done);
+  background: var(--road-done);
+  color: #fff;
+}
+.road__stop.is-locked .road__dot,
+.road__stop.is-soon .road__dot {
+  border-color: #e3e6ec;
+  background: #eceef2;
+  color: #a7acb6;
+}
+.road__text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  min-height: 71px;
+  align-content: center;
+  margin-left: 14px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.road__row:hover .road__text {
+  background: rgba(255, 255, 255, 0.55);
+}
+.road__stop.is-chosen .road__text {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(14, 26, 64, 0.05), 0 12px 26px -16px rgba(14, 26, 64, 0.3);
+}
+.road__text strong {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.road__text small {
+  color: var(--road-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.road__next,
+.road__done {
+  color: var(--road-green);
+  font-weight: 700;
+}
+.road__stop.is-locked .road__row,
+.road__stop.is-soon .road__row {
+  cursor: default;
+}
+.road__stop.is-locked .road__text strong,
+.road__stop.is-soon .road__text strong {
+  color: #5d6479;
+}
+.road__stop.is-locked .road__row:hover .road__text,
+.road__stop.is-soon .road__row:hover .road__text {
+  background: transparent;
+}
+.road__inline[hidden] {
   display: none;
 }
-@media (min-width: 900px) {
-  .node__card {
-    display: none;
+
+/* an extra that belongs to the whole segment, not to one stage (Segment 7: the word library) */
+.path__extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 16px 0 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--road-ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(14, 26, 64, 0.06), 0 6px 16px -10px rgba(14, 26, 64, 0.3);
+}
+.path__extra:hover {
+  background: #eef1f8;
+}
+.path__extra svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- right: the chosen stage ---------- */
+.road__card {
+  min-height: 0;
+  display: grid;
+  align-items: center;
+  overflow: auto;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(14, 26, 64, 0.04), 0 20px 44px -28px rgba(14, 26, 64, 0.22);
+}
+.road__card:empty {
+  background: transparent;
+  box-shadow: none;
+}
+.road__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 370px) minmax(0, 250px);
+  align-items: center;
+  column-gap: clamp(28px, 4vw, 64px);
+  padding: 40px 40px 40px 60px;
+}
+.road__chip {
+  justify-self: start;
+  width: fit-content;
+  margin: 0 0 16px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: #eceef2;
+  color: var(--road-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.road__chip.is-done {
+  background: var(--lk-good-soft);
+  color: var(--lk-good);
+}
+.road__name {
+  margin: 0;
+  font-size: var(--t, 72px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.road__desc {
+  margin: 30px 0 0;
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.road__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.road__facts li {
+  min-width: 110px;
+  padding: 14px 18px 12px;
+  border: 1.5px solid #e3e6ec;
+  border-radius: 16px;
+  background: #fff;
+}
+.road__facts b {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.road__facts span {
+  display: block;
+  margin-top: 4px;
+  color: var(--road-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.road__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 36px;
+}
+/* Start: a navy pill on a darker edge, a white disc with the play sign */
+.road__start {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 64px;
+  padding: 0 30px 0 10px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--road-ink);
+  color: #fff;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 0 #050b20, 0 24px 30px -16px rgba(14, 26, 64, 0.6);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.08s ease, box-shadow 0.08s ease;
+}
+.road__start:hover {
+  background: #1a2a5c;
+}
+.road__start:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #050b20, 0 12px 20px -14px rgba(14, 26, 64, 0.6);
+}
+.road__disc {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--road-ink);
+}
+.road__play {
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+}
+.road__link {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--lk-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.road__lock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 30px 0 0;
+  color: var(--road-muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+.road__lock .road__icon {
+  width: 20px;
+  height: 20px;
+}
+/* the stage's picture in two rings: a dashed one outside, a faint one inside */
+.road__art {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 250px;
+  aspect-ratio: 1;
+}
+.road__art::before,
+.road__art::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+.road__art::before {
+  inset: 0;
+  border: 2.5px dashed #f0c3a6;
+}
+.road__art::after {
+  inset: 17%;
+  border: 2px solid #f8e3d6;
+}
+.road__art img {
+  position: relative;
+  z-index: 1;
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 18px rgba(14, 26, 64, 0.16));
+}
+.road__artnum {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e9edf8;
+  color: var(--lk-accent);
+  font-size: 44px;
+  font-weight: 800;
+}
+
+/* ---------- a short window: everything a little smaller ---------- */
+@media (max-height: 760px) and (min-width: 900px) {
+  .road__side {
+    padding-top: 22px;
+  }
+  .road__seg {
+    font-size: 32px;
+  }
+  .road__track {
+    margin-top: 24px;
+  }
+  .road__text {
+    min-height: 60px;
+    padding: 9px 16px;
+  }
+  .road__name {
+    font-size: calc(var(--t, 72px) * 0.8);
+  }
+  .road__desc {
+    margin-top: 20px;
+    font-size: 19px;
+  }
+  .road__facts {
+    margin-top: 24px;
+  }
+  .road__actions {
+    margin-top: 26px;
+  }
+  .road__start {
+    height: 56px;
+    font-size: 21px;
+  }
+  .road__hero {
+    padding: 28px 32px 28px 48px;
+  }
+}
+/* when the left margin is too narrow for the back button, the heading starts under it */
+@media (max-width: 1327px) and (min-width: 900px) {
+  .road__side {
+    padding-top: 76px;
+  }
+}
+@media (max-width: 1327px) and (min-width: 900px) and (max-height: 760px) {
+  .road__side {
+    padding-top: 72px;
+  }
+}
+/* a mid-size window: the picture gets smaller before the words do */
+@media (max-width: 1180px) and (min-width: 900px) {
+  .road {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .road__hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 190px);
+    padding-left: 40px;
+  }
+  .road__name {
+    font-size: calc(var(--t, 72px) * 0.82);
+  }
+  .road__desc {
+    font-size: 20px;
   }
 }
 
-/* ---------- narrower screens ---------- */
-@media (max-width: 1100px) and (min-width: 900px) {
-  .map__col {
-    padding: 32px 28px 80px;
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
-  }
-  .map__nodes {
-    --swing: 60px;
-  }
-  .node__name {
-    width: 150px;
-  }
-  .node__name strong {
-    font-size: 19px;
-  }
-}
+/* ---------- narrow screens: one column, the card under the chosen stage ---------- */
 @media (max-width: 899px) {
-  .map__col {
-    display: flex;
-    flex-direction: column;
-    max-width: 560px;
-    padding: 16px 20px 80px;
+  .road {
+    display: block;
+    height: 100%;
+    overflow: auto;
+    padding: 72px 16px 24px;
   }
-  .map__sidebar {
-    position: static;
-    width: 100%;
+  .road__side {
+    overflow: visible;
+    padding: 0;
   }
-  .map__aside {
+  .road__card {
     display: none;
   }
-  .map__nodes {
-    --swing: 66px;
+  .road__inline {
+    margin: 10px 0 8px;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(14, 26, 64, 0.04), 0 16px 34px -24px rgba(14, 26, 64, 0.3);
+  }
+  .road__hero {
+    grid-template-columns: minmax(0, 1fr) 140px;
+    align-items: center;
+    column-gap: 20px;
+    padding: 24px 20px 26px;
+  }
+  .road__name {
+    font-size: calc(var(--t, 72px) * 0.5);
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+  .road__desc {
+    margin-top: 16px;
+    font-size: 17px;
+  }
+  .road__facts {
+    margin-top: 18px;
+  }
+  .road__facts li {
+    min-width: 0;
+    flex: 1;
+  }
+  .road__actions {
+    margin-top: 22px;
+  }
+  .road__start {
     width: 100%;
-    padding-top: 72px;
-  }
-  .node__name {
-    left: calc(100% + 16px);
-    width: 132px;
-  }
-  .node.label-left .node__name {
-    right: calc(100% + 16px);
-  }
-  .node__name strong {
-    font-size: 18px;
-  }
-  .node {
-    --size: 76px;
-  }
-  .node.is-next {
-    --size: 84px;
-  }
-  .node.is-soon {
-    --size: 52px;
+    justify-content: center;
+    height: 56px;
+    font-size: 21px;
   }
 }
-@media (max-width: 420px) {
-  .map__col {
-    padding-left: 14px;
-    padding-right: 14px;
+/* a phone held upright: no room for the picture beside the words */
+@media (max-width: 560px) {
+  .road__hero {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .map__nodes {
-    --swing: 58px;
+  .road__art {
+    display: none;
   }
-  .node__name {
-    width: 104px;
+}
+@media (max-width: 899px) and (max-height: 500px) {
+  .road {
+    padding-top: 20px;
+    padding-left: 80px; /* beside the back button */
   }
-  .node__name strong {
-    font-size: 16px;
-  }
-  .details__name {
-    font-size: 26px;
-  }
-  .details__desc {
-    font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road__marker,
+  .road__text,
+  .road__start {
+    transition: none;
   }
 }

@@ -1,15 +1,28 @@
 import { chromium } from 'playwright-core';
-import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--port','4181','--strictPort','--bypass-lock'],{stdio:'pipe'});
-await new Promise((resolve,reject)=>{server.stdout.on('data',()=>resolve());server.on('error',reject);server.on('exit',code=>reject(new Error(`Server exited ${code}`)));});
+// Stage 1 (Ask Again): the narrator in the shared lesson layout, Pause, the
+// stage timer, the dev hooks and offline playback.
+// Needs Google Chrome and a static server in the repository root:
+//   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/narrator-activity.mjs
+// BASE_URL overrides the address of this folder (default http://localhost:5173/segment-3/).
+const BASE = process.env.BASE_URL || 'http://localhost:5173/segment-3/';
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 try{
  const context=await browser.newContext({viewport:{width:1280,height:720}});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://localhost:4181/');
+ await page.goto(new URL('index.html?sw=on', BASE).href);
  await page.evaluate(()=>askAgain._debug.narrator.ready);
  assert.equal(await page.locator('.actor--narrator .narrator-mouth').count(),9);
+
+ // The shared lesson layout replaces the old top bar, panel head and bottom sheet.
+ assert.equal(await page.locator('.lk-title').textContent(),'Ask Again');
+ assert.equal(await page.locator('.lk-back').getAttribute('href'),'./path.html');
+ assert.equal(await page.locator('.lk-dots li').count(),3);
+ assert.equal(await page.locator('.topbar, .panel__head, .sheet, [data-goto], [data-ref="replay"], [data-ref="speaker"]').count(),0);
+ assert.ok(await page.locator('.lk-body .s1 .stage').isVisible());
+ assert.equal(await page.locator('.lk-instr').isVisible(),false,'no instruction while the narrator speaks');
+ assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false,'the timer waits for the first question');
+
  await page.evaluate(()=>{
   window.idleEyes=[];const n=askAgain._debug.narrator;
   const watch=()=>{idleEyes.push(n.element.dataset.eyes);if(!n.destroyed)requestAnimationFrame(watch)};watch();
@@ -38,6 +51,27 @@ try{
  assert.equal(await page.evaluate(()=>askAgain._debug.narrator.element.dataset.mouth),'X');
  await page.evaluate(()=>askAgain._debug.audio.setHidden(false));
  await page.waitForFunction(()=>!askAgain._debug.narrator.audio.paused);
+
+ // Pause (header): the sound stops and the pop-up opens; Resume plays the line again.
+ assert.ok(await page.locator('.lk-listen').isEnabled());
+ await page.click('.lk-pause');
+ assert.ok(await page.locator('.lk-modal').isVisible());
+ await page.waitForFunction(()=>!askAgain._debug.audio.playing && askAgain._debug.narrator.element.dataset.mouth==='X');
+ await page.waitForTimeout(400);
+ assert.equal(await page.evaluate(()=>askAgain._debug.audio.playing),false,'nothing plays while paused');
+ await page.click('.lk-modal button:has-text("Resume")');
+ assert.equal(await page.locator('.lk-modal').isVisible(),false);
+ await page.waitForFunction(()=>askAgain._debug.ui.currentClip==='intro-1' && !askAgain._debug.narrator.audio.paused);
+
+ // Dev hooks for the dev menu: jump(id) and screen(), ids intro, 0, 1, 2, wrap.
+ assert.equal(await page.evaluate(()=>askAgain.screen()),'intro');
+ assert.equal(await page.evaluate(()=>askAgain.jump(1)),true);
+ assert.equal(await page.evaluate(()=>askAgain.screen()),'1');
+ assert.equal(await page.evaluate(()=>askAgain.getState().phase),'context');
+ assert.equal(await page.evaluate(()=>askAgain.jump('nowhere')),false);
+ await page.evaluate(()=>askAgain.jump('intro'));
+ assert.equal(await page.evaluate(()=>askAgain.screen()),'intro');
+
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await page.reload();
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
@@ -47,6 +81,26 @@ try{
  await page.waitForFunction(()=>askAgain._debug.narrator.element.dataset.mouth!=='X');
  await page.evaluate(()=>askAgain.destroy());
  assert.ok(await page.evaluate(()=>askAgain._debug.narrator.destroyed && askAgain._debug.narrator.audio.paused));
+ await context.setOffline(false);
+
+ // The stage timer: ?limit=<seconds> (dev). It starts at the first question; at 0
+ // "Time is up" restarts the whole stage.
+ const timed=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage();
+ timed.on('pageerror',e=>errors.push(e.message));
+ await timed.goto(new URL('index.html?limit=3', BASE).href);
+ await timed.waitForFunction(()=>window.askAgain);
+ await timed.evaluate(()=>askAgain._debug.narrator.ready);
+ await timed.click('[data-ref="gate"]'); // the tap sound needs
+ assert.equal(await timed.locator('.lk-timer__text').textContent(),'0:03');
+ await timed.evaluate(()=>askAgain.jump(0));
+ await timed.waitForFunction(()=>askAgain.getState().phase==='decision',null,{timeout:45000});
+ assert.ok(await timed.evaluate(()=>askAgain._debug.lesson.timer.running));
+ await timed.locator('.lk-modal h2:has-text("Time is up")').waitFor({timeout:8000});
+ await timed.click('.lk-modal button:has-text("Start again")');
+ await timed.waitForFunction(()=>askAgain.getState().phase==='intro' && !askAgain._debug.lesson.timer.running);
+ assert.equal(await timed.locator('.lk-timer__text').textContent(),'0:03');
+ await timed.waitForFunction(()=>askAgain._debug.ui.currentClip==='intro-1');
+
  assert.deepEqual(errors,[]);
- console.log('PASS: illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, pause/resume, offline reload/audio, destruction, no page errors');
-}finally{await browser.close();server.kill();}
+ console.log('PASS: lesson layout, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume, dev hooks, offline reload/audio, destruction, stage timer and Time is up, no page errors');
+}finally{await browser.close();}

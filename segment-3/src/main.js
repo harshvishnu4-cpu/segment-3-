@@ -20,4 +20,6 @@ const activity = createActivity(document.getElementById('app'), {
     ...audioSources, ...config.audio,
   },
 });
-window.askAgain = activity; // lets a host call askAgain.destroy() on exit
+// A host calls askAgain.destroy() on exit; the dev menu and the tests use
+// askAgain.jump(id) and askAgain.screen() (ids: intro, 0, 1, 2, wrap).
+window.askAgain = activity;

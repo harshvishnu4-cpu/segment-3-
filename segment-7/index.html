@@ -3,17 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0e1116" />
+    <meta name="theme-color" content="#0e1a40" />
     <title>Meet Meera</title>
     <link rel="icon" href="data:," />
     <link rel="preload" href="./assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./src/styles.css" />
+    <link rel="stylesheet" href="./src/stage1.css" /><!-- Stage 1 only: the shared lesson layout around the scene -->
   </head>
-  <body>
+  <body class="s1">
     <main id="app" aria-label="Meet Meera">
       <noscript>This activity needs JavaScript.</noscript>
     </main>
-    <!-- Arriving from the home page: its black launch cover carries on here, then lifts into the top bar. -->
+    <!-- Arriving from the home page: its launch cover carries on here, then lifts away. -->
     <div class="cover" id="cover" aria-hidden="true" hidden>
       <p class="cover__kicker"></p>
       <p class="cover__title"></p>

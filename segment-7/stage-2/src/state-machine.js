@@ -26,7 +26,12 @@ export const P = Object.freeze({
   COMPLETE: 'COMPLETE',
 });
 
-/** Phases in which the 150-second scene clock runs (a finished place can no longer time out). */
+/**
+ * Phases in which a place could time out (a finished place can no longer time out).
+ * The per-place TIMEOUT / RESTART_SCENE events are kept and unit-tested, but the
+ * stage no longer sends them: the shared lesson kit's stage timer in the header
+ * replaces the 150-second scene clock, and at 0 the whole stage starts again.
+ */
 const TIMED = new Set([P.FAST_READY, P.FAST_PLAYING, P.ASK_READY, P.MIC_PERMISSION, P.RECORDING, P.MIC_FALLBACK, P.ASK_FEEDBACK, P.SKIP_FEEDBACK, P.SLOW_PLAYING, P.SLOW_READY, P.CHECK_READY, P.WRONG_HINT]);
 export const isTimed = (s) => TIMED.has(s.phase);
 /** Phases in which the slow version may be replayed. */
@@ -124,7 +129,7 @@ export function transition(s, ev) {
       if (s.phase !== P.NEXT_READY) return s;
       return s.sceneIndex + 1 < SCENES.length ? enterScene(s, s.sceneIndex + 1) : { ...s, phase: P.COMPLETE, attemptId: s.attemptId + 1 };
 
-    // ---------- time limit: restart this place only ----------
+    // ---------- time limit: restart this place only (not sent by the stage any more; see isTimed) ----------
     case 'TIMEOUT':
       return isTimed(s) ? { ...s, ...freshScene(), phase: P.TIMEOUT, attemptId: s.attemptId + 1 } : s;
     case 'RESTART_SCENE':

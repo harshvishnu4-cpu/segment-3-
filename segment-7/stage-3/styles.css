@@ -1,8 +1,14 @@
-@import '../src/styles.css'; /* the shared shell: top bar, panel, buttons, cards */
+@import '../src/styles.css'; /* the segment's shared styles, which load the lesson kit (shared/lesson/lesson.css) */
 /* Stage 3, "Speak in the Gap". Only what this stage adds.
-   One call screen: a round portrait, the name, and one thing underneath
-   (waveform, microphone, review or self-check). Sizes use --u (1% of the frame
-   width) with pixel minimums, as in Stages 1 and 2. */
+   The header, the instruction panel and the feedback bar belong to the lesson
+   kit. This stage fills the kit's body:
+     - the title, the teaching card and the end card: a card over a picture;
+     - every call screen: two white cards (.lk-cols). Left, the call: the
+       place, the portrait and name, the captions. Right, what happens now: the
+       waveform, the microphone and its ring, the two players, the self-check.
+   Colours: navy for the other person and for buttons, accent blue for you and
+   for "selected", green only for praise, amber only for the extra seconds, red
+   only for the recording light. Soft shadows, no solid lips. */
 
 /* fonts are one folder further up from here */
 @font-face {
@@ -11,28 +17,54 @@
   font-weight: 100 900;
   font-display: swap;
 }
-@font-face {
-  font-family: 'Switzer';
-  src: url('../assets/fonts/Switzer-Variable.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
 
 .s3 {
-  --s3-cream: #f8f1e1;
-  --s3-teal: #0f6b66;
-  --s3-teal-soft: #b9ddd6;
-  --s3-you: #8a4fb0;
-  --s3-you-soft: #e4cff1;
-  --s3-lip: #dccfb2;
-  background: var(--s3-cream);
+  --s3-them: var(--navy); /* the other person: waveform, lanes */
+  --s3-them-soft: #d3d7df;
+  --s3-you: var(--accent); /* you, or the model */
+  --s3-you-soft: #d3ddf6;
+  --s3-ink-2: #3d4560;
+  --guide-shadow: var(--lk-shadow); /* the narrator beside a card has the card's shadow */
+  font-family: var(--lk-font);
 }
 
-/* ---------- backdrop: the place, blurred and washed out, so it stays quiet ---------- */
+/* ---------- the stage fills the kit's body ---------- */
+.s3.frame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.s3 .btn {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 17px;
+}
+.s3 .btn--big {
+  min-width: 180px;
+  min-height: 56px;
+  font-size: 19px;
+}
+.s3 .btn .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* ---------- title, teaching card, end card: a card over a picture ---------- */
 .s3-backdrop {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  border-radius: var(--lk-r-card);
+  background: #e9edf8;
+  box-shadow: var(--lk-shadow);
+}
+.s3[data-layout='call'] .s3-backdrop {
+  display: none;
 }
 .s3-backdrop img {
   position: absolute;
@@ -46,196 +78,37 @@
 .s3-backdrop img.is-on {
   opacity: 1;
 }
-.s3-backdrop img[data-mode='call'] {
-  transform: scale(1.08); /* keeps the soft edge of the blur off screen */
+.s3 .sheet {
+  border-radius: var(--lk-r-card);
+  padding: clamp(10px, 2cqw, 28px);
 }
-.s3[data-backdrop='call'] .s3-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgb(250 244 230 / 0.74);
+.s3 .card {
+  gap: clamp(10px, 1.1cqw, 16px);
+  padding: clamp(18px, 2.2cqw, 32px) clamp(18px, 2.8cqw, 40px);
+  color: var(--s3-ink-2);
 }
-
-/* ---------- three dots: one per call ---------- */
-.s3-dots {
-  position: absolute;
-  top: calc(var(--u) * 1.6);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  gap: max(7px, calc(var(--u) * 0.8));
-  margin: 0;
-  padding: max(7px, calc(var(--u) * 0.7)) max(10px, calc(var(--u) * 1.1));
-  list-style: none;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.94);
-  box-shadow: 0 3px 0 var(--s3-lip);
+.s3 .title {
+  font-size: clamp(30px, 4cqw, 54px);
+  color: var(--navy);
 }
-.s3-dots li {
-  width: max(10px, calc(var(--u) * 1.05));
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #cfd3da; /* a call still to come */
+.s3 .card__title {
+  font-size: clamp(24px, 2.4cqw, 34px);
 }
-.s3-dots li.is-current {
-  background: #fff;
-  box-shadow: inset 0 0 0 max(3px, calc(var(--u) * 0.28)) #1d1f25; /* a ring: the call in progress */
+.s3 .lead {
+  font-size: clamp(17px, 1.55cqw, 22px);
+  color: var(--s3-ink-2);
 }
-.s3-dots li.is-done {
-  background: #2fae62;
+.s3-narration.is-waiting {
+  color: var(--muted);
 }
-.s3-dots--card {
-  position: static;
-  transform: none;
-  align-self: center;
-  box-shadow: none;
-  background: #f3f4f6;
-}
-
-/* ---------- the call ---------- */
-.s3-call {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-rows: auto auto auto;
-  align-content: center; /* portrait, name and the part underneath sit together in the middle */
-  justify-items: center;
-  gap: calc(var(--u) * 2);
-  padding: calc(var(--u) * 5.6) calc(var(--u) * 4) calc(var(--u) * 2.4);
-  text-align: center;
-}
-.s3 .hud {
-  display: flex;
-  gap: max(8px, calc(var(--u) * 0.7));
-}
-.s3-who {
-  display: flex;
-  flex-direction: column;
+.s3-listening {
+  display: inline-flex;
   align-items: center;
-  gap: calc(var(--u) * 0.9);
-}
-.s3-who.is-in {
-  animation: s3-in 0.26s ease-out both;
-}
-@keyframes s3-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-.s3-portrait {
-  width: max(96px, calc(var(--u) * 17));
-  aspect-ratio: 1;
-  flex: none;
-  border-radius: 50%;
-  overflow: hidden;
-  border: max(4px, calc(var(--u) * 0.45)) solid #fff;
-  background: #e9dfc8;
-  box-shadow: 0 max(4px, calc(var(--u) * 0.45)) 0 var(--s3-lip);
-  transition: width 0.3s ease;
-}
-.s3-portrait img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.s3-name {
-  margin: 0;
-  font-family: var(--display);
-  font-size: max(20px, calc(var(--u) * 2.5));
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--text);
-}
-.s3-role {
-  margin-top: 0.25em;
-  font-size: max(13px, calc(var(--u) * 1.45));
-  color: var(--body-2);
-}
-.s3-mid {
-  width: 100%;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-}
-.s3-caption {
-  max-width: min(100%, calc(var(--u) * 70));
-  padding: 0.45em 1.1em;
-  border-radius: max(12px, calc(var(--u) * 1.2));
-  background: rgb(22 24 29 / 0.88);
-  color: #fff;
-  font-size: max(14px, calc(var(--u) * 1.6));
-  line-height: 1.35;
-}
-.s3-caption b {
+  gap: 4px;
+  min-height: 56px;
+  color: var(--accent);
+  font-size: 19px;
   font-weight: 700;
-  margin-right: 0.35em;
-}
-.s3-caption b::after {
-  content: ':';
-}
-.s3-caption em {
-  opacity: 0.7;
-  font-style: normal;
-}
-
-/* setup */
-.s3-setup {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--u) * 1.6);
-}
-.s3-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  max-width: max(280px, calc(var(--u) * 52));
-  font-size: max(14px, calc(var(--u) * 1.6));
-  line-height: 1.35;
-  color: var(--body-2);
-}
-.s3-note .icon {
-  color: var(--s3-teal);
-}
-.s3-note--busy {
-  color: var(--s3-teal);
-  font-weight: 600;
-}
-.s3 .btn .icon {
-  width: 1.05em;
-  height: 1.05em;
-}
-
-/* someone is speaking: the waveform */
-.s3-speak {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--u) * 1.2);
-}
-.s3-wave {
-  display: flex;
-  align-items: center;
-  gap: max(3px, calc(var(--u) * 0.45));
-  height: max(64px, calc(var(--u) * 9.5));
-}
-.s3-wave i {
-  width: max(4px, calc(var(--u) * 0.6));
-  height: 100%;
-  border-radius: 99px;
-  background: var(--s3-teal);
-  transform: scaleY(0.08);
-  transition: transform 0.09s linear;
-}
-.s3-state {
-  font-size: max(13px, calc(var(--u) * 1.45));
-  color: var(--body-2);
 }
 .s3-bars {
   display: inline-flex;
@@ -271,17 +144,248 @@
     transform: scaleY(1);
   }
 }
-.s3-narration.is-waiting {
-  color: var(--muted);
+
+/* the teaching card: three turns, four place words */
+.s3-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.2cqw, 18px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(16px, 1.7cqw, 24px);
+  color: var(--navy);
+}
+.s3-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.s3-step__icon {
+  width: 2.1em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+}
+.s3-step__icon .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+.s3-steps__arrow {
+  color: #9aa0ab;
+}
+.s3-words__lead {
+  font-size: clamp(15px, 1.35cqw, 19px);
+  color: var(--s3-ink-2);
+}
+.s3-words {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(8px, 1cqw, 14px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-words li {
+  border-radius: var(--lk-r-small);
+  overflow: hidden;
+  background: #eef1f8;
+}
+.s3-words img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 440 / 394;
+  object-fit: cover;
+}
+.s3-words b {
+  display: block;
+  padding: 0.35em 0.3em 0.5em;
+  font-size: clamp(15px, 1.45cqw, 20px);
+  font-weight: 700;
+  color: var(--navy);
+}
+.s3-steps--recap {
+  font-size: clamp(18px, 2cqw, 28px);
 }
 
-/* the learner's turn: prompt, microphone with the countdown ring, Done */
-.s3-gap {
+/* ---------- a call: two cards ---------- */
+.s3-call.lk-cols {
+  position: absolute;
+  inset: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* left: the call. The place, blurred and washed out, behind the portrait. */
+.s3-visual {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--u) * 1.3);
+  justify-content: center;
+  gap: clamp(12px, 2cqh, 22px);
+  padding: 24px;
+  text-align: center;
+}
+.s3-place {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; /* the scaled picture never spills out of the card */
+}
+.s3-place img {
+  display: block;
   width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08); /* keeps the soft edge of the blur out of sight */
+}
+.s3-place::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.6);
+}
+.s3-who,
+.s3-extra,
+.s3-caption {
+  position: relative; /* over the place picture */
+}
+.s3-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.4cqh, 14px);
+}
+.s3-who.is-in {
+  animation: s3-in 0.26s ease-out both;
+}
+@keyframes s3-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.s3-portrait {
+  flex: none;
+  width: clamp(96px, min(34cqh, 20cqw), 240px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 5px solid #fff;
+  background: #e9edf8;
+  box-shadow: var(--lk-shadow-lift);
+}
+.s3-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.s3-name {
+  margin: 0;
+  font-size: clamp(22px, 2.2cqw, 34px);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--navy);
+}
+.s3-role {
+  margin-top: 0.3em;
+  font-size: clamp(15px, 1.3cqw, 19px);
+  font-weight: 500;
+  color: var(--s3-ink-2);
+}
+.s3-visual .s3-cc {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: var(--lk-shadow);
+}
+.s3-visual .s3-cc:hover {
+  background: #e9edf8;
+}
+.s3-visual .s3-cc[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+.s3-cc .icon {
+  width: 22px;
+  height: 22px;
+}
+.s3-caption {
+  max-width: min(100%, 56ch);
+  padding: 10px 16px;
+  border-radius: var(--lk-r-small);
+  background: rgb(14 26 64 / 0.92);
+  color: #fff;
+  font-size: clamp(16px, 1.3cqw, 19px);
+  line-height: 1.4;
+  text-align: left;
+}
+.s3-caption b {
+  font-weight: 700;
+  margin-right: 0.35em;
+}
+.s3-caption b::after {
+  content: ':';
+}
+.s3-caption em {
+  opacity: 0.75;
+  font-style: normal;
+}
+/* under the portrait on the self-check: hear either call again, try this call again */
+.s3-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.s3-extra:empty {
+  display: none;
+}
+.s3-replay {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.s3 .s3-mini.is-playing {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: var(--lk-shadow);
+}
+
+/* right: what happens now */
+.s3-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px clamp(18px, 2.2cqw, 32px);
+  overflow: hidden;
+}
+.s3-pane {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2cqh, 20px);
+  text-align: center;
   animation: s3-slide 0.22s ease-out both;
 }
 @keyframes s3-slide {
@@ -290,28 +394,138 @@
     transform: translateY(8px);
   }
 }
-.s3-prompt {
-  font-family: var(--display);
-  font-size: max(22px, calc(var(--u) * 3));
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: var(--text);
+.s3-pane__label {
+  font-size: clamp(16px, 1.3cqw, 19px);
+  font-weight: 600;
+  color: var(--muted);
 }
-.s3-gap__row {
+.s3-pane__title {
+  font-size: clamp(20px, 1.8cqw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--navy);
+}
+.s3-busy {
+  color: var(--accent);
+}
+.s3-badge {
+  width: clamp(56px, 10cqh, 72px);
+  aspect-ratio: 1;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: calc(var(--u) * 2.4);
-  width: 100%;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9edf8;
+  color: var(--accent);
 }
-.s3-gap__row .s3-done {
-  justify-self: start;
+.s3-badge .icon {
+  width: 45%;
+  height: 45%;
+}
+.s3-note {
+  max-width: 36ch;
+  font-size: clamp(16px, 1.3cqw, 19px);
+  line-height: 1.4;
+  color: var(--s3-ink-2);
+}
+
+/* the five turns of the call, as two lanes: the other person above, you below */
+.s3-plan {
+  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.s3-turns {
+  display: flex;
+  gap: 4px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-turn {
+  flex: 1;
+  height: 9px;
+  border-radius: 99px;
+  background: var(--s3-them-soft);
+  transition: background-color 0.15s ease;
+}
+.s3-turn--you,
+.s3-turn--model {
+  margin-top: 13px;
+  background: var(--s3-you-soft);
+}
+.s3-turn.is-now,
+.s3-turn.is-done {
+  background: var(--s3-them);
+}
+.s3-turn--you.is-now,
+.s3-turn--you.is-done,
+.s3-turn--model.is-now,
+.s3-turn--model.is-done {
+  background: var(--s3-you);
+}
+.s3-turn.is-now {
+  box-shadow: 0 0 0 3px rgb(53 87 197 / 0.22);
+}
+.s3-legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.s3-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.s3-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--s3-them);
+}
+.s3-key--you {
+  background: var(--s3-you);
+}
+
+/* someone is speaking: the waveform */
+.s3-wave {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 0.4cqw, 6px);
+  height: clamp(64px, 18cqh, 140px);
+}
+.s3-wave i {
+  width: clamp(4px, 0.5cqw, 8px);
+  height: 100%;
+  border-radius: 99px;
+  background: var(--s3-them);
+  transform: scaleY(0.08);
+  transition: transform 0.09s linear;
+}
+
+/* the learner's turn: the microphone with its countdown ring, then Done */
+.s3-gap__row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2cqh, 18px);
+}
+.s3-gap__ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 .s3-mic {
   position: relative;
-  width: max(104px, calc(var(--u) * 13));
+  width: clamp(120px, 30cqh, 216px);
   aspect-ratio: 1;
+  border-radius: 50%;
 }
 .s3-ring {
   position: absolute;
@@ -325,11 +539,11 @@
   fill: none;
 }
 .s3-ring__track {
-  stroke: #fff;
+  stroke: var(--line);
   stroke-width: 7;
 }
 .s3-ring__main {
-  stroke: #2fae62;
+  stroke: var(--accent);
   stroke-width: 7;
   stroke-linecap: round;
 }
@@ -346,477 +560,412 @@
   border-radius: 50%;
   background: #9aa0ab;
   color: #fff;
-  font-size: max(34px, calc(var(--u) * 4.4));
-  box-shadow: 0 3px 0 #7c828d;
+  font-size: clamp(34px, 7cqh, 52px);
+  box-shadow: var(--lk-shadow);
   transition: background-color 0.2s ease;
 }
 .s3-mic[data-state='rec'] .s3-mic__disc {
-  background: var(--rec);
-  box-shadow: 0 3px 0 #7d1b1b;
+  background: var(--rec); /* the recording light: the one red thing */
   animation: s3-pulse 1.6s ease-in-out infinite;
 }
 .s3-mic[data-state='aloud'] .s3-mic__disc {
-  background: #1d1f25;
-  box-shadow: 0 3px 0 #000;
+  background: var(--navy);
 }
 @keyframes s3-pulse {
   50% {
     transform: scale(1.045);
   }
 }
+/* Hint: the microphone glows once */
+.s3-mic.is-hint {
+  animation: s3-glow 1.4s ease-out 2;
+}
+@keyframes s3-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 224 138 / 0.95);
+  }
+  100% {
+    box-shadow: 0 0 0 26px rgb(255 224 138 / 0);
+  }
+}
+.s3 .s3-micline {
+  background: var(--navy);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
 .s3-micline[data-state='wait'] .mic-dot {
+  display: block;
   background: #9aa0ab;
   animation: none;
 }
 .s3-micline[data-state='aloud'] .mic-dot {
-  background: #2fae62;
+  display: block;
+  background: #7fd3a1;
   animation: none;
 }
-.s3-micline {
-  font-variant-numeric: tabular-nums;
-}
 
-/* review: two players, yours first */
+/* review: two players, yours first; each plays by itself */
 .s3-review {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 1.4);
+  align-items: stretch;
 }
 .s3-players {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: calc(var(--u) * 1.4);
+  gap: 12px;
 }
 .s3-player {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 1.4);
-  padding: calc(var(--u) * 1.5) calc(var(--u) * 1.7);
-  border-radius: max(14px, calc(var(--u) * 1.8));
-  background: rgb(255 255 255 / 0.62);
+  gap: 16px;
+  padding: 14px 18px;
+  border: 2px solid var(--line);
+  border-radius: var(--lk-r-small);
+  background: #fff;
   text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .s3-player.is-step {
-  background: #fff;
-  box-shadow: 0 3px 0 var(--s3-lip);
+  border-color: var(--accent);
+  background: #f5f7fd;
 }
 .s3-player__body {
   flex: 1;
   min-width: 0;
 }
 .s3-player__title {
-  font-family: var(--display);
-  font-size: max(15px, calc(var(--u) * 1.75));
+  font-size: clamp(17px, 1.4cqw, 20px);
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text);
+  color: var(--navy);
+}
+.s3-player:not(.is-step):not(.is-heard) .s3-player__title {
+  color: var(--muted);
 }
 .s3-play {
   flex: none;
-  width: max(48px, calc(var(--u) * 5.4));
-  aspect-ratio: 1;
+  width: 52px;
+  height: 52px;
   display: grid;
   place-items: center;
+  padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #1d1f25;
+  background: var(--navy);
   color: #fff;
-  font-size: max(18px, calc(var(--u) * 2));
-  box-shadow: 0 3px 0 #000;
+  box-shadow: var(--lk-shadow);
 }
 .s3-play:hover:not(:disabled) {
-  filter: brightness(0.92);
+  background: #1d2c5e;
+}
+.s3-play.is-playing {
+  background: var(--accent);
 }
 .s3-play:disabled {
   background: #e3e6eb;
   color: #9aa0ab;
-  box-shadow: 0 3px 0 #cfd3da;
+  box-shadow: none;
 }
-/* five turns as two lanes: the other person above, you (or the model) below */
-.s3-turns {
-  display: flex;
-  gap: max(3px, calc(var(--u) * 0.4));
-  margin: max(7px, calc(var(--u) * 0.8)) 0 0;
-  padding: 0;
-  list-style: none;
-  height: max(19px, calc(var(--u) * 2.1));
+.s3-player.is-heard .s3-play {
+  background: var(--good-soft);
+  color: var(--good);
 }
-.s3-turn {
-  flex: 1;
-  height: max(8px, calc(var(--u) * 0.85));
-  border-radius: 99px;
-  background: var(--s3-teal-soft);
-  transition: background-color 0.15s ease;
+.s3-play .icon {
+  width: 22px;
+  height: 22px;
 }
-.s3-turn--you,
-.s3-turn--model {
-  margin-top: max(10px, calc(var(--u) * 1.15));
-  background: var(--s3-you-soft);
-}
-.s3-turn.is-now,
-.s3-turn.is-done {
-  background: var(--s3-teal);
-}
-.s3-turn--you.is-now,
-.s3-turn--you.is-done,
-.s3-turn--model.is-now,
-.s3-turn--model.is-done {
-  background: var(--s3-you);
-}
-.s3-turn.is-now {
-  outline: 2px solid #fff;
-  outline-offset: 1px;
+.s3-player .s3-turns {
+  margin-top: 8px;
 }
 .s3-turnline {
   min-height: 2.8em;
-  font-size: max(15px, calc(var(--u) * 1.75));
+  font-size: clamp(17px, 1.45cqw, 21px);
   line-height: 1.4;
-  color: var(--text);
+  color: var(--navy);
+  text-align: left;
 }
 .s3-turnline b {
   font-weight: 700;
 }
 
-/* self-check: three boxes, nothing is scored */
+/* self-check: three lines, each answered Yes or Not yet; nothing is scored */
 .s3-check {
-  width: 100%;
+  align-items: stretch;
+}
+.s3-answers {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: calc(var(--u) * 1.1);
-  padding: calc(var(--u) * 1.9) calc(var(--u) * 2.2);
-  border-radius: max(16px, calc(var(--u) * 2));
-  background: #fff;
-  box-shadow: 0 3px 0 var(--s3-lip);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-answer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 12px 12px 18px;
+  border: 2px solid var(--line);
+  border-radius: var(--lk-r-small);
   text-align: left;
-  max-height: 100%;
-  overflow: auto;
 }
-.s3-check__lead {
-  font-family: var(--display);
-  font-size: max(16px, calc(var(--u) * 1.9));
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text);
-}
-.s3-minis {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 0.9);
-}
-.s3 .s3-mini {
+.s3-answer__text {
+  flex: 1;
   min-width: 0;
-  min-height: max(44px, calc(var(--u) * 3.8));
-  font-size: max(14px, calc(var(--u) * 1.55));
-}
-.s3-mini.is-playing {
-  background: #1d1f25;
-  color: #fff;
-  --edge: #000;
-}
-.s3-ticks {
-  display: grid;
-  gap: max(2px, calc(var(--u) * 0.25));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.s3-tick {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: max(10px, calc(var(--u) * 1.1));
-  min-height: max(44px, calc(var(--u) * 4.2));
-  padding: 0.25em 0.7em;
-  margin: 0 -0.7em;
-  border-radius: max(10px, calc(var(--u) * 1.1));
-  font-size: max(15px, calc(var(--u) * 1.75));
+  font-size: clamp(17px, 1.45cqw, 21px);
+  font-weight: 600;
   line-height: 1.3;
-  cursor: pointer;
+  color: var(--navy);
 }
-.s3-tick:hover {
-  background: #f3f4f6;
-}
-.s3-tick input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-.s3-tick__box {
+.s3-answer__opts {
   flex: none;
-  width: max(26px, calc(var(--u) * 2.6));
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: max(7px, calc(var(--u) * 0.7));
-  border: 2.5px solid #1d1f25;
-  color: transparent;
-  font-size: max(15px, calc(var(--u) * 1.5));
-  transition: background-color 0.12s ease, transform 0.12s ease;
-}
-.s3-tick input:checked + .s3-tick__box {
-  background: #1d1f25;
-  color: #fff;
-  transform: scale(1.06);
-}
-.s3-tick input:focus-visible + .s3-tick__box {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-.s3-fb {
-  min-height: 1.35em;
-  font-size: max(14px, calc(var(--u) * 1.6));
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--body-2);
-}
-.s3-fb[data-kind='good'] {
-  color: var(--good);
-}
-.s3-quiet {
-  padding: 0.55em 0.9em;
-  border-radius: max(10px, calc(var(--u) * 1.1));
-  background: var(--fix-soft);
-  color: var(--fix);
-  font-size: max(14px, calc(var(--u) * 1.6));
-  font-weight: 600;
-  line-height: 1.35;
-}
-.s3-check .actions {
-  justify-content: flex-end;
-  margin-top: 0;
-}
-
-/* ---------- review and self-check: portrait to the side ---------- */
-.s3[data-layout='side'] .s3-call {
-  grid-template-columns: minmax(0, 27%) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: calc(var(--u) * 3);
-}
-.s3[data-layout='side'] .s3-who {
-  grid-row: 1 / span 2;
-}
-.s3[data-layout='side'] .s3-portrait {
-  width: max(84px, calc(var(--u) * 12));
-}
-.s3[data-layout='side'] .s3-caption {
-  grid-column: 2;
-}
-
-/* ---------- teaching card ---------- */
-.s3-teach {
-  gap: calc(var(--u) * 1.3);
-}
-.s3-steps {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--u) * 1.3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--display);
-  font-size: max(15px, calc(var(--u) * 1.9));
-  letter-spacing: -0.01em;
-  color: var(--text);
+  gap: 8px;
 }
-.s3-steps li {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-}
-.s3-step__icon {
-  width: 2.1em;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--s3-teal);
-  color: #fff;
-}
-.s3-step__icon .icon {
-  width: 1.1em;
-  height: 1.1em;
-}
-.s3-steps__arrow {
-  color: #9aa0ab;
-}
-.s3-words__lead {
-  font-size: max(14px, calc(var(--u) * 1.55));
-  color: var(--body-2);
-}
-.s3-words {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: calc(var(--u) * 1.1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.s3-words li {
-  border-radius: max(12px, calc(var(--u) * 1.4));
-  overflow: hidden;
-  background: #e6f1e4;
-}
-.s3-words img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 440 / 394;
-  object-fit: cover;
-}
-.s3-words b {
-  display: block;
-  padding: 0.35em 0.3em 0.55em;
-  font-family: var(--display);
-  font-size: max(14px, calc(var(--u) * 1.7));
+.s3-opt {
+  min-width: 64px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--lk-r-small);
+  background: #fff;
+  color: var(--navy);
+  font-size: 17px;
   font-weight: 700;
-  color: #0c4a47;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
-.s3-steps--recap {
-  font-size: max(17px, calc(var(--u) * 2.3));
+.s3-opt:hover:not(.is-on) {
+  border-color: var(--accent);
+  background: #f5f7fd;
+}
+.s3-opt.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 
-/* ---------- short landscape screens: portrait to the side for every screen ---------- */
+/* ---------- short landscape screens (a phone held sideways) ---------- */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .s3 .s3-call {
-    grid-template-columns: minmax(0, 27%) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: calc(var(--u) * 3);
-    padding: max(44px, calc(var(--u) * 5.6)) calc(var(--u) * 3) 10px;
+  .s3-call.lk-cols {
+    gap: 10px;
   }
-  .s3 .s3-who {
-    grid-row: 1 / span 2;
+  .s3-visual {
+    gap: 8px;
+    padding: 10px 12px;
   }
-  .s3 .s3-portrait {
-    width: max(84px, calc(var(--u) * 12));
-  }
-  .s3 .s3-caption {
-    grid-column: 2;
-  }
-  .s3-gap {
+  .s3-who {
     gap: 6px;
   }
-  .s3-mic {
-    width: 96px;
+  .s3-portrait {
+    width: clamp(56px, 40cqh, 100px);
+    border-width: 3px;
   }
-  /* self-check: the boxes on the left, the buttons in a column on the right */
-  .s3-check {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'ticks minis' 'ticks actions' 'fb actions' 'quiet quiet';
-    column-gap: 12px;
-    row-gap: 6px;
+  .s3-name {
+    font-size: 18px;
+  }
+  .s3-role {
+    font-size: 13px;
+  }
+  .s3-visual .s3-cc {
+    top: 8px;
+    right: 8px;
+  }
+  .s3-caption {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .s3[data-phase='SELF_CHECK'] .s3-who {
+    flex-direction: row;
+    text-align: left;
+  }
+  .s3[data-phase='SELF_CHECK'] .s3-portrait {
+    width: 52px;
+  }
+  .s3 .s3-extra .btn {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .s3-replay {
+    gap: 6px;
+  }
+  .s3-extra {
+    gap: 6px;
+  }
+  .s3-side {
     padding: 10px 14px;
   }
-  .s3-check__lead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .s3-pane {
+    gap: 8px;
   }
-  .s3-minis {
-    grid-area: minis;
-    flex-direction: column;
-    gap: 6px;
+  .s3-badge,
+  .s3-gap .s3-pane__label,
+  .s3-gap .s3-plan {
+    display: none;
   }
-  .s3-ticks {
-    grid-area: ticks;
+  .s3-pane__label,
+  .s3-pane__title {
+    font-size: 16px;
   }
-  .s3-fb {
-    grid-area: fb;
+  .s3-note {
+    font-size: 14px;
   }
-  .s3-quiet {
-    grid-area: quiet;
+  .s3-plan {
+    gap: 4px;
+    margin-top: 0;
   }
-  .s3-check .actions {
-    grid-area: actions;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-end;
-    gap: 6px;
+  .s3-wave {
+    height: 56px;
   }
-  .s3-check .btn {
-    min-width: 0;
-    padding: 0 1em;
+  .s3-gap__row {
+    flex-direction: row;
+    gap: 18px;
+  }
+  .s3-mic {
+    width: clamp(84px, 44cqh, 120px);
+  }
+  .s3-mic__disc {
+    font-size: 30px;
+  }
+  .s3 .s3-micline {
+    font-size: 15px;
+  }
+  .s3-players {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
   .s3-player {
-    padding: 8px 10px;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .s3-play {
+    width: 44px;
+    height: 44px;
+  }
+  .s3-player__title {
+    font-size: 15px;
+  }
+  .s3-player .s3-turns {
+    margin-top: 2px;
   }
   .s3-turnline {
     min-height: 2.6em;
+    font-size: 15px;
+  }
+  .s3-answers {
+    gap: 6px;
+  }
+  .s3-answer {
+    gap: 8px;
+    padding: 0;
+    border: 0;
+  }
+  .s3-answer__text {
+    font-size: 15px;
+  }
+  .s3-opt {
+    min-width: 56px;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  .s3 .card {
+    gap: 8px;
+    padding: 12px 18px;
+  }
+  .s3 .card__title {
+    font-size: 22px;
+  }
+  .s3-teach .s3-steps {
+    font-size: 15px;
+  }
+  .s3-words__lead {
+    font-size: 14px;
+  }
+  .s3-words img {
+    aspect-ratio: auto;
+    height: clamp(40px, 24cqh, 110px);
+  }
+  .s3-words b {
+    padding: 0.2em 0.3em 0.3em;
+    font-size: 14px;
   }
 }
 
-/* ---------- portrait: one centred column ---------- */
+/* ---------- portrait: the call card on top as one row, the rest below ---------- */
 @media (max-aspect-ratio: 1/1) {
-  .s3-call,
-  .s3[data-layout='side'] .s3-call {
+  .s3-call.lk-cols {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    padding: 64px 16px 18px;
-    gap: 14px;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 10px;
   }
-  .s3[data-layout='side'] .s3-who {
-    grid-row: auto;
+  .s3-visual {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 10px 12px;
+    padding: 12px 64px 12px 14px;
   }
-  .s3[data-layout='side'] .s3-who {
+  .s3-who {
     flex-direction: row;
     text-align: left;
     gap: 12px;
   }
-  .s3[data-layout='side'] .s3-portrait {
-    width: 64px;
-  }
-  .s3[data-layout='side'] .s3-caption {
-    grid-column: auto;
-  }
-  .s3-dots {
-    top: 14px;
-  }
   .s3-portrait {
-    width: min(46cqw, 190px);
+    width: 64px;
+    border-width: 3px;
   }
-  .s3-mid {
-    align-content: center;
+  .s3-name {
+    font-size: 20px;
   }
-  .s3-players {
-    grid-template-columns: 1fr;
-    gap: 10px;
+  .s3-role {
+    font-size: 14px;
   }
-  .s3-player {
-    padding: 12px 14px;
-    gap: 12px;
+  .s3-visual .s3-cc {
+    top: 12px;
+    right: 12px;
   }
-  .s3-gap {
-    gap: 16px;
+  .s3-extra {
+    width: 100%;
+    align-items: flex-start;
+    gap: 8px;
   }
-  .s3-gap__row {
-    grid-template-columns: 1fr;
-    justify-items: center;
+  .s3-replay {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .s3 .s3-extra .btn {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .s3-caption {
+    width: 100%;
+    font-size: 15px;
+  }
+  .s3-side {
+    padding: 16px;
+  }
+  .s3-pane {
     gap: 14px;
   }
-  .s3-gap__row > span:first-child {
-    display: none;
-  }
-  .s3-gap__row .s3-done {
-    justify-self: center;
-    order: 3;
-  }
   .s3-mic {
-    width: 132px;
+    width: 150px;
   }
-  .s3-check {
-    padding: 16px;
-    gap: 10px;
+  .s3-wave {
+    height: 110px;
   }
-  .s3-check .actions {
-    justify-content: stretch;
+  .s3-answers {
+    gap: 8px;
   }
-  .s3-check .actions .btn {
-    flex: 1;
+  .s3-answer {
+    padding: 8px 8px 8px 12px;
+    gap: 8px;
+  }
+  .s3-answer__text {
+    font-size: 16px;
+  }
+  .s3-opt {
+    min-width: 52px;
+    padding: 0 10px;
+    font-size: 15px;
   }
   .s3-words {
     grid-template-columns: repeat(2, 1fr);
@@ -826,30 +975,26 @@
     flex-wrap: wrap;
     gap: 8px;
   }
+  /* the narrator sits on the title card's top edge as a round picture */
+  .has-guide .s3 .guide[data-guide='tall'] {
+    border-radius: 50%;
+  }
 }
 
-/* ---------- reduced motion: no pulse, slide or scale; the timer still shows ---------- */
+/* ---------- reduced motion: no pulse, slide or scale; the ring still shows the time ---------- */
 @media (prefers-reduced-motion: reduce) {
   .s3-who.is-in,
-  .s3-gap,
+  .s3-pane,
   .s3-bars i,
+  .s3-mic.is-hint,
   .s3-mic[data-state='rec'] .s3-mic__disc {
     animation: none;
   }
   .s3-backdrop img,
   .s3-wave i,
-  .s3-portrait,
-  .s3-tick__box {
+  .s3-turn,
+  .s3-opt,
+  .s3-player {
     transition: none;
   }
-  .s3-tick input:checked + .s3-tick__box {
-    transform: none;
-  }
-}
-
-/* the captions button shows when it is on */
-.s3 .hud-btn[aria-pressed='true'][data-act='cc'] {
-  background: #1d1f25;
-  color: #fff;
-  box-shadow: 0 3px 0 #000;
 }

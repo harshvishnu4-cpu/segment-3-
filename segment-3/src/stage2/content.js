@@ -1,19 +1,36 @@
 // Stage 2: The Senior's Directions. All words live here.
 // Spoken lines are exactly as given in STAGE2-BUILD.md.
+export const TITLE = 'The Senior’s Directions';
 export const PHRASE = 'Sorry, could you say that again?';
+
+// Timing, kept here so it can be changed in one place. At 0 the header timer
+// shows "Time is up" and the stage starts again (the shared lesson kit).
+export const TIMING = {
+  stageLimitS: 6 * 60, // the learning path says about 4 minutes; this is 1.5 times that
+  afterLineMs: 900, // a beat after a line ends before the story moves on
+};
 
 export const ON_SCREEN_INTRO = '10:00 — Ananya needs to find registration.';
 export const PROMPT = 'Do you guess, or ask again?';
+// the instruction panel (only on the choice and the practice screens)
+export const INSTRUCTION = {
+  choose: PROMPT,
+  practise: 'Your turn. Say Ananya’s question out loud.',
+};
 export const FEEDBACK = {
   guess: 'That didn’t work. Try asking.',
   ask: 'Just like you practised. Asking works.',
 };
+// the Hint button (after a first guess): the brief's longer feedback for S04A
+export const HINT = 'Guessing is risky. Let’s try ask again instead.';
+// a second guess: the answer is shown ("Here it is")
+export const SHOWN = 'Choose “Ask again”. Asking is safer than guessing.';
 // Practice screen: one line under the mic for each microphone state.
 export const MIC_TEXT = {
   idle: 'Tap the mic and say it. No mic? Say it aloud, then tap Done.',
   requesting: 'Allow the microphone to record…',
   recording: 'Recording… tap to stop.',
-  recorded: 'Nice! Kept on this device only. Tap the mic to try again.',
+  recorded: 'Nice! Kept on this device only. The Senior answers next.',
   denied: 'The microphone is off. Say it out loud, then tap Done.',
   unsupported: 'No microphone here. Say it out loud, then tap Done.',
   error: 'The microphone did not work. Say it out loud, then tap Done.',

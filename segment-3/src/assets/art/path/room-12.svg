@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-label="A door with the number 12 and a map pin">
+  <defs>
+    <linearGradient id="fr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d8db8"/><stop offset="1" stop-color="#55648f"/></linearGradient>
+    <linearGradient id="dr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc768"/><stop offset="1" stop-color="#ee9b2c"/></linearGradient>
+    <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2bb3aa"/><stop offset="1" stop-color="#0f7f79"/></linearGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset="1" stop-color="#e5483b"/></linearGradient>
+    <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#0e1a40" stop-opacity="0.22"/><stop offset="1" stop-color="#0e1a40" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="104" cy="198" rx="76" ry="12" fill="url(#sh)"/>
+  <!-- frame and door -->
+  <rect x="46" y="34" width="108" height="160" rx="10" fill="#414f7a" transform="translate(6 6)"/>
+  <rect x="46" y="34" width="108" height="160" rx="10" fill="url(#fr)"/>
+  <rect x="58" y="46" width="84" height="148" rx="6" fill="#c97c17"/>
+  <rect x="58" y="46" width="80" height="148" rx="6" fill="url(#dr)"/>
+  <rect x="68" y="58" width="60" height="52" rx="6" fill="#fff" opacity="0.22"/>
+  <rect x="68" y="122" width="60" height="58" rx="6" fill="#000" opacity="0.06"/>
+  <!-- number plate -->
+  <rect x="78" y="70" width="42" height="30" rx="7" fill="#0a5f5a" transform="translate(2 3)"/>
+  <rect x="78" y="70" width="42" height="30" rx="7" fill="url(#pl)"/>
+  <text x="99" y="92" text-anchor="middle" font-family="Outfit, Arial, sans-serif" font-size="20" font-weight="800" fill="#fff">12</text>
+  <!-- handle -->
+  <circle cx="126" cy="128" r="7" fill="#a86a12"/><circle cx="125" cy="126" r="6" fill="#ffe2a0"/>
+  <!-- map pin -->
+  <path d="M168 30a24 24 0 0 0-24 24c0 18 24 42 24 42s24-24 24-42a24 24 0 0 0-24-24z" fill="#b8352a" transform="translate(3 5)"/>
+  <path d="M168 30a24 24 0 0 0-24 24c0 18 24 42 24 42s24-24 24-42a24 24 0 0 0-24-24z" fill="url(#pin)"/>
+  <circle cx="168" cy="54" r="9" fill="#fff"/>
+  <path d="M156 40a16 16 0 0 1 10-6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+</svg>

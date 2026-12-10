@@ -4,20 +4,21 @@
 //   narratorCues: { clipId: Rhubarb JSON URL }
 //   narratorAssets: aligned PNG folder (default ./assets/narrator/)
 //   demoNarration: false disables bundled synthetic guide and conductor recordings
-//   idleSeconds: inactivity limit (default 120)
 //   tts:         false disables the development fallback voice
 //   autoplay:    true skips the "Tap to listen" gate (host already has a gesture)
 //   sw:          false disables the offline service worker
+// URL only: ?limit=<seconds> sets the stage timer (default TIMING.stageLimitS in
+// src/data/content.js), ?tts=off, ?sw=off / ?sw=on.
 export function readConfig() {
   const host = window.__askAgainConfig || {};
   const q = new URLSearchParams(window.location.search);
-  const idle = Number(q.get('idle') ?? host.idleSeconds);
+  const limit = Number(q.get('limit'));
   return {
     audio: host.audio || {},
     narratorCues: host.narratorCues || {},
     narratorAssets: host.narratorAssets || './assets/narrator/',
     demoNarration: host.demoNarration !== false,
-    idleSeconds: Number.isFinite(idle) && idle > 0 ? idle : 120,
+    limitSeconds: Number.isFinite(limit) && limit > 0 ? limit : null,
     tts: q.get('tts') === 'off' ? false : host.tts !== false,
     autoplay: host.autoplay === true,
     sw: q.get('sw') === 'off' ? false : host.sw !== false,

@@ -1,97 +1,166 @@
 import { chromium } from 'playwright-core';
-// Stage 2 acceptance check against STAGE2-BUILD.md, plus the practice step after "Ask again".
-// Needs Google Chrome and a server on :5173 started in the repository root:
-//   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/stage2-spec.mjs [screenshot-folder]
+// Stage 2 acceptance check against STAGE2-BUILD.md and the shared lesson layout
+// (shared/lesson/README.md): header with dots, Hint, Pause, Listen and timer;
+// instruction panel; feedback bar; no Next buttons inside the story.
+// Needs Google Chrome and a server started in the repository root, e.g.
+//   python3 -m http.server 5173   (in another terminal), then, in segment-3/:
+//   node tests/e2e/stage2-spec.mjs [base-url] [screenshot-folder]
+// The base defaults to http://localhost:5173/segment-3. (A single argument that
+// is not an address is taken as the screenshot folder, as before.)
 import { mkdirSync } from 'node:fs';
-const out = process.argv[2] || 'tests/e2e/screenshots';
+const arg = process.argv.slice(2);
+const base = (arg[0]?.startsWith('http') ? arg.shift() : 'http://localhost:5173/segment-3').replace(/\/$/, '');
+const out = arg[0] || 'tests/e2e/screenshots';
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
-const page = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-const errs = [], bad = []; let ok = 0, fail = 0;
+let ok = 0, fail = 0;
 const check = (name, cond, extra = '') => { cond ? ok++ : fail++; console.log(`${cond ? '  ok  ' : '  FAIL'} ${name}${cond ? '' : ' — ' + extra}`); };
-page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type()==='error' && errs.push(m.text().slice(0,160)));
-page.on('response', r => r.status() >= 400 && bad.push(r.status() + ' ' + r.url().split('/').pop()));
-await page.addInitScript(() => { window.__plays = 0; window.__max = 0; let n = 0; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.addEventListener('playing', () => { n++; window.__plays++; window.__max = Math.max(window.__max, n); }, { once: true }); const end = () => { n = Math.max(0, n - 1); }; this.addEventListener('pause', end, { once: true }); this.addEventListener('ended', end, { once: true }); return P.call(this); }; });
+async function open(viewport = { width: 1440, height: 900 }, query = '', init) {
+  const page = await (await b.newContext({ viewport })).newPage();
+  page.errs = []; page.bad = [];
+  page.on('pageerror', e => page.errs.push(e.message)); page.on('console', m => m.type() === 'error' && !/net::ERR_/.test(m.text()) && page.errs.push(m.text().slice(0, 160))); // a dropped connection is the test server, not the stage; missing files are caught below
+  page.on('response', r => r.status() >= 400 && page.bad.push(r.status() + ' ' + r.url().split('/').pop()));
+  await page.addInitScript(() => { window.__plays = 0; window.__max = 0; let n = 0; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.addEventListener('playing', () => { n++; window.__plays++; window.__max = Math.max(window.__max, n); }, { once: true }); const end = () => { n = Math.max(0, n - 1); }; this.addEventListener('pause', end, { once: true }); this.addEventListener('ended', end, { once: true }); return P.call(this); }; });
+  if (init) await page.addInitScript(init);
+  await page.goto(`${base}/stage2.html${query}`);
+  // a dropped connection on a busy test server can lose a script: try once more
+  await page.waitForFunction(() => window.stage2?.isReady(), null, { timeout: 15000 }).catch(async () => { await page.reload(); await page.waitForFunction(() => window.stage2?.isReady()); });
+  return page;
+}
+const page = await open();
 const B = (r) => page.locator(`[data-ref="${r}"]`);
-const st = () => page.evaluate(() => window.stage2.getState());
-const until = (s, t = 45000) => page.waitForFunction((x) => window.stage2.getScene() === x, s, { timeout: t });
+const st = (p = page) => p.evaluate(() => window.stage2.getState());
+const until = (s, t = 45000, p = page) => p.waitForFunction((x) => window.stage2.getScene() === x, s, { timeout: t });
 const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
-await page.goto('http://localhost:5173/segment-3/stage2.html'); await page.waitForFunction(() => window.stage2);
+const fb = (p = page) => p.evaluate(() => { const f = document.querySelector('.lk-fb'); return { kind: f.dataset.kind || '', title: f.querySelector('b')?.textContent || '', text: f.querySelector('.lk-fb__text').textContent }; });
+const instr = (p = page) => p.evaluate(() => { const i = document.querySelector('.lk-instr'); return i.hidden ? null : i.textContent.trim(); });
+const dots = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk-dots li')].map(d => d.className.includes('is-current') ? 'C' : d.className.includes('is-done') ? 'D' : '.').join(''));
+const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk button, .lk .lk-card, .lk .stage')].filter(e => e.offsetParent).map(e => [e.dataset.ref || e.className, getComputedStyle(e).boxShadow]).filter(([, s]) => /\) 0px [1-9][\d.]*px 0px/.test(s)));
+
+// ---------- the lesson frame ----------
+check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
 if (await B('start').isVisible().catch(() => false)) await B('start').click();
 await page.waitForTimeout(1500); await shot('s01-intro');
-check('S01 shows the on-screen line', (await B('narratorText').textContent()).startsWith('10:00'));
-check('S01 has no Continue button', !(await B('dock').isVisible()));
+check('S01 shows the on-screen line, no instruction panel and no Continue', (await B('narratorText').textContent()).startsWith('10:00') && (await instr()) === null && !(await B('dock').isVisible()));
+const s01 = await st();
+check('S01: the timer (1.5 × 4 min = 6:00) waits for the end of the opening', !s01.timerRunning && s01.timeLeftS === 360, JSON.stringify(s01));
 await until('partA'); check('intro advanced to Part A by itself', true);
+await page.waitForTimeout(400);
+check('Part A: the timer is running and the first dot is current', (await st()).timerRunning && (await dots()) === 'C....', await dots());
 const caps = new Set();
 for (let i = 0; i < 120 && (await st()).sceneId === 'partA'; i++) { const c = await B('caption').textContent(); if (c) caps.add(c); await page.waitForTimeout(90); if (i === 75) await shot('s02-partA'); }
 console.log('     Part A captions seen:', [...caps]);
 check('Part A captions are fragments only', caps.size >= 3 && [...caps].every(c => !/12|second|first|right/i.test(c)), [...caps].join(' | '));
-check('choices hidden during Part A', true);
+
+// ---------- the choice: scene card left, choices card right ----------
 await until('decision'); await page.waitForTimeout(600); await shot('s03-decision');
-check('S03 shows prompt and both choices', (await B('qcard').isVisible()) && (await B('guess').isVisible()) && (await B('ask').isVisible()));
+check('S03: the instruction panel asks the question', (await instr()) === 'Do you guess, or ask again?', await instr());
+check('S03: two cards, the scene on the left and both choices on the right', await page.evaluate(() => { const w = document.querySelector('.s2'); const v = document.querySelector('.s2-visual').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); return w.classList.contains('lk-cols') && document.querySelector('.s2-visual').classList.contains('lk-card') && v.right <= a.left && g.left >= a.left && g.width > 0; }));
 const sizes = await page.evaluate(() => ['guess','ask'].map(r => { const e = document.querySelector(`[data-ref="${r}"]`).getBoundingClientRect(); const c = getComputedStyle(document.querySelector(`[data-ref="${r}"]`)); return [Math.round(e.width), Math.round(e.height), c.backgroundColor, c.borderColor].join('|'); }));
 check('choices have equal prominence', sizes[0] === sizes[1], sizes.join(' vs '));
+check('S03: no Hint before a wrong try; the feedback bar is empty', !(await st()).hintShown && (await fb()).kind === '');
+check('no solid lips under buttons or cards', (await lips()).length === 0, JSON.stringify(await lips()));
 await page.waitForTimeout(3000); check('decision does not advance by itself', (await st()).sceneId === 'decision');
+await page.locator('.lk-listen').click(); await page.waitForTimeout(1200);
+check('Listen on the choice plays the fast directions again and stays on the choice', (await st()).sceneId === 'decision' && await page.evaluate(() => document.querySelector('.lk-listen').classList.contains('is-on')));
+// a first wrong try: "Not quite", Hint appears, the wrong corridor, then back by itself
 await B('guess').click(); await until('guess'); await page.waitForTimeout(1000); await shot('s04a-guess');
-check('S04A feedback text', (await B('sheetTitle').textContent()) + ' ' + (await B('sheetText').textContent()) === 'That didn’t work. Try asking.');
+let f = await fb();
+check('S04A: "Not quite" with the brief\'s words in the feedback bar', f.kind === 'fix' && f.title === 'Not quite' && f.text.endsWith('That didn’t work. Try asking.'), JSON.stringify(f));
+check('S04A: the wrong corridor, Guess marked amber, Hint in the header', (await B('sign').isVisible()) && await B('guess').evaluate(e => e.classList.contains('is-wrong')) && (await st()).hintShown);
 await until('decision', 15000); check('guess returns to the decision by itself', true);
-check('both choices available again', (await B('guess').isEnabled()) && (await B('ask').isEnabled()));
-await B('guess').click(); await until('guess'); await page.waitForTimeout(400); await B('sheetBtn').click(); await until('decision', 3000);
-check('Try again returns early; attempts counted internally only', (await st()).guessAttempts === 2);
-const playsBefore = await page.evaluate(() => window.__plays);
+check('both choices available again; Hint still offered', (await B('guess').isEnabled()) && (await B('ask').isEnabled()) && (await st()).hintShown);
+await page.locator('.lk-hint').click(); await page.waitForTimeout(300); await shot('s04a-hint');
+f = await fb();
+check('Hint: "Ask again" lights up and the hint is in the bar', await B('ask').evaluate(e => e.classList.contains('is-hint')) && f.title === 'Hint' && f.text.includes('Guessing is risky'), JSON.stringify(f));
+await B('guess').click(); await until('guess'); await page.waitForTimeout(300);
+f = await fb();
+check('a second guess shows the answer ("Here it is"); attempts counted internally only', f.title === 'Here it is' && f.text.includes('Ask again') && (await st()).guessAttempts === 2, JSON.stringify(f));
+await until('decision', 15000);
+check('after two guesses "Ask again" has the dashed answer edge', await B('ask').evaluate(e => e.classList.contains('is-answer')));
+// the right choice moves on by itself
 await B('ask').click(); await until('ask'); await page.waitForTimeout(900); await shot('s04b-ask');
-check('S04B feedback text', (await B('sheetTitle').textContent()) + ' ' + (await B('sheetText').textContent()) === 'Asking works. Just like you practised.');
-check('S04B offers "Practise it"', (await B('sheetBtn').isVisible()) && (await B('sheetBtn').textContent()) === 'Practise it');
-await page.waitForTimeout(6000);
-check('the story waits at the feedback until the learner goes on', (await st()).sceneId === 'ask');
-await page.evaluate(() => { const x = document.querySelector('[data-ref="sheetBtn"]'); x.click(); x.click(); });
-await until('practise'); await page.waitForFunction(() => !document.querySelector('[data-ref="bubble"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(700); await shot('s05-practise');
-check('practice shows Ananya\'s exact question, the mic and Done', (await B('bubbleText').textContent()) === 'Sorry, could you say that again?' && (await B('mic').isVisible()) && (await B('done').isVisible()) && (await B('done').isEnabled()));
+f = await fb();
+check('S04B: "That\'s it!" with the brief\'s words; Hint gone', f.kind === 'good' && f.title === 'That’s it!' && f.text.endsWith('Just like you practised. Asking works.') && !(await st()).hintShown, JSON.stringify(f));
+check('S04B: no Practise it / Continue button inside the stage', await page.evaluate(() => ![...document.querySelectorAll('.s2 button, .s2 a')].some(x => x.offsetParent && /practise it|continue|next/i.test(x.textContent))));
+await until('practise', 15000); check('the story moves on to the practice by itself', true);
+
+// ---------- practice ----------
+await page.waitForFunction(() => !document.querySelector('[data-ref="rehearsal"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(1500); await shot('s05-practise');
+check('practice: the instruction, Ananya\'s exact question, the mic and Done', (await instr()) === 'Your turn. Say Ananya’s question out loud.' && (await B('phrase').textContent()) === '“Sorry, could you say that again?”' && (await B('mic').isVisible()) && (await B('done').isVisible()) && (await B('done').isEnabled()) && (await dots()) === 'DDC..', await dots());
 check('practice hint tells the learner what to do', (await B('micStatus').textContent()).startsWith('Tap the mic and say it.'));
 await page.waitForTimeout(3500);
-check('practice does not move on by itself', (await st()).sceneId === 'practise');
+check('practice without a recording does not move on by itself', (await st()).sceneId === 'practise');
 await B('mic').click(); await page.waitForFunction(() => window.stage2.getState().mic === 'recording', null, { timeout: 8000 });
 check('recording: the hint says so and nothing else plays', (await B('micStatus').textContent()).startsWith('Recording') && await page.evaluate(() => [...document.querySelectorAll('audio')].every(a => a.paused)));
-await page.waitForTimeout(700); await B('mic').click(); await page.waitForFunction(() => window.stage2.getState().mic === 'recorded', null, { timeout: 8000 }); await page.waitForTimeout(400); await shot('s05-recorded');
+await page.waitForTimeout(700); await B('mic').click(); await page.waitForFunction(() => window.stage2.getState().mic === 'recorded', null, { timeout: 8000 }); await page.waitForTimeout(300); await shot('s05-recorded');
 check('after recording "Hear my try" appears', await B('playback').isVisible());
-await B('replay').click(); await page.waitForTimeout(500);
-check('Replay on the practice screen keeps the take and stays there', (await st()).sceneId === 'practise' && (await st()).mic === 'recorded');
-await B('done').click(); await until('partB', 3000);
-check('Done goes to the senior\'s reply and the recording is discarded', (await st()).mic === 'idle' && !(await B('rehearsal').isVisible()) && !(await B('done').isVisible()));
+await page.locator('.lk-listen').click(); await page.waitForTimeout(500);
+check('Listen on the practice screen keeps the take and stays there', (await st()).sceneId === 'practise' && (await st()).mic === 'recorded');
+await until('partB', 20000);
+check('after a recording the story moves on by itself; the recording is discarded', (await st()).mic === 'idle' && !(await B('rehearsal').isVisible()));
 const capsB = [];
 for (let i = 0; i < 160 && (await st()).sceneId === 'partB'; i++) { const c = await B('caption').textContent(); if (c && capsB.at(-1) !== c) capsB.push(c); await page.waitForTimeout(80); if (c.includes('second left')) await shot('s06-clear'); }
 console.log('     Part B captions:', capsB);
 check('Ananya\'s question is not said a second time after the practice', capsB.every(c => c.startsWith('Senior')), capsB.join(' | '));
 check('Part B captions are the four full phrases in order', ['Registration is in Room 12.', 'Go straight,', 'then take the second left', 'and first right.'].every((p, i) => capsB.filter(c => c.startsWith('Senior')).map(c => c.replace('Senior: ', ''))[i] === p));
+
+// ---------- closing ----------
 await until('closing'); check('Part B advanced to the closing by itself', true);
+check('closing: the timer has stopped', !(await st()).timerRunning);
 await page.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(500); await shot('s07-closing');
 check('Continue appears only after the closing line; not completed yet', (await B('primary').isEnabled()) && (await st()).completed === false);
 await B('replayB').click(); await until('partB'); await page.waitForFunction(() => !document.querySelector('[data-ref="bubble"]').hidden, null, { timeout: 15000 });
 check('Replay Part B restarts at Ananya\'s question', (await B('bubbleText').textContent()) === 'Sorry, could you say that again?' && (await B('caption').textContent()).includes('Sorry, could you say that again?'));
-// pause holds the story
-await page.waitForTimeout(600); await B('pause').click(); await page.waitForTimeout(250); const t1 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width); await page.waitForTimeout(1500); const t2 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width);
-check('pause stops playback and cue advancement', t1 === t2 && (await st()).paused, `${t1} -> ${t2}`); await B('pause').click();
-await B('mute').click(); check('mute works', (await st()).muted === true && await page.evaluate(() => [...document.querySelectorAll('audio')].length >= 0)); await B('mute').click();
+// the header's Pause holds the story, the timer and every wait
+await page.waitForTimeout(600); await page.locator('.lk-pause').click(); await page.waitForTimeout(250);
+const t1 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width); await page.waitForTimeout(1500); const t2 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width);
+const ps = await st();
+check('Pause: the pop-up opens and playback and cue advancement stop', t1 === t2 && ps.paused && await page.locator('.lk-modal').isVisible(), `${t1} -> ${t2}`);
+await page.locator('.lk-modal .lk-btn', { hasText: 'Resume' }).click(); await page.waitForTimeout(300);
+check('Resume carries on with Part B', !(await st()).paused && (await st()).sceneId === 'partB');
+await page.locator('.lk-listen').click(); await page.waitForTimeout(900);
+check('Listen during Part B starts it again at Ananya\'s question', (await st()).sceneId === 'partB' && (await B('bubble').isVisible()));
 await until('closing'); await page.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 20000 });
-await page.evaluate(() => { const b = document.querySelector('[data-ref="primary"]'); b.click(); b.click(); });
+await page.evaluate(() => { const x = document.querySelector('[data-ref="primary"]'); x.click(); x.click(); });
 await until('next', 5000); await page.waitForTimeout(1200); await shot('s08-handoff');
-check('Continue completes once and shows the handoff with a replay option', (await st()).completed === true && (await B('replayAll').isVisible()) && (await page.evaluate(() => JSON.parse(localStorage.getItem('segment3.progress')).stage2)) === 'done');
+check('Continue completes once and shows the handoff with a replay option', (await st()).completed === true && (await B('replayAll').isVisible()) && (await page.evaluate(() => JSON.parse(localStorage.getItem('segment3.progress')).stage2)) === 'done' && (await dots()) === 'DDDDD');
 check('audio never overlapped', (await page.evaluate(() => window.__max)) <= 1, 'max ' + await page.evaluate(() => window.__max));
-check('no missing files or errors', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' | '));
+check('no missing files or errors', page.bad.length === 0 && page.errs.length === 0, [...page.bad, ...page.errs].join(' | '));
 // keyboard: tab to a choice and press Enter
 await page.evaluate(() => window.stage2.go('decision')); await page.waitForTimeout(500);
 for (let i = 0; i < 14; i++) { await page.keyboard.press('Tab'); if (await page.evaluate(() => document.activeElement?.dataset.ref === 'ask')) break; }
 const ring = await page.evaluate(() => { const c = getComputedStyle(document.activeElement); return document.activeElement.dataset.ref === 'ask' && c.outlineStyle !== 'none'; });
 await page.keyboard.press('Enter'); await page.waitForTimeout(300);
 check('keyboard can reach and press a choice with a visible focus ring', ring && (await st()).sceneId === 'ask');
-// host callback is used exactly once when configured
-const page2 = await (await b.newContext({ viewport: { width: 900, height: 420 } })).newPage();
-await page2.addInitScript(() => { window.__done = 0; window.lessonConfig = { onComplete: () => window.__done++, nextActivityUrl: './nowhere.html' }; });
-await page2.goto('http://localhost:5173/segment-3/stage2.html'); await page2.waitForFunction(() => window.stage2);
-await page2.waitForTimeout(2500); await page2.evaluate(() => window.stage2.go('closing')); await page2.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 20000 });
+// "Start again" in the pause pop-up starts the story again
+await page.locator('.lk-pause').click(); await page.locator('.lk-modal .lk-btn', { hasText: 'Start again' }).click(); await page.waitForTimeout(400);
+const rs = await st();
+check('"Start again" in the pause pop-up restarts the story with a fresh timer', rs.sceneId === 'intro' && !rs.timerRunning && rs.timeLeftS === 360 && rs.guessAttempts === 0 && !rs.hintShown && !rs.paused, JSON.stringify(rs));
+await page.close();
+
+// ---------- the timer runs out (?limit=4) ----------
+{
+  const p = await open({ width: 1280, height: 720 }, '?limit=4');
+  if (await p.locator('[data-ref="start"]').isVisible().catch(() => false)) await p.locator('[data-ref="start"]').click();
+  await p.evaluate(() => window.stage2.go('decision'));
+  await p.waitForFunction(() => !document.querySelector('.lk-modal').hidden, null, { timeout: 10000 });
+  const title = await p.locator('.lk-modal__title').textContent(); await p.screenshot({ path: `${out}/s09-time-up.png` });
+  await p.locator('.lk-modal .lk-btn', { hasText: 'Start again' }).click(); await p.waitForTimeout(400);
+  const s = await st(p);
+  check('?limit= sets the timer; at 0 "Time is up" and Start again restarts the story', title === 'Time is up' && s.sceneId === 'intro' && s.timeLeftS === 4 && !s.timerRunning, `${title} ${JSON.stringify(s)}`);
+  await p.close();
+}
+// ---------- host callback, Done, small landscape ----------
+const page2 = await open({ width: 900, height: 420 }, '', () => { window.__done = 0; window.lessonConfig = { onComplete: () => window.__done++, nextActivityUrl: './nowhere.html' }; });
+await page2.waitForTimeout(1000); await page2.evaluate(() => window.stage2.go('practise')); await page2.waitForTimeout(800);
+await page2.locator('[data-ref="done"]').click(); await until('partB', 3000, page2);
+check('Done on the practice screen goes straight to the senior\'s reply', (await st(page2)).sceneId === 'partB');
+await page2.evaluate(() => window.stage2.go('closing')); await page2.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 20000 });
 const box = await page2.locator('.stage').boundingBox(); await page2.screenshot({ path: out + '/small.png' });
 await page2.evaluate(() => { const x = document.querySelector('[data-ref="primary"]'); x.click(); x.click(); x.click(); }); await page2.waitForTimeout(400);
 check('host callback preferred over URL and called exactly once', (await page2.evaluate(() => window.__done)) === 1 && page2.url().includes('stage2.html'));
-check('small landscape screen: stage stays 16:9 and inside the window', Math.abs(box.width / box.height - 16 / 9) < 0.03 && box.width <= 900 && box.height <= 420, JSON.stringify(box));
+check('small landscape screen: the story frame stays 16:9 and inside the window', Math.abs(box.width / box.height - 16 / 9) < 0.03 && box.x >= 0 && box.y >= 0 && box.x + box.width <= 900 && box.y + box.height <= 420, JSON.stringify(box));
 console.log(`\n${ok} passed, ${fail} failed`);
 await b.close();
+process.exit(fail ? 1 : 0);

@@ -179,6 +179,6 @@ test('finished sentences saved on the device are picked up; unknown ids are igno
   assert.deepEqual([all.questionIndex, all.completedIds], [0, []]);
 });
 
-test('the timer policy is in one place', () => {
-  assert.deepEqual([TIMING.budgetMs, TIMING.idleMs], [480000, 90000]);
+test('the timer policy is in one place: 1.5 times the 8 minutes on the learning path', () => {
+  assert.equal(TIMING.stageLimitS, 720);
 });

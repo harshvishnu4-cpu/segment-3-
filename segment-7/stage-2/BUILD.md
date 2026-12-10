@@ -1,6 +1,8 @@
 # Stage 2 — Ask Before You Guess
 ## BUILD.md | Claude Code implementation specification
 
+> **Updated for the shared lesson layout (December 2026).** The layout, buttons and timers now follow `shared/lesson/README.md`, the same in every Segment 3 and Segment 7 stage. Where this brief says otherwise, the notes marked **Now:** win. In short: a header with the back button, four dots (one per place), the title, Hint, Pause, Listen and a 15-minute stage timer; an instruction panel above the screens the learner acts on; a feedback bar at the bottom for every right, wrong and answer message; no Continue or Next buttons (each screen moves on when its line ends or its words have had time to be read); and one stage timer in place of the 150-second clock per place. Dialogue, options, feedback wording and the core loop are unchanged.
+
 ## 1. Objective and scope
 Build a complete, playable, audio-led interactive HTML learning experience for Stage 2, Segment 7. Target duration: 10 ± 2 minutes; maximum active time per practice scene: 150 seconds. Reinforce polite clarification (S-P2) and listening, carrying out and saying back instructions (L-P2). The learner plays the customer, not Ananya. Stage 1 characters may appear in the recap only.
 
@@ -8,6 +10,8 @@ Core loop: **Hear fast → Ask politely → Hear slowly → Select the detail �
 
 ## 2. Visual direction
 Use the supplied Stage 1 college corridor image and Stage 2 storyboard as art references. Preserve the warm Indian comic illustration style, dark-brown outlines, soft cel shading, cream walls, muted teal/navy accents, natural expressions and simple environments. Full-screen 16:9 stage, responsive letterboxing when necessary; no website navigation or persistent stage/screen headings. Show the game title only on the opening screen. Four small progress dots represent the four locations. Keep one task visible at a time.
+
+**Now:** the lesson header (back button, the four dots, the stage title, Hint, Pause, Listen, timer) is on every screen. A playing scene keeps its 16:9 picture; the Ask and question screens show the place in a card on the left and the controls in a card on the right.
 
 **Storyboard correction:** Some generated panels show Ananya from behind at the counters. Replace her with a first-person customer viewpoint; do not introduce a named learner avatar. The storyboard is a visual guide, not an authoritative source for dialogue or mechanics.
 
@@ -45,6 +49,8 @@ All screens reuse location artwork rather than requiring a new illustration per 
 | 17 | Railway: slow | Clerk points toward bridge | Tortoise speaker, replay, Continue |
 | 18 | Railway: check | Same background with compact overlay | Which platform? 3 / 4 / 13; feedback; Next |
 | 19 | Completion | Optional recap with Ananya and Meera; all four dots filled | Great! You practised asking instead of guessing. Continue; emit completion event |
+
+**Now:** 01 has Start first (sound needs a tap); the narration plays and the teaching card follows by itself. 02 plays its three phrases in turn and moves on (the bubbles can still be tapped to hear one again). The fast screen has no speaker button; the fast line starts by itself. Continue (05, 09, 13, 17) and Next (06, 10, 14, 18) are gone: the question comes when the slow line ends, and the next place comes once the answer feedback has been heard and read. Answer feedback is in the feedback bar, not in the question panel. 19 keeps Continue and Play again as the stage's ways out.
 
 Do not show green correct answers by default as in storyboard mockups. Correct styling appears only after a correct choice or final explanation. Keep subtitle area, microphone and question panel mutually exclusive where possible.
 
@@ -113,10 +119,12 @@ Tap Ask to request microphone permission and begin local recording. Show a clear
 Skip remains accessible before recording. Cancel stops recording and returns to Ask; it does not count as an asking completion. If permission is denied, recording is unsupported, or device access fails, show “You can say it aloud without recording.” Provide “I've asked” and Skip controls. The former permits self-reported practice and unlocks the same slow version without claiming a recording exists.
 
 ### Slow audio
-After asking or skipping, play the corresponding feedback, then the slow instruction. Replace the Fast speaker with a tortoise-labelled Slow speaker. Allow replay without a limit within scene time. Reveal Continue after first slow playback ends. Prevent overlapping audio. Keep slow replay available on the answer screen, including after a wrong answer. Do not autoplay the question over the instruction.
+After asking or skipping, play the corresponding feedback, then the slow instruction. Replace the Fast speaker with a tortoise-labelled Slow speaker. Allow replay without a limit within scene time. Reveal Continue after first slow playback ends. Prevent overlapping audio. **Now:** no Continue; the question comes by itself after the first slow playback, where "Hear it slowly" and Listen in the header replay it. Keep slow replay available on the answer screen, including after a wrong answer. Do not autoplay the question over the instruction.
 
 ### Check and retries
 Initial question: three equally styled number cards, no corrective hint, no preselected answer. First wrong selection: show specific wrong feedback, enable retry, allow slow replay, do not reveal correct styling. Second wrong selection: reveal correct option and final explanation, then enable Next. Correct selection: show correct feedback and enable Next. Lock duplicate taps during feedback. Every learner can move forward after at most two incorrect selections; no punitive score, lives, or failure screen. Next is the sole advance control. Update progress dots only once per completed location, including completed-with-explanation.
+
+**Now:** first wrong shows "Not quite" and that number's feedback in the feedback bar, and the Hint button appears in the header; Hint puts a hint for the place in the bar (it points at the number to listen for without giving it), plays the slow version again and marks the slow speaker. Second wrong shows "Here it is" with the answer and the explanation; the answer card has a dashed green edge. There is no Next: the next place comes once the feedback line has ended and its words have had time to be read.
 
 ## 7. State machine and timers
 Use one source of truth for navigation, audio and recording. Suggested states:
@@ -134,7 +142,9 @@ NEXT_READY -> FAST_READY (next scene) or COMPLETE
 ANY_ACTIVE_SCENE_STATE -> TIMEOUT -> FAST_READY (same scene)
 ```
 
-Store `sceneIndex`, `phase`, `attemptId`, `wrongCount`, `completedScenes`, `fastPlayed`, `slowUnlocked`, `deadline`, `micStatus` and `recordingRefs`. Keep question data immutable. Every async callback checks its attempt ID to prevent stale callbacks after reset. Use a monotonic clock for the 150-second active-scene limit. On lapse: stop audio/recording, invalidate callbacks, clear temporary UI and wrong count, restart only the current scene, preserve prior completed dots. Explain restart briefly before re-entering the scene. A repeated lapse can exceed ten minutes overall: the brief says both restart on lapse and ten-minute stage maximum, which cannot be strictly guaranteed together. Implement ten minutes as nominal four-scene budget, not a forced stage-wide failure. Intro/teaching time and retries may exceed that budget. Proposed default: pause active timer while tab is hidden or permission prompt is pending; resume on return. Clean up all timers and media on navigation/unmount.
+Store `sceneIndex`, `phase`, `attemptId`, `wrongCount`, `completedScenes`, `fastPlayed`, `slowUnlocked`, `deadline`, `micStatus` and `recordingRefs`. Keep question data immutable. Every async callback checks its attempt ID to prevent stale callbacks after reset. Use a monotonic clock for the 150-second active-scene limit. On lapse: stop audio/recording, invalidate callbacks, clear temporary UI and wrong count, restart only the current scene, preserve prior completed dots. Explain restart briefly before re-entering the scene.
+
+**Now:** the 150-second clock per place, its "30 seconds left" note and its restart card are replaced by the lesson kit's stage timer in the header: 15 minutes (1.5 × the "about 10 minutes" on the learning path), one constant (`TIMING.stageLimitS` in `src/scenes.js`), `?limit=<seconds>` for testing. It starts when the first place appears, stops at the end card, holds while paused, while the page is hidden and while the microphone prompt is open, and at 0 shows "Time is up" with "Start again", which restarts the whole stage (places done and recordings are cleared). The Pause button (and a hidden page) stops the sound, cancels a recording and holds every wait. The state machine keeps `TIMEOUT` / `RESTART_SCENE` for its unit tests, but the stage no longer sends them. A repeated lapse can exceed ten minutes overall: the brief says both restart on lapse and ten-minute stage maximum, which cannot be strictly guaranteed together. Implement ten minutes as nominal four-scene budget, not a forced stage-wide failure. Intro/teaching time and retries may exceed that budget. Proposed default: pause active timer while tab is hidden or permission prompt is pending; resume on return. Clean up all timers and media on navigation/unmount.
 
 ## 8. Animation and camera
 Use layered 2D backgrounds, character body/head/arm assets and optional mouth sprites. Keep fixed first-person camera per scene, with a gentle 2–3% push-in on entry, 250–400 ms crossfade between locations, subtle breathing/blinking and simple gesture keyframes. Use a stable framing across fast/ask/slow/check; do not cut to a different angle during reading or recording. Fast speech uses brisk natural gestures; slow speech uses deliberate pauses. During recording the NPC listens quietly. Bus parallax must be subtle and paused under reduced-motion settings. No lip movement while learner recording or when audio is paused. Prefer authored mouth cues; if absent use amplitude-driven animation for NPC audio only, never learner recordings. Respect `prefers-reduced-motion`.
