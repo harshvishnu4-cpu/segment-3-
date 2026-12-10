@@ -1,0 +1,8 @@
+Generated with the built-in image_gen tool, using the user's attached narrator reference. No video generation.
+
+Prompt:
+Create a production animation sprite sheet from the attached woman reference, preserving exactly her face, short wavy brown hair, nose stud, sage green blazer, white blouse, blue jeans and gold wristwatch, polished illustration style. Transparent background, remove lavender background and orange marks. Sheet exactly 3 columns by 2 rows, six equal cells, no lines no labels. Each cell contains same woman from crown to upper thighs, both hands entirely within cell with generous margins. Identical size and registration in every cell. Row 1: 1 neutral closed-lip smile with both palms open at waist, 2 same pose mouth medium open speaking, 3 same pose mouth rounded O speaking. Row 2: 1 explaining with left palm raised and right hand lower mouth open, 2 explaining with right palm raised and left hand lower mouth open and subtle head tilt, 3 both palms open slightly higher with small head nod and closed-lip smile. Consistent anatomy and face, clean separate sprites, no overlap between cells. This is a sprite sheet for an existing educational app, not a video.
+
+The sheet made this way is kept as assets-source/narrator/sprites-source.png (1536 x 1024, six 512 x 512 cells).
+
+Runtime (7 December 2026): scripts/pack-narrator-sprites.mjs turns it into assets/narrator/sprites.webp, four poses each with three mouths and a blink. narrator.js changes lips and eyelids inside one pose and cross-fades from pose to pose; see "The narrator's pose sheet" in ASSETS.md.
