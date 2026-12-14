@@ -1,5 +1,7 @@
 # Build notes — architecture and testing
 
+> **Changed on 14 December 2026: the formats layout.** Segment 3 now uses the lesson kit's formats layout (`shared/lesson/README.md`, section 7), built to the "Segment 6 · Layout Formats" spec: 1280 × 720 screens, the stage icon in the header, 38 px round buttons, a larger half-ring timer, no instruction strip (the words are the first line of the question card, or of Stage 3's navy board line), feedback as a toast at the top of the screen, navy pill buttons on a dark lip, and grid G1 (question card left, scene card right) on the question and practice screens of Stages 1 and 2. Stage 3 uses grid G3: board line, task line and the game across the whole width with the walking buttons floating in its bottom-right corner. The opening scene puts the picture across the top with the narrator standing on it. Where this file says instruction panel, feedback bar, the scene card on the left or the moves card on the right, read the formats layout instead.
+
 > **Note:** this document was written when the project was bundled with Vite. The project now has **no build step**: see README.md for how it runs. `vite.config.js`, `dist/` and `src/core/assets.js`'s build-time lookups described below no longer exist; media is listed in `src/core/manifest.js` and the offline cache is `sw.js`, both written by `tools/refresh-file-lists.mjs`.
 
 

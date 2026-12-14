@@ -1,9 +1,10 @@
 // Stage 2: "The Senior's Directions" — a short story with one decision.
-// Built to STAGE2-BUILD.md, in the shared lesson layout (shared/lesson/README.md):
-// the header holds the progress dots, Hint, Pause, Listen and the stage timer;
-// the instruction panel and the feedback bar belong to the kit; the 16:9 story
-// frame sits in the body. On the choice and practice screens the body splits
-// into two cards: the scene on the left, the choices (or the mic) on the right.
+// Built to STAGE2-BUILD.md, in the shared lesson kit's formats layout
+// (shared/lesson/README.md, LAYOUT-FORMATS): the header holds the progress
+// dots, the stage icon, Hint, Pause, Listen and the stage timer; feedback is the
+// kit's toast at the top; the 16:9 story frame sits in the body. On the choice
+// and practice screens the body is grid G1: the question card on the left (the
+// question, then the two options or the mic) and the scene card on the right.
 // Nothing inside the stage says Next or Continue: each part moves on by itself
 // once its line has ended and its words have had time to be read.
 //
@@ -55,12 +56,14 @@ const ARROWS = {
 const STEPS = ['partA', 'choose', 'practise', 'partB', 'closing'];
 const STEP_OF = { partA: 0, decision: 1, guess: 1, ask: 1, practise: 2, partB: 3, closing: 4 };
 const CHOICE = new Set(['decision', 'guess', 'ask']); // the choice screen and its two branches
-const COLS = new Set([...CHOICE, 'practise']); // scene card on the left, answers card on the right
+const COLS = new Set([...CHOICE, 'practise']); // question card on the left, scene card on the right (grid G1)
 
 // ---------- the lesson frame (shared kit) and the story inside it ----------
 const root = document.getElementById('app');
 const lesson = createLesson(root, {
   title: TITLE,
+  format: 'formats',
+  icon: './src/assets/art/path/directions.svg',
   backUrl: './path.html',
   steps: STEPS.length,
   timeLimit: limitS,
@@ -121,16 +124,17 @@ lesson.body.innerHTML = `
     </div>
   </div>
 
-  <div class="s2-answers lk-card" data-ref="answers" hidden>
+  <div class="s2-answers lk-qcard" data-ref="answers" hidden>
+    <p class="lk-q s2-q" data-lk-instr hidden></p>
     <div class="s2-choose" data-ref="qcard" hidden>
-      <p class="s2-label" id="s2-choice-label">Ananya’s choice</p>
-      <div class="s2-choices" role="group" aria-labelledby="s2-choice-label" data-ref="choices">
-        <button type="button" class="choice s2-choice" data-ref="guess" data-choice="guess"><span class="choice__icon">${icons.shrug}</span><span class="s2-choice__word">Guess</span></button>
-        <button type="button" class="choice s2-choice" data-ref="ask" data-choice="ask"><span class="choice__icon">${icons.chat}</span><span class="s2-choice__word">Ask again</span></button>
+      <p class="lk-help s2-label" id="s2-choice-label">Ananya’s choice. Tap one answer.</p>
+      <div class="lk-opts s2-choices" role="group" aria-labelledby="s2-choice-label" data-ref="choices">
+        <button type="button" class="lk-opt s2-choice" data-ref="guess" data-choice="guess"><span class="lk-opt__key" aria-hidden="true">A</span><span class="s2-choice__word">Guess</span></button>
+        <button type="button" class="lk-opt s2-choice" data-ref="ask" data-choice="ask"><span class="lk-opt__key" aria-hidden="true">B</span><span class="s2-choice__word">Ask again</span></button>
       </div>
     </div>
     <div class="s2-practice" data-ref="rehearsal" hidden>
-      <p class="s2-label">Say it like Ananya</p>
+      <p class="lk-help s2-label">Say it like Ananya</p>
       <p class="s2-phrase" data-ref="phrase">“${PHRASE}”</p>
       <div class="s2-mic-row">
         <button type="button" class="s2-mic" data-ref="mic" aria-label="Record yourself saying the phrase">${icons.mic}</button>
@@ -357,10 +361,17 @@ function clearScene() {
 function frameFor(name) {
   const cols = COLS.has(name);
   r.wrap.dataset.scene = name;
-  r.wrap.classList.toggle('lk-cols', cols);
-  r.visual.classList.toggle('lk-card', cols);
+  r.wrap.classList.toggle('lk-g1', cols);
+  r.visual.classList.toggle('s2-board', cols);
   r.answers.hidden = !cols;
+  // the options come in one by one when the choice first shows
+  if (CHOICE.has(name) && r.qcard.hidden) {
+    r.choices.classList.remove('is-entering');
+    void r.choices.offsetWidth;
+    r.choices.classList.add('is-entering');
+  }
   r.qcard.hidden = !CHOICE.has(name);
+  r.choices.classList.toggle('is-done', name === 'ask');
   r.rehearsal.hidden = name !== 'practise';
   if (name === 'practise') r.micStatus.textContent = MIC_TEXT[mic.status] || MIC_TEXT.idle;
   if (name in STEP_OF) lesson.setStep(STEP_OF[name], STEP_OF[name]);

@@ -19,12 +19,14 @@ try{
  assert.equal(await page.locator('.lk-back').getAttribute('href'),'./path.html');
  assert.equal(await page.locator('.lk-dots li').count(),3);
  assert.equal(await page.locator('.topbar, .panel__head, .sheet, [data-goto], [data-ref="replay"], [data-ref="speaker"]').count(),0);
+ assert.ok(await page.evaluate(()=>document.querySelector('#app').classList.contains('lk--formats')),'the formats layout (LAYOUT-FORMATS)');
+ assert.match(await page.locator('.lk-icon').getAttribute('src'),/ask-again\.svg$/,'the stage icon is in the header');
  assert.ok(await page.locator('.lk-body .s1 .stage').isVisible());
- assert.equal(await page.locator('.lk-instr').isVisible(),false,'no instruction while the narrator speaks');
+ assert.equal(await page.locator('.s1 [data-lk-instr]').isVisible(),false,'no question while the narrator speaks');
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false,'the timer waits for the first question');
  // The opening scene: the narrator on the left, the bus picture in a frame, her words under it, Start.
  assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'the narrator stands in the opening scene');
- assert.match(await page.locator('.lk-open__pic img').getAttribute('src'),/bus-conductor\/scene\.png$/);
+ assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene\.png$/);
  assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('Every day, people give us information.'));
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('[data-ref="gate"],[data-ref="start"]')].filter(e=>!e.hidden).length),0,'no Tap to listen or Start inside the stage');
 

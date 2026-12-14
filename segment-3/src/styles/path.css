@@ -619,3 +619,121 @@
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Segment 3 (body.path-page--formats): the stages screen of LAYOUT-FORMATS
+   (F1). The navy frame and the light panel (inset 10 px, radius 28) as on
+   every stage; in the panel, at most 1200 px wide: the list column (400) and
+   the overview card (the rest), 28 apart. Sizes are at 1280 × 720.
+   ========================================================================== */
+.path-page--formats,
+.path-page--formats #app.road-page {
+  background: #0e1a40;
+}
+.path-page--formats #app.road-page {
+  padding: 10px;
+}
+.path-page--formats .road {
+  border-radius: 28px;
+  background: var(--road-bg);
+  overflow: hidden;
+}
+.path-page--formats .road__back {
+  top: 18px;
+  left: 18px;
+  width: 38px;
+  height: 38px;
+  color: #16181d;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px -14px rgba(16, 24, 40, 0.18);
+}
+@media (min-width: 900px) {
+  .path-page--formats .road {
+    grid-template-columns: 400px minmax(0, 1fr);
+    justify-content: stretch;
+    column-gap: 28px;
+    padding: 24px max(24px, calc((100% - 1200px) / 2 + 24px)) 20px;
+  }
+  .path-page--formats .road__side {
+    padding: 22px 0 20px;
+  }
+  .path-page--formats .road__crumb {
+    color: #a4a9b4;
+    letter-spacing: 0.04em;
+  }
+  .path-page--formats .road__seg {
+    margin-top: 8px;
+    font-size: 34px;
+    letter-spacing: -0.03em;
+    line-height: 37px;
+  }
+  .path-page--formats .road__track {
+    margin-top: 28px;
+  }
+  .path-page--formats .road__text {
+    min-height: 71px;
+    padding: 12px 16px;
+  }
+  .path-page--formats .road__dot {
+    border: 0;
+    box-shadow: inset 0 0 0 2px #d9dce2;
+  }
+  .path-page--formats .road__stop.is-done .road__dot {
+    background: #16a34a;
+    box-shadow: 0 0 0 5px #dcfce7;
+  }
+  .path-page--formats .road__card {
+    border-radius: 28px;
+    box-shadow: 0 0 0 1px #e7e9ee, 0 30px 60px -40px rgba(13, 15, 20, 0.35);
+  }
+  .path-page--formats .road__hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    column-gap: 40px;
+    padding: 48px 56px;
+  }
+  .path-page--formats .road__name {
+    font-size: min(53.76px, var(--t, 72px));
+    letter-spacing: -0.045em;
+  }
+  .path-page--formats .road__desc {
+    margin-top: 22px;
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .path-page--formats .road__facts {
+    margin-top: 26px;
+  }
+  .path-page--formats .road__facts li {
+    min-width: 110px;
+    min-height: 85px;
+    padding: 14px 16px 12px;
+    border: 0;
+    border-radius: 18px;
+    background: #f7f8fa;
+    box-shadow: inset 0 0 0 1px #e7e9ee;
+  }
+  .path-page--formats .road__actions {
+    margin-top: 30px;
+  }
+  .path-page--formats .road__start {
+    height: 68px;
+    padding: 0 30px 0 10px;
+    font-size: 24px;
+    font-weight: 700;
+    box-shadow: 0 6px 0 #060c22, 0 14px 26px -14px rgba(6, 12, 34, 0.6);
+  }
+  .path-page--formats .road__art {
+    max-width: 243px;
+  }
+}
+/* the stage's icon on a white tile, tilted a little, inside the two rings */
+.path-page--formats .road__art img {
+  width: 54%;
+  height: 54%;
+  padding: 9%;
+  border-radius: 30%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e7e9ee, 0 18px 30px -16px rgba(14, 26, 64, 0.4);
+  filter: none;
+  rotate: -8deg;
+}

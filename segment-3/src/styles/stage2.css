@@ -380,11 +380,12 @@
 }
 
 /* ==========================================================================
-   New layout (shared lesson kit, shared/lesson/README.md). The header (dots,
-   Hint, Pause, Listen, timer), the instruction panel and the feedback bar
-   belong to the kit. The story frame fills the body. On the choice and the
-   practice screens the body splits into two white cards: the scene on the
-   left, the choices or the mic on the right. Comes last, so it wins.
+   The shared lesson kit's formats layout (shared/lesson/README.md,
+   LAYOUT-FORMATS). The header (dots, icon, Hint, Pause, Listen, timer) and the
+   feedback toast belong to the kit. The story frame fills the body. On the
+   choice and the practice screens the body is grid G1: the question card on
+   the left (the question, then the options or the mic), the scene card on the
+   right. Comes last, so it wins.
    ========================================================================== */
 .s2 {
   position: absolute;
@@ -410,107 +411,38 @@
   display: none;
 }
 
-/* ---- two cards: the scene left, the answers right ---- */
-.s2.lk-cols {
-  width: auto;
-  height: auto;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: safe center;
-  align-items: stretch;
-  justify-items: stretch;
-  gap: 16px;
-  overflow: auto;
+/* ---- grid G1: the question card left (kit .lk-qcard), the scene card right ---- */
+.s2.lk-g1 {
+  place-items: stretch;
 }
-.s2-visual.lk-card {
+.s2-visual.s2-board {
   display: grid;
   place-items: center;
   padding: 12px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e7e9ee, 0 18px 40px -30px rgba(16, 24, 40, 0.35);
 }
-.s2.lk-cols .stage {
-  width: min(calc(100cqw - 380px), calc((100cqh - 24px) * 16 / 9), 64cqw);
-  border-radius: var(--lk-r-small);
+/* the story frame keeps 16:9 inside the scene card (cq units are the kit body's) */
+.s2.lk-g1 .stage {
+  width: min(calc((100cqw - 24px) * 1.55 / 2.55 - 24px), calc((100cqh - 24px) * 16 / 9));
+  border-radius: 14px;
   box-shadow: none;
 }
-.s2-answers.lk-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 24px 28px;
+.s2-answers.lk-qcard {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 20px 20px 16px;
 }
 .s2-label {
-  color: var(--lk-muted);
-  font-size: 15px;
-  font-weight: 600;
+  margin: 0;
 }
 
-/* the choice: two answers of equal weight, stacked */
+/* the choice: two options of equal weight (kit .lk-opts / .lk-opt) */
 .s2-choose {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-.s2-choices {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-}
-.s2 .s2-choice,
-.s2 .s2-choice:active:not(:disabled) {
-  justify-content: flex-start;
-  gap: 14px;
-  min-height: 76px;
-  padding: 14px 20px;
-  border: 2px solid var(--line);
-  border-radius: var(--lk-r-small);
-  background: #fff;
-  color: var(--lk-navy);
-  font-size: clamp(18px, 1.7cqw, 22px);
-  font-weight: 700;
-  box-shadow: none;
-}
-.s2 .s2-choice .choice__icon {
-  width: 28px;
-  height: 28px;
-  color: var(--lk-accent);
-}
-.s2 .s2-choice:hover:not(:disabled) {
-  border-color: var(--lk-accent);
-  background: #f5f7fd;
-}
-.s2 .s2-choice:disabled:not(.is-wrong):not(.is-right) {
-  opacity: 0.55;
-}
-.s2 .s2-choice.is-wrong {
-  border-color: var(--fix);
-  background: var(--fix-soft);
-  color: var(--fix);
-}
-.s2 .s2-choice.is-right {
-  border-color: var(--good);
-  background: var(--good-soft);
-  color: var(--good);
-}
-.s2 .s2-choice.is-answer {
-  border: 2px dashed var(--good);
-  background: #f2fbf5;
-}
-.s2 .s2-choice.is-wrong .choice__icon,
-.s2 .s2-choice.is-right .choice__icon {
-  color: inherit;
-}
-/* the Hint: "Ask again" lights up */
-.s2 .s2-choice.is-hint {
-  border-color: var(--lk-accent);
-  background: var(--lk-mark);
-  animation: s2-glow 1.1s ease-out 3;
-}
-@keyframes s2-glow {
-  from {
-    box-shadow: 0 0 0 0 rgb(53 87 197 / 0.45);
-  }
-  to {
-    box-shadow: 0 0 0 14px rgb(53 87 197 / 0);
-  }
 }
 
 /* the practice: the phrase, the mic and Done */
@@ -519,6 +451,7 @@
   flex-direction: column;
   align-items: center;
   gap: 14px;
+  margin-top: 8px;
   text-align: center;
 }
 .s2-phrase {
@@ -588,14 +521,14 @@
 /* ---- portrait: the story frame fills the body (picture on top, words below);
    the two cards stack ---- */
 @media (max-aspect-ratio: 1/1) {
-  .s2:not(.lk-cols) {
+  .s2:not(.lk-g1) {
     place-items: stretch;
   }
-  .s2:not(.lk-cols) .s2-visual {
+  .s2:not(.lk-g1) .s2-visual {
     width: 100%;
     height: 100%;
   }
-  .s2:not(.lk-cols) .stage {
+  .s2:not(.lk-g1) .stage {
     width: 100%;
     height: 100%;
     aspect-ratio: auto;
@@ -604,11 +537,11 @@
     border-radius: 0;
     overflow: visible;
   }
-  .s2:not(.lk-cols) .stage > .s4-scene {
+  .s2:not(.lk-g1) .stage > .s4-scene {
     border-radius: var(--lk-r-card);
   }
   /* the line that shows how far the voice has got sits under the picture */
-  .s2:not(.lk-cols) .s4-progress {
+  .s2:not(.lk-g1) .s4-progress {
     top: calc(56.25cqw + 4px);
     bottom: auto;
     left: 12px;
@@ -616,38 +549,37 @@
     border-radius: 99px;
     overflow: hidden;
   }
-  .s2.lk-cols {
+  .s2.lk-g1 {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(min-content, 1fr);
+    grid-template-rows: auto auto;
     align-content: start;
+    align-items: start;
     gap: 10px;
+    overflow: auto;
   }
-  .s2.lk-cols .stage {
+  .s2.lk-g1 .stage {
     width: 100%;
   }
-  .s2-visual.lk-card {
+  .s2-visual.s2-board {
     padding: 8px;
   }
-  .s2-answers.lk-card {
+  .s2-answers.lk-qcard {
     justify-content: flex-start;
     padding: 16px;
-  }
-  .s2 .s2-choice {
-    min-height: 60px;
   }
 }
 /* ---- short landscape screens (phones on their side): everything tighter ---- */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .s2.lk-cols {
+  .s2.lk-g1 {
     gap: 10px;
   }
-  .s2-visual.lk-card {
+  .s2-visual.s2-board {
     padding: 8px;
   }
-  .s2.lk-cols .stage {
-    width: min(calc(100cqw - 340px), calc((100cqh - 16px) * 16 / 9), 60cqw);
+  .s2.lk-g1 .stage {
+    width: min(calc((100cqw - 12px) * 1.55 / 2.55 - 16px), calc((100cqh - 16px) * 16 / 9));
   }
-  .s2-answers.lk-card {
+  .s2-answers.lk-qcard {
     padding: 12px 16px;
   }
   .s2-choose,
@@ -655,18 +587,12 @@
     gap: 8px;
   }
   .s2-choices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-direction: row;
+  }
+  .s2-choices .lk-opt {
+    min-height: 46px;
+    padding: 6px 10px;
     gap: 8px;
-  }
-  .s2 .s2-choice,
-  .s2 .s2-choice:active:not(:disabled) {
-    min-height: 52px;
-    padding: 8px 12px;
-    font-size: 17px;
-  }
-  .s2 .s2-choice .choice__icon {
-    width: 22px;
-    height: 22px;
   }
   .s2-label {
     font-size: 13px;
@@ -692,7 +618,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .s2 .s2-choice.is-hint,
   .s2-mic.is-recording::after {
     animation: none;
   }

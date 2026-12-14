@@ -22,7 +22,7 @@ try {
  const phase=(p,timeout=45000)=>page.waitForFunction(p=>askAgain.getState().phase===p,p,{timeout});
  const click=ref=>page.locator(`[data-ref="${ref}"]`).click();
  const bar=()=>page.locator('.lk-fb__text').textContent();
- const instruction=async()=>(await page.locator('.lk-instr').isVisible())?page.locator('.lk-instr p').textContent():null;
+ const instruction=async()=>(await page.locator('.s1 [data-lk-instr]').isVisible())?page.locator('.s1 [data-lk-instr]').textContent():null; // the question card's first line (formats layout: no instruction strip)
  const narratorSpeaksFeedback=()=>page.waitForFunction(() => {
   const guide = askAgain._debug.narrator;
   return guide.mode === 'cues' && guide.element.dataset.mouth !== 'X' && !!guide.element.closest('.actor--feedback');
@@ -85,14 +85,15 @@ try {
   }
   await phase('decision');await page.locator('.actor--context').waitFor({state:'detached'});
 
-  // The question screen: the scene in a left card, the two choices in a right
-  // card, the question in the instruction panel; the stage timer is running.
-  assert.equal(await page.locator('.s1.lk-cols > .lk-card').count(),2);
-  assert.ok(await page.locator('.s1-visual.lk-card > .stage').isVisible());
-  assert.ok(await page.locator('.s1-answers.lk-card [data-ref="ask"]').isVisible());
-  assert.ok(await page.locator('.s1-answers.lk-card [data-ref="guess"]').isVisible());
-  const [left,right]=await Promise.all(['.s1-visual','.s1-answers'].map(s=>page.locator(s).boundingBox()));
-  assert.ok(left.x+left.width<=right.x,'scene card left of the choices card');
+  // The question screen (grid G1 of the formats layout): the question card on
+  // the left (the question, then the two options), the scene in a card on the
+  // right; the stage timer is running.
+  assert.equal(await page.locator('.s1.lk-g1 > .lk-qcard').count(),1);
+  assert.ok(await page.locator('.s1.lk-g1 > .s1-visual.s1-board > .stage').isVisible());
+  assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="ask"]').isVisible());
+  assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="guess"]').isVisible());
+  // layout boxes (the question card may still be sliding in)
+  assert.ok(await page.evaluate(()=>{const a=document.querySelector('.s1-answers'),v=document.querySelector('.s1-visual');return a.offsetParent===v.offsetParent&&a.offsetLeft+a.offsetWidth<=v.offsetLeft;}),'question card left of the scene card');
   assert.equal(await instruction(),QUESTION);
   assert.ok(await page.evaluate(()=>askAgain._debug.lesson.timer.running));
   assert.equal(await page.locator('.lk-hint').isVisible(),false,'no Hint before a wrong try');
@@ -132,7 +133,7 @@ try {
   await phase('rehearsal');
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await instruction(),SAY_IT);
-  assert.equal(await page.locator('.s1.lk-cols').count(),0,'the scene has the body again');
+  assert.equal(await page.locator('.s1.lk-g1 > .lk-qcard [data-ref="mic"]').count(),1,'"say it": the mic is in the question card, beside the scene');
   if (id === 'market') {
    assert.ok(await page.locator('.lk-hint').isVisible());
    await page.click('.lk-hint');

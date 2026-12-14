@@ -10,7 +10,13 @@
 //     onTimeUp,            // start the stage again (called from the "Time is up" pop-up)
 //     onRestart,           // optional: "Start again" in the pause pop-up
 //     sound,               // false: the kit makes no sound of its own (the opening's zoom)
+//     format,              // 'formats': the layout in LAYOUT-FORMATS (see README, "The formats layout")
+//     icon,                // a picture for the header, before the title (the stage's icon)
 //   });
+//
+// With format 'formats' there is no instruction strip: instruction(text) fills
+// every element marked data-lk-instr inside the stage (its question card or
+// board line), and feedback is a toast at the top of the screen.
 //
 //   const op = lesson.opening({ picture, narrator, text, start: 'Start', onStart, ratio });
 //   op.follow(() => audio.currentTime / audio.duration); // marks the word being said
@@ -33,7 +39,11 @@ export const LK_ICON = {
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const ARC = Math.PI * 25; // length of the half ring
+// The timer's half ring: the usual one, and the larger one of the formats layout.
+const RING = {
+  usual: { box: '0 0 56 30', d: 'M3 28 A25 25 0 0 1 53 28', r: 25 },
+  formats: { box: '0 0 76 42', d: 'M6 38 A32 32 0 0 1 70 38', r: 32 },
+};
 
 /** How long a feedback line stays before the screen moves on by itself (ms). */
 export function readTime(text) {
@@ -51,20 +61,25 @@ export function createLesson(app, opts = {}) {
     autoPause = true,
   } = opts;
   const cb = (name, ...a) => (typeof opts[name] === 'function' ? opts[name](...a) : undefined);
+  const formats = opts.format === 'formats';
+  const ring = formats ? RING.formats : RING.usual;
+  const ARC = Math.PI * ring.r; // length of the half ring
 
   app.classList.add('lk');
+  app.classList.toggle('lk--formats', formats);
   app.innerHTML = `
     <div class="lk-panel">
       <header class="lk-bar">
         <a class="lk-iconbtn lk-back" href="${esc(backUrl)}" aria-label="${esc(backLabel)}">${LK_ICON.back}</a>
         <ol class="lk-dots" aria-hidden="true"></ol>
+        ${opts.icon ? `<img class="lk-icon" src="${esc(opts.icon)}" alt="" draggable="false">` : ''}
         <h1 class="lk-title">${esc(title)}</h1>
         <div class="lk-tools">
-          <button class="lk-hint" type="button" hidden>${LK_ICON.bulb}<span>Hint</span></button>
+          <button class="lk-hint" type="button" hidden><span class="lk-hint__art">${LK_ICON.bulb}</span><span>Hint</span></button>
           <button class="lk-iconbtn lk-pause" type="button" aria-label="Pause">${LK_ICON.pause}</button>
           <button class="lk-iconbtn lk-listen" type="button" aria-label="Listen again" disabled>${LK_ICON.speaker}</button>
           <div class="lk-timer" role="timer" aria-label="Time left" hidden>
-            <svg viewBox="0 0 56 30" aria-hidden="true"><path class="lk-timer__track" d="M3 28 A25 25 0 0 1 53 28"/><path class="lk-timer__fill" d="M3 28 A25 25 0 0 1 53 28" stroke-dasharray="${ARC.toFixed(2)}" stroke-dashoffset="${ARC.toFixed(2)}"/></svg>
+            <svg viewBox="${ring.box}" aria-hidden="true"><path class="lk-timer__track" d="${ring.d}"/><path class="lk-timer__fill" d="${ring.d}" stroke-dasharray="${ARC.toFixed(2)}" stroke-dashoffset="${ARC.toFixed(2)}"/></svg>
             <span class="lk-timer__text"></span>
           </div>
         </div>
@@ -77,6 +92,7 @@ export function createLesson(app, opts = {}) {
   const $ = (s) => app.querySelector(s);
   const el = {
     panel: $('.lk-panel'),
+    back: $('.lk-back'),
     dots: $('.lk-dots'),
     title: $('.lk-title'),
     hint: $('.lk-hint'),
@@ -90,6 +106,8 @@ export function createLesson(app, opts = {}) {
     fb: $('.lk-fb'),
     modal: $('.lk-modal'),
   };
+  // formats: the feedback is a toast over the header, so it sits on the frame, not in the panel
+  if (formats) app.append(el.fb);
 
   // ---------- progress dots ----------
   let stepCount = steps;
@@ -112,6 +130,7 @@ export function createLesson(app, opts = {}) {
     el.timerFill.style.opacity = used > 0.02 ? '1' : '0'; // no lone round dot at the very start
     el.timerText.textContent = fmt(Math.ceil(left));
     el.timer.classList.toggle('is-low', left <= 30);
+    el.timer.classList.toggle('is-out', limit > 0 && left <= 0);
     el.timer.setAttribute('aria-label', `Time left: ${fmt(Math.ceil(left))}`);
   }
   function tick(now) {
@@ -283,15 +302,27 @@ export function createLesson(app, opts = {}) {
   // ---------- hint, listen ----------
   function showHint(on) {
     el.hint.hidden = !on;
+    placeToast(); // the Hint button changes the room the toast has
   }
   el.hint.addEventListener('click', () => cb('onHint'));
   el.listen.disabled = !opts.onListen;
   el.listen.addEventListener('click', () => cb('onListen'));
 
   // ---------- instruction, feedback ----------
+  let instrText = '';
   function instruction(text) {
+    instrText = text || '';
+    if (formats) {
+      // no strip: the stage's own question card (or board line) carries the words
+      el.instr.hidden = true;
+      app.querySelectorAll('[data-lk-instr]').forEach((n) => {
+        n.textContent = instrText;
+        n.hidden = !instrText;
+      });
+      return;
+    }
     el.instr.hidden = !text;
-    el.instr.querySelector('p').textContent = text || '';
+    el.instr.querySelector('p').textContent = instrText;
   }
   const TITLES = { good: 'That’s it!', fix: 'Not quite', shown: 'Here it is' };
   /** kind: 'good' | 'fix' | 'shown' | 'info'. title defaults to the guide's words. */
@@ -299,15 +330,41 @@ export function createLesson(app, opts = {}) {
     if (!kind) return clearFeedback();
     const k = kind === 'shown' ? 'fix' : kind;
     el.fb.dataset.kind = k;
-    el.fb.querySelector('.lk-fb__icon').innerHTML = k === 'good' ? LK_ICON.tick : k === 'fix' ? LK_ICON.bulb : LK_ICON.info;
+    el.fb.dataset.tone = kind; // 'shown' keeps its own colour in the formats toast
+    const icon = formats
+      ? { good: LK_ICON.tick, fix: LK_ICON.bulb, shown: LK_ICON.bulb }[kind] || LK_ICON.speaker
+      : k === 'good' ? LK_ICON.tick : k === 'fix' ? LK_ICON.bulb : LK_ICON.info;
+    el.fb.querySelector('.lk-fb__icon').innerHTML = icon;
     const head = title ?? TITLES[kind] ?? '';
     el.fb.querySelector('.lk-fb__text').innerHTML = `${head ? `<b>${esc(head)}</b>` : ''}${esc(text || '')}`;
+    if (formats) {
+      app.classList.add('lk--toast'); // the header's dots, icon and title step back
+      placeToast();
+    }
   }
   function clearFeedback() {
     delete el.fb.dataset.kind;
+    delete el.fb.dataset.tone;
     el.fb.querySelector('.lk-fb__icon').innerHTML = '';
     el.fb.querySelector('.lk-fb__text').innerHTML = '';
+    app.classList.remove('lk--toast');
   }
+  // The toast is centred on the screen and as wide as the gap between the
+  // progress dots and the first button on the right allows (14 px clear on each
+  // side), between 280 and 760 px.
+  function placeToast() {
+    if (!formats || !el.fb.dataset.kind) return;
+    const box = app.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    const leftOf = [el.dots, el.back].find((n) => n.offsetParent && n.getBoundingClientRect().width > 0);
+    const rightOf = [el.hint, el.pause].find((n) => !n.hidden && n.offsetParent);
+    const left = (leftOf ? leftOf.getBoundingClientRect().right : box.left) + 14;
+    const right = (rightOf ? rightOf.getBoundingClientRect().left : box.right) - 14;
+    const w = Math.max(280, Math.min(760, Math.floor(2 * Math.min(cx - left, right - cx))));
+    el.fb.style.width = `${Math.min(w, box.width - 16)}px`;
+  }
+  const onResize = () => placeToast();
+  if (formats) window.addEventListener('resize', onResize);
 
   // ---------- sound made here (no files): the opening's zoom ----------
   let actx = null;
@@ -386,6 +443,8 @@ export function createLesson(app, opts = {}) {
       main.style.setProperty('--lk-open-r', String(r));
     };
     setPicture(picture, ratio);
+    // formats: the picture runs the full width at the top and she stands on it
+    if (formats) pic.append(guide);
     if (narrator) {
       home = { parent: narrator.parentNode, next: narrator.nextSibling };
       guide.append(narrator);
@@ -556,6 +615,12 @@ export function createLesson(app, opts = {}) {
       paintDots();
     },
     instruction,
+    /** The instruction's words now ('' for none). */
+    get instructionText() {
+      return instrText;
+    },
+    /** True for the formats layout (LAYOUT-FORMATS). */
+    formats,
     feedback,
     clearFeedback,
     showHint,
@@ -581,6 +646,7 @@ export function createLesson(app, opts = {}) {
       timer.stop();
       cancelWaits();
       document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('resize', onResize);
     },
   };
 }

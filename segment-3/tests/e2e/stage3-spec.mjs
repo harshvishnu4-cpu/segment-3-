@@ -100,12 +100,19 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   check('starts before "Start"', s.phase === 'boot');
   check('the opening scene is shown: the narrator on the left, the corridor in a frame, her words, Start', await page.evaluate(() => {
     const o = document.querySelector('.lk-open');
-    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic img').src.startsWith('data:image')
+    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image')
       && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start');
   }));
   check('the header: Back, seven dots, the title, Pause, the timer', await page.evaluate(() => !!document.querySelector('.lk-back') && document.querySelectorAll('.lk-dots li').length === 7
     && document.querySelector('.lk-title').textContent === 'Find Room 12' && !!document.querySelector('.lk-pause') && !document.querySelector('.lk-timer').hidden));
-  check('no Hint before a wrong try, and Listen is off', !s.hintShown && await page.evaluate(() => document.querySelector('.lk-listen').disabled));
+  check('the formats layout (LAYOUT-FORMATS): the stage icon in the header, content 1160 wide, grid G3 (board line, task line, plan)', await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const body = r('.lk-body'), line = r('.g3-board'), task = r('.g3-task'), plan = r('.g3-plan');
+    return document.querySelector('#app').classList.contains('lk--formats') && /room-12\.svg$/.test(document.querySelector('.lk-icon').src)
+      && Math.round(body.width) === 1160 && line.top >= body.top - 1 && line.bottom <= task.top && task.bottom <= plan.top && Math.abs(plan.bottom - body.bottom) < 2
+      && getComputedStyle(document.querySelector('.g3-board')).backgroundColor === 'rgb(14, 26, 64)' && !!document.querySelector('.g3-board [data-lk-instr]');
+  }));
+  check('no Hint before a wrong try, and Listen is off',!s.hintShown && await page.evaluate(() => document.querySelector('.lk-listen').disabled));
   check('the timer waits for the game to begin', !s.timerRunning && s.timeLeft === 270, `${s.timerRunning} ${s.timeLeft}`);
   check('uses the generated Ananya sprite', s.drawnSprite === false);
   const camHeight = () => page.evaluate(() => window.stage3.screen().cameraHeight);
@@ -388,10 +395,13 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
     const game = document.querySelector('.g3-visual').getBoundingClientRect();
     const moves = document.querySelector('.g3-moves').getBoundingClientRect();
     const fb = document.querySelector('.lk-fb').getBoundingClientRect();
+    const line = document.querySelector('.g3-board').getBoundingClientRect();
+    const ask = document.querySelector('.ask').getBoundingClientRect();
     return !hit(game, moves) && !hit(moves, fb) && moves.bottom <= innerHeight && moves.right <= innerWidth
-      && [...document.querySelectorAll('.pad-btn'), document.querySelector('.ask')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= moves.left - 1 && r.right <= moves.right + 1 && r.top >= moves.top - 1 && r.bottom <= moves.bottom + 1; });
+      && [...document.querySelectorAll('.pad-btn')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= moves.left - 1 && r.right <= moves.right + 1 && r.top >= moves.top - 1 && r.bottom <= moves.bottom + 1; })
+      && ask.left >= line.left - 1 && ask.right <= line.right + 1 && ask.top >= line.top - 1 && ask.bottom <= line.bottom + 1 && ask.right <= innerWidth;
   });
-  check('the moves card sits beside or under the game, inside the screen, with every button inside it', clear);
+  check('the moves card sits beside or under the game, inside the screen, with every walking button inside it; Ask again is on the board line', clear);
   await page.evaluate(() => window.stage3.jump('ROOMS'));
   await sleep(1200);
   const overlap = await page.evaluate(() => {

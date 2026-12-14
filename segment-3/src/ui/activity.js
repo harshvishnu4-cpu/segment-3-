@@ -1,11 +1,13 @@
 // Activity controller: wires the state machine to the DOM, the single audio
 // manager and the microphone manager.
 //
-// The screen layout is the shared lesson kit (shared/lesson/lesson.js): the
-// header (back to the learning path, one dot per situation, title, Hint, Pause,
-// Listen and the stage timer), the instruction panel and the feedback bar. The
-// 16:9 scene sits in the kit's body; on the question screen it moves into a
-// left card with the two choices in a right card.
+// The screen layout is the shared lesson kit (shared/lesson/lesson.js) in its
+// formats layout (LAYOUT-FORMATS): the header (back to the learning path, one
+// dot per situation, the stage icon, title, Hint, Pause, Listen and the stage
+// timer) and the feedback toast at the top. The 16:9 scene sits in the kit's
+// body; on the question and the "say it" screens the body is grid G1: the
+// question card on the left (the question, then the two options or the mic and
+// Done) and the scene in a card on the right.
 //
 // Screens move on by themselves once their line has been heard (or, without
 // sound, read). The only buttons inside the stage are Tap to listen / Start on
@@ -42,7 +44,8 @@ const QUESTION_PHASES = [P.DECISION, P.FEEDBACK];
 const NARRATOR_PHASES = [P.INTRO, P.WRAP, P.COMPLETE];
 
 // The kit's body holds this. `.s1` is the scene alone ("scene" layout) or, on
-// the question screen, two kit cards side by side ("question" layout).
+// the question and "say it" screens, the kit's grid G1 ("question" layout): the
+// question card first (it shows on the left), the scene card on the right.
 const BODY = `
 <div class="s1" data-layout="scene">
   <div class="s1-visual" data-ref="visual">
@@ -71,20 +74,12 @@ const BODY = `
     <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-ref="listenText"></span>
   </div>
 
-  <div class="rehearsal" data-ref="rehearsal" data-anim="rise" hidden>
-    <button type="button" class="mic-btn" data-ref="mic">${icons.mic}</button>
-    <p class="rehearsal__status" data-ref="micStatus"></p>
-    <div class="rehearsal__extra">
-      <button type="button" class="btn secondary small" data-ref="playback" data-anim="pop" hidden>${icons.play}<span>Hear my try</span></button>
-    </div>
-  </div>
-
   <div class="done-card" data-ref="doneCard" data-anim="pop" hidden>
     <p class="done-card__title">Well done!</p>
     <p>You practised asking again in three places.</p>
     <div class="done-card__actions">
-      <a class="btn primary" href="${BACK_URL}" data-ref="toPath">Learning path</a>
-      <button type="button" class="btn secondary" data-ref="again">Play again</button>
+      <a class="lk-btn" href="${BACK_URL}" data-ref="toPath">Learning path</a>
+      <button type="button" class="lk-btn lk-btn--ghost" data-ref="again">Play again</button>
     </div>
   </div>
 
@@ -93,20 +88,31 @@ const BODY = `
     <button type="button" class="btn secondary small" data-ref="skip"></button>
   </div>
 
-  <button type="button" class="btn primary stage-primary" data-ref="primary" hidden><span>Done</span></button>
-
   <section class="transcript" id="transcript-panel" data-ref="transcript" data-anim="drop" aria-label="Transcript" hidden></section>
   <div class="veil" data-ref="veil" aria-hidden="true"></div>
   <div class="sr-only" aria-live="polite" data-ref="live"></div>
 </div>
   </div>
-  <div class="lk-card s1-answers" data-ref="answers" data-anim="card" hidden>
-    <p class="s1-answers__label" id="s1-choose">${CHOOSE_LABEL}</p>
-    <div class="s1-choices" data-ref="choices" role="group" aria-labelledby="s1-choose" aria-describedby="s1-question">
-      <button type="button" class="choice" data-ref="ask" data-choice="ask" aria-pressed="false"><span class="choice__icon">${icons.question}</span><span class="choice__text"><span>Ask again</span><small class="choice__tag" data-ref="askTag"></small></span></button>
-      <button type="button" class="choice" data-ref="guess" data-choice="guess" aria-pressed="false"><span class="choice__icon">${icons.shrug}</span><span class="choice__text"><span>Guess</span><small class="choice__tag" data-ref="guessTag"></small></span></button>
+  <div class="lk-qcard s1-answers" data-ref="answers" data-anim="card" hidden>
+    <p class="lk-q s1-q" data-lk-instr hidden></p>
+    <div class="s1-ask" data-ref="askBlock">
+      <p class="lk-help s1-answers__label" id="s1-choose">${CHOOSE_LABEL}. Tap one answer.</p>
+      <div class="lk-opts s1-choices" data-ref="choices" role="group" aria-labelledby="s1-choose" aria-describedby="s1-question">
+        <button type="button" class="lk-opt s1-choice" data-ref="ask" data-choice="ask" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">A</span><span class="choice__text"><span>Ask again</span><small class="choice__tag" data-ref="askTag"></small></span></button>
+        <button type="button" class="lk-opt s1-choice" data-ref="guess" data-choice="guess" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">B</span><span class="choice__text"><span>Guess</span><small class="choice__tag" data-ref="guessTag"></small></span></button>
+      </div>
+      <p class="sr-only" id="s1-question">${QUESTION}</p>
     </div>
-    <p class="sr-only" id="s1-question">${QUESTION}</p>
+    <div class="s1-say" data-ref="rehearsal" hidden>
+      <div class="s1-mic-row">
+        <button type="button" class="s1-mic" data-ref="mic">${icons.mic}</button>
+        <p class="s1-status" data-ref="micStatus" aria-live="polite"></p>
+      </div>
+      <div class="s1-say__actions">
+        <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
+        <button type="button" class="lk-btn" data-ref="primary" hidden><span>Done</span></button>
+      </div>
+    </div>
   </div>
 </div>`;
 
@@ -133,6 +139,8 @@ export function createActivity(root, config = {}) {
   // ---------- the shared lesson layout ----------
   const lesson = createLesson(root, {
     title: TITLE,
+    format: 'formats',
+    icon: './src/assets/art/path/ask-again.svg',
     backUrl: BACK_URL,
     steps: SITUATIONS.length,
     timeLimit: config.limitSeconds || TIMING.stageLimitS,
@@ -264,6 +272,10 @@ export function createActivity(root, config = {}) {
         break;
       case P.DECISION:
         lesson.timer.start(); // the timer starts at the first question (after the opening)
+        // the options come in one by one
+        r.choices.classList.remove('is-entering');
+        void r.choices.offsetWidth;
+        r.choices.classList.add('is-entering');
         break;
       case P.FEEDBACK:
         // Right or wrong goes to the feedback bar; the narrator says it, then the screen moves on.
@@ -840,14 +852,17 @@ export function createActivity(root, config = {}) {
     lesson.setListen(Boolean(listenLine()));
     lesson.setListening(ui.playing || ui.playbackActive);
 
-    // ---- layout: the scene alone, or the scene card beside the choices card ----
-    const layout = asking ? 'question' : 'scene';
+    // ---- layout: the scene alone, or grid G1 (the question card, then the scene card) ----
+    const saying = ph === P.REHEARSAL;
+    const layout = asking || saying ? 'question' : 'scene';
     if (wrap.dataset.layout !== layout) {
       wrap.dataset.layout = layout;
-      wrap.classList.toggle('lk-cols', asking);
-      r.visual.classList.toggle('lk-card', asking);
+      wrap.classList.toggle('lk-g1', layout === 'question');
+      r.visual.classList.toggle('s1-board', layout === 'question');
     }
-    show(r.answers, asking);
+    show(r.answers, asking || saying);
+    r.askBlock.hidden = !asking;
+    r.choices.classList.toggle('is-done', ph === P.FEEDBACK);
 
     stage.dataset.phase = ph;
     stage.classList.toggle('is-playing', ui.playing);
