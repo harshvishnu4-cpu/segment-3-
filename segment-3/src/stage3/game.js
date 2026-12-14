@@ -1019,7 +1019,7 @@ async function boot() {
       silent: audio.silent, drawnSprite: player.drawn,
       opening: !!op, wrongs, hintShown: !lesson.els.hint.hidden, pointing: ui.pointing,
       timeLeft: Math.round(lesson.timer.left), timerRunning: lesson.timer.running, paused: lesson.isPaused(),
-      instruction: lesson.els.instr.hidden ? '' : lesson.els.instr.textContent.trim(),
+      instruction: lesson.instructionText,
       feedback: lesson.els.fb.dataset.kind ? { kind: lesson.els.fb.dataset.kind, text: lesson.els.fb.textContent.trim() } : null,
     }),
     hasFloor,

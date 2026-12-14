@@ -33,9 +33,9 @@ const st = (p = page) => p.evaluate(() => window.stage2.getState());
 const until = (s, t = 45000, p = page) => p.waitForFunction((x) => window.stage2.getScene() === x, s, { timeout: t });
 const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
 const fb = (p = page) => p.evaluate(() => { const f = document.querySelector('.lk-fb'); return { kind: f.dataset.kind || '', title: f.querySelector('b')?.textContent || '', text: f.querySelector('.lk-fb__text').textContent }; });
-const instr = (p = page) => p.evaluate(() => { const i = document.querySelector('.lk-instr'); return i.hidden ? null : i.textContent.trim(); });
+const instr = (p = page) => p.evaluate(() => { const i = document.querySelector('.s2 [data-lk-instr]'); return !i || i.hidden || !i.offsetParent ? null : i.textContent.trim(); }); // the question card's first line (no instruction strip)
 const dots = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk-dots li')].map(d => d.className.includes('is-current') ? 'C' : d.className.includes('is-done') ? 'D' : '.').join(''));
-const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk button, .lk .lk-card, .lk .stage')].filter(e => e.offsetParent).map(e => [e.dataset.ref || e.className, getComputedStyle(e).boxShadow]).filter(([, s]) => /\) 0px [1-9][\d.]*px 0px/.test(s)));
+const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .lk-qcard, .lk .s2-board, .lk .stage, .lk .lk-opt')].filter(e => e.offsetParent).map(e => [e.dataset.ref || e.className, getComputedStyle(e).boxShadow]).filter(([, s]) => /\) 0px [1-9][\d.]*px 0px/.test(s)));
 
 // ---------- the lesson frame ----------
 check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
@@ -43,7 +43,7 @@ if (await page.locator('.lk-start').isVisible().catch(() => false)) await page.l
 await page.waitForTimeout(1500); await shot('s01-intro');
 check('S01 is the opening scene: the narrator on the left, the corridor in a frame, her words under it', await page.evaluate(() => {
   const o = document.querySelector('.lk-open');
-  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic img').src)
+  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src)
     && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
 }));
 check('S01: the word being said is marked', await page.evaluate(() => document.querySelectorAll('.lk-open__words .is-said').length === 1));
@@ -62,11 +62,11 @@ check('Part A captions are fragments only', caps.size >= 3 && [...caps].every(c 
 // ---------- the choice: scene card left, choices card right ----------
 await until('decision'); await page.waitForTimeout(600); await shot('s03-decision');
 check('S03: the instruction panel asks the question', (await instr()) === 'Do you guess, or ask again?', await instr());
-check('S03: two cards, the scene on the left and both choices on the right', await page.evaluate(() => { const w = document.querySelector('.s2'); const v = document.querySelector('.s2-visual').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); return w.classList.contains('lk-cols') && document.querySelector('.s2-visual').classList.contains('lk-card') && v.right <= a.left && g.left >= a.left && g.width > 0; }));
+check('S03: grid G1, the question card (question and both options) on the left and the scene card on the right', await page.evaluate(() => { const w = document.querySelector('.s2'); const v = document.querySelector('.s2-visual').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); return w.classList.contains('lk-g1') && document.querySelector('.s2-answers').classList.contains('lk-qcard') && document.querySelector('.s2-visual').classList.contains('s2-board') && a.right <= v.left && g.left >= a.left && g.right <= a.right && g.width > 0; }));
 const sizes = await page.evaluate(() => ['guess','ask'].map(r => { const e = document.querySelector(`[data-ref="${r}"]`).getBoundingClientRect(); const c = getComputedStyle(document.querySelector(`[data-ref="${r}"]`)); return [Math.round(e.width), Math.round(e.height), c.backgroundColor, c.borderColor].join('|'); }));
 check('choices have equal prominence', sizes[0] === sizes[1], sizes.join(' vs '));
 check('S03: no Hint before a wrong try; the feedback bar is empty', !(await st()).hintShown && (await fb()).kind === '');
-check('no solid lips under buttons or cards', (await lips()).length === 0, JSON.stringify(await lips()));
+check('no solid lips under the cards or the options (only buttons stand on a lip in the formats layout)', (await lips()).length === 0, JSON.stringify(await lips()));
 await page.waitForTimeout(3000); check('decision does not advance by itself', (await st()).sceneId === 'decision');
 await page.locator('.lk-listen').click(); await page.waitForTimeout(1200);
 check('Listen on the choice plays the fast directions again and stays on the choice', (await st()).sceneId === 'decision' && await page.evaluate(() => document.querySelector('.lk-listen').classList.contains('is-on')));

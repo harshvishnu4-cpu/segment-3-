@@ -6,6 +6,12 @@ walking game (Stage 3, Find Room 12) included. It follows the
 instruction on top, the visual on the left and the answers on the right, a
 feedback bar at the bottom, and no Next buttons.
 
+**Segment 3 uses the kit's formats layout** (section 7), which follows the
+later, exact spec "Segment 6 · Layout Formats" (LAYOUT-FORMATS): 1280 × 720
+screens, the question card on the left and what the learner looks at on the
+right, a feedback toast at the top, no instruction strip. Segment 7 keeps the
+layout described in sections 1 to 6.
+
 Files:
 
 | File | What it is |
@@ -234,3 +240,56 @@ The orbit of segments sits in the same navy frame and light panel; the open
 segments are navy planets, and the numbers are in Outfit. Segment 7 is hidden
 for now (`SHOW_SEGMENT_7` in `home/registry.js` and `dev/dev-menu.js`): its
 planet shows as not open yet, and its pages stay in `segment-7/`.
+
+## 7. The formats layout (Segment 3)
+
+`createLesson(app, { format: 'formats', icon })` switches the kit to the
+screens of the "Segment 6 · Layout Formats" spec (LAYOUT-FORMATS). The class
+`lk--formats` on the root carries every difference, so Segment 7 is untouched.
+Sizes below are at the spec's design size, 1280 × 720.
+
+```
+0                                                                                  1280
+┌──────────────────────────────── frame #0E1A40 ─────────────────────────────────────┐ 0
+│ ┌──────────────────────── panel #F3F4F6, r28 (10 px inset) ────────────────────────┐ │ 10
+│ │  (‹) ▬•• [icon] Stage title          [ toast ]       [Hint] (❚❚) (🔊)  ◠3:56◠     │ │ 24–88
+│ │  ┌──────────────────────── content 1160 × 586 ──────────────────────────────┐   │ │ 96
+│ │  │  G1: question card 445 │ 24 │ visual card 691                            │   │ │
+│ │  │  G3: board line 50 · task line 25 · plan (the rest)                       │   │ │
+│ │  └──────────────────────────────────────────────────────────────────────────┘   │ │ 682
+│ └──────────────────────────────────────────────────────────────────────────────────┘ │ 710
+└──────────────────────────────────────────────────────────────────────────────────────┘ 720
+```
+
+| Part | Format |
+|---|---|
+| Panel | Padding 14 top, 28 bottom; the content column is at most 1160 wide and centred (sides `max(20px, (100% − 1160px) / 2)`), 8 px under the header. Text sizes follow `--lf-rem` = `clamp(16px, .42vw + 11.5px, 21px)` (16.876 px at 1280). |
+| Header | Back, Pause and Listen are 38 px white circles. Dots 10 px, 7 apart: current 24 × 10 navy, done `#22A35A`, others `#D9DCE2`. The stage icon (`icon`) is 38 px, before the title (1.45 rem, 700, −0.02 em, `#16181D`). |
+| Hint | After the first wrong try: a white pill 46 high, blue edge `0 0 0 1.5px #C7D2FE, 0 3px 0 #C7D2FE`, "Hint" 16 px w900 `#3557C5`. The bulb on a soft blue disc stands where the Swiftee bird goes (no art yet). |
+| Timer | A half ring 76 × 42 (`M6 38 A32 32 0 0 1 70 38`, stroke 4, track `#D9DCE2`, fill navy) with the time under its centre (1 rem, 750). Last 30 s: `#F59E0B`, text `#B45309`. At 0: `#E2262D`. |
+| Instruction | No strip. `instruction(text)` fills every element marked `data-lk-instr` in the stage (the question card's first line, or Stage 3's board line) and hides it when there is no text. `lesson.instructionText` reads it back. |
+| Feedback | A toast at the top centre, 8 px from the top, over the header: as wide as the gap between the dots and the first button on the right allows (14 px clear each side, 280–760 px; 575 at 1280). White at 94 %, r22. A 46 px badge: tick on `#16A34A` (That's it!), bulb on `#F5B82E` (Not quite), bulb on `#3557C5` (Here it is), speaker on `#8B909C` (info). While it shows, the header's dots, icon and title fade out. The markup is the same `.lk-fb` (`data-kind` as before, plus `data-tone`). Segment 3 keeps moving on by itself, so the toast has no "Next question" button. |
+| Buttons | `.lk-btn`: navy pill, h56, padding 14 × 28, 1.1 rem w650, lip `0 4px 0 #060C22`; hover up 1 px (lip 5), press down 3 px (lip 1). `.lk-btn--ghost`: white with a light ring and lip. |
+| Pop-ups | Overlay `rgba(10,12,18,.55)`; card r28, padding 28, at most 420 wide; 96 px art; title 1.5 rem; text `#3B3F4A`; buttons centred, 10 apart. |
+| Opening scene | The picture across the whole content width at the top (r28), the narrator standing on it (centred at 21 % from the left, 6 % up, 66 % of its height), her words under it (1.35 rem, `#333`, the word being said in `#DCE5FF` / `#1E3A8A`), then Start as a primary button. It still zooms into the stage. |
+
+Grids and parts for the stage's own content (any page may use them):
+
+| Class | What it is |
+|---|---|
+| `.lk-g1` | Grid G1: `minmax(0,1fr) minmax(0,1.55fr)`, gap 24 (445 and 691 at 1280). |
+| `.lk-qcard` | The question card (first in G1, `order: -1`): white, r28, padding 16 × 20, ring `0 0 0 1px #E7E9EE`; flex column. |
+| `.lk-boardcard` | The card on the right: white, r22, padding 22/26/16, board shadow. |
+| `.lk-g3`, `.lk-boardline`, `.lk-boardline__tag`, `.lk-boardline__text`, `.lk-task` | Grid G3: the navy board line (h50, r20, a white-on-navy tag pill and the sentence), the task line (1.1 rem, 600) and the plan (the rest). |
+| `.lk-teach` | Grid G4: one teaching card (r28, teaching shadow). |
+| `.lk-q`, `.lk-help` | The question (1.3 rem, 600) and its help line (0.95 rem, 500, `#6A7080`). |
+| `.lk-opts`, `.lk-opt`, `.lk-opt__key` | Answer options: 54 high, r16, 1 px `#E7E9EE`, a 30 px letter chip (r9, `#EEF0F4`). States: `is-right` (`#DCF6E6`, `#136C3E`, chip `#16A34A`), `is-wrong` (`#FDF1F1`, `#E7A9A9`, `#8F2A2A`, chip `#D1495B`), `is-answer` (glows `inset 0 0 0 4px #F5B82E` three times), `is-hint` (amber pulse). `.lk-opts.is-entering` brings them in one by one; `.lk-opts.is-done` fades the others to 55 %. |
+
+How Segment 3 uses it:
+
+| Stage | Layout |
+|---|---|
+| Stage 1 · Ask Again | Scene screens: the 16:9 scene alone. The question, "Not quite / That's it" and "Say it" screens: G1, the question card (the question, then options A Ask again / B Guess, or the mic, "Hear my try" and Done) and the scene card. |
+| Stage 2 · The Senior's Directions | The same: G1 on the choice and the practice screens (options A Guess / B Ask again, or the phrase and the mic). |
+| Stage 3 · Find Room 12 | G3: the board line ("Your task" and the instruction, with Ask again on its right), the task line (how to move) and the plan (the game across the whole width). The four walking buttons float in the plan's bottom-right corner; on phones they sit under (upright) or beside (on its side) the game. |
+| Learning path | `body.path-page--formats` (in `segment-3/src/styles/path.css`): the stages screen (F1) in the navy frame: the list column 400 wide and the overview card (stage name 53.76 px, description 26 px, stat boxes on `#F7F8FA`, Start 68 high, the icon on a white tile tilted −8° inside the two rings). |

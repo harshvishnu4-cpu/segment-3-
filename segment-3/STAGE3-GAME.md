@@ -1,5 +1,7 @@
 # Find Room 12 (Segment 3 · Stage 3)
 
+> **Changed on 14 December 2026: the formats layout.** Segment 3 now uses the lesson kit's formats layout (`shared/lesson/README.md`, section 7), built to the "Segment 6 · Layout Formats" spec: 1280 × 720 screens, the stage icon in the header, 38 px round buttons, a larger half-ring timer, no instruction strip (the words are the first line of the question card, or of Stage 3's navy board line), feedback as a toast at the top of the screen, navy pill buttons on a dark lip, and grid G1 (question card left, scene card right) on the question and practice screens of Stages 1 and 2. Stage 3 uses grid G3: board line, task line and the game across the whole width with the walking buttons floating in its bottom-right corner. The opening scene puts the picture across the top with the narrator standing on it. Where this file says instruction panel, feedback bar, the scene card on the left or the moves card on the right, read the formats layout instead.
+
 A listening game. The learner hears a senior student's directions once ("Go straight. Take the second left. Then take the first right. Look for Room 12.") and then walks Ananya through a college corridor to Room 12. The camera sits behind her (third person) and turns with her, so "left" and "right" on screen are her own left and right.
 
 Built with three.js (the map and Ananya), GSAP (motion) and plain HTML, CSS and JavaScript. There is no build step.
@@ -35,7 +37,7 @@ Then open <http://localhost:5173/segment-3/stage3.html>, or the learning path at
 | Back (top left) | Goes to the learning path, `path.html` |
 | Continue (end card) | Marks the stage done on the learning path (`markDone('stage3')` from `src/path/stages.js`), fires the `window` event `game:complete` once with `{ gameId: 'find-room-12', stars }`, and goes to the learning path |
 | Arriving from the learning path | Its navy launch cover ("Stage 3", "Find Room 12") lifts away (`liftCover` in `src/ui/motion.js`). With reduced motion it is never shown |
-| Screen | The shared lesson layout (`shared/lesson/`): header with Back, seven dots (the six turnings and the doors), the title, Hint, Pause, Listen and the timer; the instruction panel; the game card and the moves card; the feedback bar. It begins with the layout's opening scene |
+| Screen | The shared lesson kit's formats layout (`shared/lesson/README.md`, section 7), grid G3: header with Back, seven dots (the six turnings and the doors), the stage icon, the title, Hint, Pause, Listen and the timer; the navy board line ("Your task", the instruction, Ask again); the task line (how to move); the game across the whole width with the walking buttons floating in its bottom-right corner; feedback in the toast at the top. It begins with the layout's opening scene |
 | Offline | `src/offline.js` registers the segment's service worker; `sw.js` lists every file of the game (`node tools/refresh-file-lists.mjs`) |
 | Dev menu | Jumps to Start, Junctions 1 to 5, the rooms and the end (`dev/dev-menu.js`, key `s3-3`) |
 | Learning path card | "Play · 3 ± 1 min", "7 turns to choose" and "4½ min time limit" (`fact` in `src/path/stages.js`; the limit is 1.5 × the minutes) |
@@ -63,7 +65,7 @@ Since 10 December 2026 the game sits in the shared lesson layout, like every oth
 | Doors are taller | 2.4 units for room doors and 2.2 for side doors (1.5 and 1.3 in STAGE3.md), so they read as doors beside a full-body character. |
 | Room boards are labels | They are not buttons. They appear when she reaches the doors. |
 | Praise does not stop her | A green message appears at once; its spoken line waits for any line already playing. |
-| The lesson layout | As STAGE3.md describes: the header (dots, Hint, Pause with "Start again", Listen, the timer), the instruction panel and the feedback bar. The walking buttons and Ask again are in a white card to the right of the game (under it on an upright phone), and the stage begins with the opening scene. |
+| The lesson layout | The kit's formats layout, grid G3: the header (dots, the stage icon, Hint, Pause with "Start again", Listen, the timer), the navy board line with the instruction and Ask again, the task line, and the game across the whole width. The walking buttons float in the game's bottom-right corner (under the game on an upright phone, beside it on a phone held sideways); feedback is the toast at the top. The stage begins with the opening scene. |
 
 ## Sound
 
@@ -89,7 +91,7 @@ Paths are from `segment-3/`.
 | `src/stage3/camera.js` | The third-person camera: follow, timed glide, map position to screen position |
 | `src/stage3/audio.js` | One voice at a time: clip, then device voice, then silence; Pause holds it |
 | `src/stage3/sfx.js` | Footsteps and the door sound |
-| `src/stage3/ui.js` | The lesson layout around the game (`createLesson`), the game card and everything over the map, and the moves card |
+| `src/stage3/ui.js` | The lesson layout around the game (`createLesson` with `format: 'formats'`), the board line, the task line, the game and everything over the map, and the floating walking buttons |
 | `src/styles/stage3.css` | Styles: the two cards, the walking buttons, the map's signs and boards, the ending and the launch cover (it loads `shared/lesson/lesson.css` first) |
 | `src/assets/art/stage3/` | Ananya's sprite sheet (`ananya-sheet.webp`, `ananya.json`), her six-frame reach-and-push strip for the door (`ananya-door.webp`), the two ending pictures, and `props/` (door, window, lockers and the other corridor pictures) |
 | `src/assets/audio/stage3/` | The 20 recorded lines and `clips.json` |

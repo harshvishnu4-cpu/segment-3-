@@ -1,11 +1,13 @@
 // The page around the map and the HTML over it. The frame is the shared lesson
-// kit (shared/lesson/lesson.js), as in every other stage: its header holds Back,
-// one progress dot per decision, the title, Hint, Pause (with "Start again"),
-// Listen and the stage timer; its instruction panel says what to do; its
-// feedback bar says "That's it!", "Not quite" or "Here it is". The body has two
-// white cards: the game on the left (the map with its signs, room boards,
-// stars, the ending pictures and end card) and Ananya's moves on the right
-// (the four walking buttons and Ask again).
+// kit (shared/lesson/lesson.js) in its formats layout (LAYOUT-FORMATS, grid G3
+// "board line + plan"): the header holds Back, one progress dot per decision,
+// the stage icon, the title, Hint, Pause (with "Start again"), Listen and the
+// stage timer; feedback ("That's it!", "Not quite", "Here it is") is the kit's
+// toast at the top. The body, top to bottom: the navy board line (what to do,
+// and Ask again), the task line (how to move), and the plan: the game across
+// the whole width (the map with its signs, room boards, stars, the ending
+// pictures and end card) with Ananya's four walking buttons floating in its
+// bottom-right corner (under the game, on phones).
 
 import { gsap as GSAP } from '../../lib/gsap.min.js';
 import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
@@ -34,10 +36,19 @@ const PRAISE = /^(That’s right!|Good!|Well done!|Great!|Excellent!)\s*/;
 export const praiseless = (text) => text.replace(PRAISE, '');
 
 export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions }) {
-  const lesson = createLesson(root, { title: 'Find Room 12', steps: 7, ...lessonOptions });
+  const lesson = createLesson(root, {
+    title: 'Find Room 12', steps: 7, format: 'formats', icon: './src/assets/art/path/room-12.svg', ...lessonOptions,
+  });
   lesson.body.innerHTML = `
-    <div class="g3">
-      <div class="lk-card g3-visual">
+    <div class="g3 lk-g3">
+      <div class="lk-boardline g3-board">
+        <span class="lk-boardline__tag">Your task</span>
+        <p class="lk-boardline__text" data-lk-instr hidden></p>
+        <button class="g3-ask ask" type="button" disabled>${ICON.speaker}<span>Ask again</span></button>
+      </div>
+      <p class="lk-task g3-task pad-tip"></p>
+      <div class="g3-plan">
+      <div class="g3-visual">
         <section class="stage" aria-label="Find Room 12: a listening game">
           <canvas class="map" aria-hidden="true"></canvas>
           <div class="layer signs" aria-hidden="true"></div>
@@ -64,7 +75,7 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
           <div class="sr-only" aria-live="polite"></div>
         </section>
       </div>
-      <div class="lk-card g3-moves">
+      <div class="g3-moves">
         <p class="g3-moves__label" id="g3-moves-label">Guide Ananya</p>
         <div class="pad is-locked" role="group" aria-labelledby="g3-moves-label">
           <div class="pad-grid">
@@ -73,9 +84,8 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
             <div class="pad-item" data-at="round"><button class="pad-btn" type="button" data-key="ArrowDown" aria-label="Turn round" tabindex="-1">${ICON.round}<span class="pad-cap">Turn round</span></button></div>
             <div class="pad-item" data-at="right"><button class="pad-btn" type="button" data-key="ArrowRight" aria-label="Turn right" tabindex="-1">${ICON.right}<span class="pad-cap">Turn right</span></button></div>
           </div>
-          <p class="pad-tip"></p>
         </div>
-        <button class="lk-btn lk-btn--ghost ask" type="button" disabled>${ICON.speaker}<span>Ask again</span></button>
+      </div>
       </div>
     </div>`;
 
