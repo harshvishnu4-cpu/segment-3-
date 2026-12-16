@@ -62,7 +62,9 @@ const walk = (p) => {
 };
 SITE.forEach(walk);
 // the screen layout shared by every segment lives beside this folder (../shared)
-files.push('../shared/lesson/lesson.css', '../shared/lesson/lesson.js');
+files.push('../shared/lesson/lesson.css', '../shared/lesson/lesson.js', '../shared/lesson/swiftee.js');
+// Swiftee's sprite sheets (Segment 5's look)
+for (const f of readdirSync(join(root, '../shared/lesson/swiftee')).sort()) if (f.endsWith('.webp')) files.push(`../shared/lesson/swiftee/${f}`);
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(join(root, f)));
 const version = hash.digest('hex').slice(0, 10);

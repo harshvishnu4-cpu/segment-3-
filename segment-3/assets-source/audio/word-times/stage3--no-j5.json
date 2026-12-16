@@ -1,0 +1,42 @@
+[
+ {
+  "text": "This",
+  "start": 0.2,
+  "end": 0.32
+ },
+ {
+  "text": "is",
+  "start": 0.38,
+  "end": 0.46
+ },
+ {
+  "text": "the",
+  "start": 0.5,
+  "end": 0.6
+ },
+ {
+  "text": "first",
+  "start": 0.66,
+  "end": 0.92
+ },
+ {
+  "text": "right.",
+  "start": 1.02,
+  "end": 1.24
+ },
+ {
+  "text": "Turn",
+  "start": 1.36,
+  "end": 1.56
+ },
+ {
+  "text": "right",
+  "start": 1.64,
+  "end": 1.8
+ },
+ {
+  "text": "here.",
+  "start": 1.86,
+  "end": 2.08
+ }
+]

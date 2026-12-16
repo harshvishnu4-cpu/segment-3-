@@ -20,14 +20,20 @@ mkdirSync(CACHE, { recursive: true });
 const KEY = /^ELEVENLABS_API_KEY=(.+)$/m.exec(readFileSync(join(root, '.env'), 'utf8'))?.[1].trim();
 const force = process.argv.includes('--force');
 
-// key -> [finished clip, the words shown on screen]. Stage 3's lines are in
-// src/stage3/game.js (LINES); keep these two in step with it.
+// Stage 3's narrator lines, read from scripts/make-stage3-audio.mjs (the same
+// words as LINES in src/stage3/game.js) without running that script.
+const S3 = Object.fromEntries(
+  [...readFileSync(join(root, 'scripts/make-stage3-audio.mjs'), 'utf8').matchAll(/^\s*'?([\w-]+)'?:\s*\['narrator',\s*'((?:[^'\\]|\\.)*)'\]/gm)].map((m) => [m[1], m[2]]),
+);
+// key -> [finished clip, the words shown on screen]: the opening, the
+// situations' introductions, the feedback and the wrap-up (Segment 5's look
+// marks each word as she says it).
 const ENTRIES = {
-  ...Object.fromEntries(INTRO_PARTS.map((id) => [id, [`src/assets/audio/${id}.mp3`, CLIPS[id].text]])),
-  'stage2/intro': ['src/assets/audio/stage2/intro.mp3', S2.intro.text],
-  'stage2/closing': ['src/assets/audio/stage2/closing.mp3', S2.closing.text],
-  'stage3/intro': ['src/assets/audio/stage3/intro.mp3', 'Follow the Senior’s directions and help Ananya reach Room 12.'],
-  'stage3/controls': ['src/assets/audio/stage3/controls.mp3', 'Now guide Ananya. Press and hold Walk to move her forward. Tap Turn left or Turn right to turn her. On a keyboard, use the arrow keys.'],
+  ...Object.fromEntries(
+    [...INTRO_PARTS, 'bus-context', 'market-context', 'phone-context', 'feedback-ask', 'feedback-guess', 'wrap'].map((id) => [id, [`src/assets/audio/${id}.mp3`, CLIPS[id].text]]),
+  ),
+  ...Object.fromEntries(['intro', 'closing', 'guess', 'ask'].map((id) => [`stage2/${id}`, [`src/assets/audio/stage2/${id}.mp3`, S2[id].text]])),
+  ...Object.fromEntries(Object.entries(S3).map(([id, text]) => [`stage3/${id}`, [`src/assets/audio/stage3/${id}.mp3`, text]])),
 };
 
 async function transcribe(key, mp3) {

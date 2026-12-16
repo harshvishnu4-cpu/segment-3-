@@ -1,16 +1,18 @@
 // Activity controller: wires the state machine to the DOM, the single audio
 // manager and the microphone manager.
 //
-// The screen layout is the shared lesson kit (shared/lesson/lesson.js) in its
-// formats layout (LAYOUT-FORMATS): the header (Back, one dot per situation, the
-// stage icon, title, Hint, Pause, Listen and the stage timer) and the feedback
-// toast at the top. The 16:9 scene fills the kit's body. On the question and
-// the "say it" screens the characters keep the whole scene and the question
-// card is docked at its bottom (the question, then the two options, or the mic
-// and Done) — the review of 16 December 2026 preferred this to the two cards.
-// Back goes to the previous screen: the start of this situation, or the one
-// before (the opening, on the first); on the opening it leaves for the path.
-// While the narrator explains, she is alone on her own background.
+// The screen layout is the shared lesson kit (shared/lesson/lesson.js) in
+// Segment 5's look (segment-5-reading.vercel.app, chosen on 16 December 2026):
+// the header (Back, one dot per situation, title, Hint, Pause, Listen, full
+// screen, the stage timer), the question bar under it, feedback as a sheet
+// across the bottom with Swiftee, and the sound and previous / next part
+// buttons in the bottom corners. Scene screens: the 16:9 scene, and what the
+// narrator says in a caption over its bottom, each word marked as she says it.
+// The question and "say it" screens: the scene in a picture card on the left,
+// the answer card on the right (A Ask again / B Guess, or the mic and Done).
+// The opening: the narrator big on the left, the bus on the right, her words
+// one sentence at a time. Back (and the previous part button) goes to the
+// previous screen; on the opening, Back leaves for the learning path.
 //
 // Screens move on by themselves once their line has been heard (or, without
 // sound, read). The only buttons inside the stage are Tap to listen / Start on
@@ -41,6 +43,7 @@ import { icons } from './icons.js';
 import * as Motion from './motion.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { WORD_TIMES } from '../data/word-times.js';
+import { swiftee } from '../../../shared/lesson/swiftee.js';
 import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
 
 const COVER_TITLES = { bus: 'On the bus', market: 'At the market', phone: 'On the phone', wrap: 'Wrap-up' };
@@ -54,7 +57,7 @@ const NARRATOR_PHASES = [P.INTRO, P.WRAP, P.COMPLETE];
 // at its bottom ("question" layout; on an upright phone the card is under it).
 const BODY = `
 <div class="s1" data-layout="scene">
-  <div class="s1-visual" data-ref="visual">
+  <div class="s1-visual lk-pic" data-ref="visual">
 <div class="stage" data-phase="intro">
   <p class="sr-only" data-ref="sceneDesc"></p>
   <div class="scene" data-ref="scene" aria-hidden="true">
@@ -81,6 +84,7 @@ const BODY = `
   </div>
 
   <div class="done-card" data-ref="doneCard" data-anim="pop" hidden>
+    <span class="done-card__sw" data-ref="doneSw" aria-hidden="true"></span>
     <p class="done-card__title">Well done!</p>
     <p>You practised asking again in three places.</p>
     <div class="done-card__actions">
@@ -96,13 +100,15 @@ const BODY = `
 
   <section class="transcript" id="transcript-panel" data-ref="transcript" data-anim="drop" aria-label="Transcript" hidden></section>
   <div class="veil" data-ref="veil" aria-hidden="true"></div>
+  <p class="lk-cap s1-cap" data-ref="cap" hidden></p>
   <div class="sr-only" aria-live="polite" data-ref="live"></div>
 </div>
+    <p class="lk-pic__cap" data-ref="picCap"></p>
   </div>
   <div class="lk-qcard s1-answers" data-ref="answers" data-anim="card" hidden>
     <p class="lk-q s1-q" data-lk-instr hidden></p>
     <div class="s1-ask" data-ref="askBlock">
-      <p class="lk-help s1-answers__label" id="s1-choose">${CHOOSE_LABEL}. Tap one answer.</p>
+      <p class="lk-help s1-answers__label" id="s1-choose">Tap to select an option.</p>
       <div class="lk-opts s1-choices" data-ref="choices" role="group" aria-labelledby="s1-choose" aria-describedby="s1-question">
         <button type="button" class="lk-opt s1-choice" data-ref="ask" data-choice="ask" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">A</span><span class="choice__text"><span>Ask again</span><small class="choice__tag" data-ref="askTag"></small></span></button>
         <button type="button" class="lk-opt s1-choice" data-ref="guess" data-choice="guess" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">B</span><span class="choice__text"><span>Guess</span><small class="choice__tag" data-ref="guessTag"></small></span></button>
@@ -110,11 +116,13 @@ const BODY = `
       <p class="sr-only" id="s1-question">${QUESTION}</p>
     </div>
     <div class="s1-say" data-ref="rehearsal" hidden>
-      <div class="s1-mic-row">
+      <p class="lk-help s1-status" data-ref="micStatus" aria-live="polite"></p>
+      <div class="s1-saybox">
+        <p class="s1-saybox__phrase">“${PHRASE}”</p>
         <button type="button" class="s1-mic" data-ref="mic">${icons.mic}</button>
-        <p class="s1-status" data-ref="micStatus" aria-live="polite"></p>
       </div>
       <div class="s1-say__actions">
+        <small class="s1-say__note">Optional</small>
         <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
         <button type="button" class="lk-btn" data-ref="primary" hidden><span>Done</span></button>
       </div>
@@ -146,6 +154,7 @@ export function createActivity(root, config = {}) {
   const lesson = createLesson(root, {
     title: TITLE,
     format: 'formats',
+    look: 'seg5',
     icon: './src/assets/art/path/ask-again.svg',
     backUrl: BACK_URL,
     steps: SITUATIONS.length,
@@ -157,6 +166,7 @@ export function createActivity(root, config = {}) {
     onTimeUp: restartStage,
     onRestart: restartStage,
     onBack: back,
+    onNext: next,
   });
   lesson.body.innerHTML = BODY;
   root.insertAdjacentHTML('beforeend', COVER); // fixed, over the whole page
@@ -242,7 +252,10 @@ export function createActivity(root, config = {}) {
     if (event.type === 'GOTO' || prev.phase !== state.phase || prev.situation !== state.situation) enterPhase(prev);
     if (!prev.completionEmitted && state.completionEmitted) emitComplete();
     render();
-    if (state.phase === P.COMPLETE && prev.phase !== P.COMPLETE) Motion.confetti(r.doneCard);
+    if (state.phase === P.COMPLETE && prev.phase !== P.COMPLETE) {
+      Motion.confetti(r.doneCard);
+      swiftee(r.doneSw, 'celebrating', 'happy'); // as Segment 5's "Stage done!"
+    }
     return true;
   }
 
@@ -291,7 +304,7 @@ export function createActivity(root, config = {}) {
         break;
       case P.FEEDBACK:
         // Right or wrong goes to the feedback bar; the narrator says it, then the screen moves on.
-        lesson.feedback(state.choice === 'ask' ? 'good' : 'fix', FEEDBACK[state.choice]);
+        lesson.feedback(state.choice === 'ask' ? 'good' : 'fix', FEEDBACK[state.choice], undefined, sayingNow(`feedback-${state.choice}`));
         playLine();
         break;
       case P.REHEARSAL:
@@ -354,7 +367,7 @@ export function createActivity(root, config = {}) {
     }
     const last = state.situation === SITUATIONS.length - 1;
     const nextKey = last ? 'wrap' : SITUATIONS[state.situation + 1].id;
-    if (Motion.reducedMotion()) send({ type: 'NEXT' });
+    if (Motion.reducedMotion() || lesson.seg5) send({ type: 'NEXT' });
     else {
       launch(stage, nextKey, last ? SITUATIONS.length : state.situation + 1, () => {
         // the cover replaces the plain fade between situations
@@ -432,23 +445,22 @@ export function createActivity(root, config = {}) {
     return ua ? !ua.hasBeenActive : true;
   }
 
-  // ---------- the opening scene (the start of the stage, as in the guide) ----------
-  // The narrator stands on her own background (only she is on screen while she
-  // explains); her words are under it and appear as she says them, part by
-  // part, with a pause between the parts. The phrase comes in a dialogue box
-  // beside her. Start is there only when sound needs a tap. When she has
-  // finished she goes, the picture turns into the bus and zooms into the stage,
-  // where the first situation begins.
+  // ---------- the opening scene (Segment 5's) ----------
+  // The narrator stands big on the left; the bus (the first situation) is on
+  // the right with her words under it, one sentence at a time, the word being
+  // said marked; a pause between the parts. The phrase comes in a dialogue box
+  // on the picture. Start is there only when sound needs a tap. When she has
+  // finished she goes and the picture zooms into the stage, where the first
+  // situation begins.
   let op = null;
   function openScene(withStart) {
     op?.close();
     op = lesson.opening({
-      picture: narratorBg,
+      picture: illustratedScenes.bus.background,
       narrator: narratorFailed ? null : narratorHost,
       text: CLIPS[INTRO_PARTS[0]].text,
       times: WORD_TIMES[INTRO_PARTS[0]],
-      reveal: true,
-      label: NARRATOR_SCENE.description,
+      label: SITUATIONS[0].description,
       start: withStart ? 'Start' : '',
       onStart: () => {
         if (state.phase !== P.INTRO) return;
@@ -473,7 +485,6 @@ export function createActivity(root, config = {}) {
     lesson.after(reducedMotion?.matches ? 60 : 450, () => {
       if (state.phase !== P.INTRO || !op) return;
       op.zoom(stage, {
-        picture: illustratedScenes.bus.background, // her background turns into the bus
         onGrown: () => {
           coverUntil = performance.now() + (reducedMotion?.matches ? 0 : 300); // her bus line waits for the scene to settle
           send({ type: 'START' });
@@ -615,7 +626,7 @@ export function createActivity(root, config = {}) {
       const text = HINT.question(sit);
       lesson.cancelWaits();
       flash(r.ask);
-      lesson.feedback('fix', text, 'Hint');
+      lesson.feedback('info', text, 'Hint');
       announce(`Hint: ${text}`, true);
       ui.hinting = true;
       const at = state.situation;
@@ -628,7 +639,7 @@ export function createActivity(root, config = {}) {
       // the line to say
       const text = HINT.rehearsal(sit);
       flash(r.learnerBubble);
-      lesson.feedback('fix', text, 'Hint');
+      lesson.feedback('info', text, 'Hint');
       announce(`Hint: ${text}`, true);
     }
   }
@@ -658,6 +669,42 @@ export function createActivity(root, config = {}) {
       playLine(); // a line that was due to start while paused
     }
     render();
+  }
+
+  /** Where the narrator is in a clip (seconds), for her words on screen; -1 when it is not playing. */
+  function sayingNow(id) {
+    return {
+      times: WORD_TIMES[id],
+      now: () => (ui.playing && ui.currentClip === id && audio.el && !audio.el.paused ? audio.el.currentTime : -1),
+      duration: () => audio.el?.duration,
+    };
+  }
+  // The caption over the bottom of the scene: what the narrator says, each word
+  // marked as she says it (a long line one sentence at a time).
+  let capSay = null;
+  function captionFor(id) {
+    if (r.cap.dataset.id === (id || '')) return;
+    r.cap.dataset.id = id || '';
+    capSay?.stop();
+    capSay = null;
+    if (!id) {
+      r.cap.replaceChildren();
+      return;
+    }
+    const text = CLIPS[id].text;
+    capSay = lesson.speakWords(r.cap, text, { ...sayingNow(id), sentence: text.length > 120 });
+  }
+
+  /** Next (the part button): the next situation, or the wrap-up after the last. */
+  function next() {
+    if (coverBusy) return true;
+    const ph = state.phase;
+    if (ph === P.WRAP || ph === P.COMPLETE) return false;
+    lesson.clearFeedback();
+    lesson.showHint(false);
+    if (ph === P.INTRO) jump(0);
+    else jump(state.situation < SITUATIONS.length - 1 ? state.situation + 1 : 'wrap');
+    return true;
   }
 
   /**
@@ -756,7 +803,9 @@ export function createActivity(root, config = {}) {
     if (state.phase === P.TRANSITION) return;
     const scene = inSituation ? situation() : NARRATOR_SCENE;
     const key = inSituation ? scene.id : 'narrator';
-    if (key === sceneKey) return;
+    // (the narrator's scene again after the opening: she may still be out of it)
+    const narratorMissing = key === 'narrator' && !narratorFailed && !op?.open && !narratorHost.isConnected;
+    if (key === sceneKey && !narratorMissing) return;
     sceneKey = key;
     stage.dataset.scene = key;
     const illustration = illustratedScenes[key];
@@ -796,14 +845,15 @@ export function createActivity(root, config = {}) {
   // Scene actors remain mounted when the guide leaves for the actual dialogue.
   function syncContextNarrator() {
     const narratorScene = NARRATOR_PHASES.includes(state.phase);
-    const introducing = !narratorScene && !narratorFailed &&
+    const onScene = !lesson.seg5; // Segment 5's look: she is not on the scenes; her words are in the caption
+    const introducing = onScene && !narratorScene && !narratorFailed &&
       (state.phase === P.CONTEXT || (ui.playing && ui.currentClip === `${situation().id}-context`));
     // While she introduces a situation the scene behind her is blurred (CSS on
     // .is-context-intro). When she finishes she fades out and the scene sharpens.
     // She also stands centre stage over the blurred scene for the whole
     // feedback step (and whenever the feedback line is replayed), except while
     // the Hint replays the unclear line: then the speaker has the scene.
-    const givingFeedback = !narratorFailed && !narratorScene && ((state.phase === P.FEEDBACK && !ui.hinting)
+    const givingFeedback = onScene && !narratorFailed && !narratorScene && ((state.phase === P.FEEDBACK && !ui.hinting)
       || (ui.playing && ui.audioMode !== 'none' && Boolean(ui.currentClip?.startsWith('feedback-'))));
     stage.classList.toggle('is-context-intro', introducing || givingFeedback);
     narratorHost.classList.toggle('actor--feedback', Boolean(givingFeedback));
@@ -934,7 +984,17 @@ export function createActivity(root, config = {}) {
     // ---- layout: the scene alone, or the scene with the question card docked at its bottom ----
     const saying = ph === P.REHEARSAL;
     const layout = asking || saying ? 'question' : 'scene';
-    if (wrap.dataset.layout !== layout) wrap.dataset.layout = layout;
+    if (wrap.dataset.layout !== layout) {
+      wrap.dataset.layout = layout;
+      wrap.classList.toggle('lk-g1', layout === 'question'); // Segment 5: the picture card left, the answer card right
+    }
+    const picCap = inSit ? COVER_TITLES[sit.id] : '';
+    if (r.picCap.textContent !== picCap) r.picCap.textContent = picCap;
+    // what the narrator says over the scene
+    const capId = ph === P.CONTEXT ? `${sit.id}-context` : ph === P.WRAP ? 'wrap' : null;
+    captionFor(lesson.seg5 ? capId : null);
+    show(r.cap, Boolean(lesson.seg5 && capId));
+    lesson.setNav({ prev: ph !== P.INTRO, next: ph !== P.WRAP && ph !== P.COMPLETE });
     show(r.answers, asking || saying);
     r.askBlock.hidden = !asking;
     r.choices.classList.toggle('is-done', ph === P.FEEDBACK);
@@ -947,14 +1007,14 @@ export function createActivity(root, config = {}) {
     syncContextNarrator();
 
     // narrator screens
-    show(r.narratorBubble, (ph === P.INTRO && ui.phraseVisible) || ph === P.WRAP || ph === P.COMPLETE);
+    show(r.narratorBubble, !lesson.seg5 && ((ph === P.INTRO && ui.phraseVisible) || ph === P.WRAP || ph === P.COMPLETE));
     // Start (when sound needs a tap) is in the opening scene; nothing waits for a Start after her intro
     show(r.gate, false);
     show(r.start, false);
     show(r.doneCard, ph === P.COMPLETE);
 
     // situation screens: a small caption says who is speaking
-    show(r.listenChip, ph === P.CONTEXT || ph === P.LISTENING);
+    show(r.listenChip, (ph === P.CONTEXT && !lesson.seg5) || ph === P.LISTENING);
     r.listenText.textContent = ph === P.CONTEXT ? 'Listen to the situation…' : `Listen to the ${sit.otherName.toLowerCase()}…`;
 
     // the choices card keeps the result up while the feedback is in the bar

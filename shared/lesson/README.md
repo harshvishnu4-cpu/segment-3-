@@ -320,3 +320,26 @@ How Segment 3 uses it:
 | Stage 2 · The Senior's Directions | The same docked card on the choice and the practice screens (options A Guess / B Ask again, or the phrase and the mic); the practice screen is a split screen (the Senior and Ananya side by side). |
 | Stage 3 · Find Room 12 | G3: the board line ("Your task" and the instruction, with Ask again on its right), the task line (how to move) and the plan (the game across the whole width). The four walking buttons float in the plan's bottom-right corner; on phones they sit under (upright) or beside (on its side) the game. |
 | Learning path | `body.path-page--formats` (in `segment-3/src/styles/path.css`): the stages screen (F1) in the navy frame: the list column 400 wide and the overview card (stage name 53.76 px, description 26 px, stat boxes on `#F7F8FA`, Start 68 high, the icon on a white tile tilted −8° inside the two rings). |
+
+## 8. Segment 5's look (Segment 3, from 16 December 2026)
+
+`createLesson(app, { format: 'formats', look: 'seg5', onBack, onNext })` gives
+the screens of Segment 5 (segment-5-reading.vercel.app), on top of the formats
+layout. The class `lk--seg5` on the root carries every difference. Sizes at
+1280 × 720:
+
+| Part | In Segment 5's look |
+|---|---|
+| Content | 1020 wide, centred (x 130); 92 px kept free under it for the corner buttons and the feedback sheet. |
+| Header | Back, dots, title (24.5 px / 700), Hint, Pause, Listen, **full screen**, the timer. No stage icon. During the opening: Back, title and the buttons only. |
+| Question bar | `instruction(text, say)` shows a white bar under the header (y 95, 55 high, a 6 px blue `#3557C5` left edge, radius 16, text 19.8 px / 500). With `say` ({ times, now }) each word is marked as it is read out and the bar has a blue ring. `instructionBar: false`: the stage keeps its own bar (`[data-lk-instr]`), as Stage 3 does. |
+| Grid G1 | What you look at on the left, where you answer on the right: 1.2 : 1, gap 18 (`.lk-g1.is-wide`: 1.5 : 1). `.lk-pic` / `.lk-pic__cap`: a picture card with its caption under it. |
+| Answer card | `.lk-qcard`: white, radius 18, padding 18; `.lk-help` "Tap to select an option." (14 px). |
+| Options | `.lk-opt`: big cards sharing the card's height, 21.8 px / 600, a 38 px letter chip. Right: green `#C9F0D6` with a `#136C3E` edge. Wrong: grey, faded. They come in one by one with a blue sweep; the Hint sweeps the right one. |
+| Feedback | `feedback(kind, text, title, say)`: a sheet across the bottom of the frame (10 px in, 66 high) that slides up. Good: green with a white tick disc. Not quite / Here it is: amber, Swiftee reading at its left. Hint (`info`): white with a bulb. With `say` the words are marked as the narrator says them. The corner buttons step up over it. |
+| Corners | Sound on / off at the bottom left (every sound file follows it; kept on the device), previous / next part at the bottom right (`onBack`, `onNext`; `setNav({ prev, next })`). |
+| Opening | The narrator big on the left, the stage's picture on the right (16:9, radius 22), her words under it one sentence at a time with the word being said marked. A dialogue box (`op.bubble`) goes under her words. |
+| Captions | `.lk-cap`: a white pill over the bottom of a scene for what the narrator says; fill it with `lesson.speakWords(el, text, { times, now, sentence })`. |
+| Swiftee | `swiftee.js` plays the mascot's sprite sheets (copied from Segment 5 into `swiftee/`): thinking in the Hint button, reading in the "not quite" sheet, celebrating at the end of a stage, blinking on the learning path. |
+
+`speakWords`, `isMuted` and `setMuted` are also exported from `lesson.js`.

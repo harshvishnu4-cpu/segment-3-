@@ -737,3 +737,144 @@
   filter: none;
   rotate: -8deg;
 }
+
+/* ==========================================================================
+   Segment 3 in Segment 5's look (body.path-page--seg5, 16 December 2026): the
+   stages screen of segment-5-reading.vercel.app. Content 1020 wide (x 130);
+   the list on the left (464 with its gap); a 2 px divider, then the chosen
+   stage with no card around it; Swiftee on the chosen stage; full screen at
+   the top right, sound at the bottom left. Sizes at 1280 × 720.
+   ========================================================================== */
+@media (min-width: 900px) {
+  .path-page--seg5 .road {
+    grid-template-columns: 464px minmax(0, 1fr);
+    column-gap: 0;
+    padding: 24px max(24px, calc((100% - 1020px) / 2)) 20px;
+  }
+  .path-page--seg5 .road__side {
+    padding: 22px 51px 0 0;
+  }
+  .path-page--seg5 .road__crumb {
+    color: #6a7080;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .path-page--seg5 .road__seg {
+    margin-top: 4px;
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 48px;
+  }
+  .path-page--seg5 .road__title {
+    display: none;
+  }
+  .path-page--seg5 .road__track {
+    margin-top: 56px;
+  }
+  .path-page--seg5 .road__text strong {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .path-page--seg5 .road__text small {
+    font-size: 13.5px;
+  }
+  .path-page--seg5 .road__card {
+    border-left: 2px solid #dde0e6;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .path-page--seg5 .road__hero {
+    grid-template-columns: minmax(0, 1fr) 207px;
+    column-gap: 38px;
+    align-content: start;
+    padding: 122px 0 0 51px;
+  }
+  .path-page--seg5 .road__name {
+    font-size: min(58.88px, var(--t, 72px));
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+  }
+  .path-page--seg5 .road__desc {
+    margin-top: 22px;
+    color: #4b5468;
+    font-size: 16.64px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.45;
+  }
+  .path-page--seg5 .road__facts {
+    margin-top: 30px;
+  }
+  .path-page--seg5 .road__actions {
+    margin-top: 36px;
+  }
+  .path-page--seg5 .road__start {
+    height: 68px;
+    padding: 0 40px 0 12px;
+    font-size: 29px;
+    font-weight: 600;
+  }
+  .path-page--seg5 .road__art {
+    max-width: 207px;
+  }
+}
+/* Swiftee, blinking on the chosen stage */
+.road__marker.has-swiftee {
+  width: 52px;
+  height: 52px;
+}
+.road__swiftee {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+/* full screen (top right) and sound on / off (bottom left) */
+.road__fs,
+.road__sound {
+  position: absolute;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #0e1a40;
+  cursor: pointer;
+}
+.road__fs {
+  top: 22px;
+  right: 31px;
+  width: 42px;
+  height: 42px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 1px 2px 8px rgba(0, 0, 0, 0.08);
+}
+.road__sound {
+  left: 8px;
+  bottom: 8px;
+  width: 46px;
+  height: 46px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 6px 16px -4px rgba(16, 24, 40, 0.22);
+}
+.road__fs svg,
+.road__sound svg {
+  width: 22px;
+  height: 22px;
+}
+.path-page--seg5 .road {
+  position: relative;
+}
+/* no green line from the heading (Segment 5's path has the grey line only) */
+.path-page--seg5 .road__green {
+  display: none;
+}
+@media (min-width: 900px) {
+  .path-page--seg5 .road__card {
+    align-items: start;
+  }
+}

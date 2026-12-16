@@ -1,15 +1,15 @@
 // Stage 2: "The Senior's Directions" — a short story with one decision.
-// Built to STAGE2-BUILD.md, in the shared lesson kit's formats layout
-// (shared/lesson/README.md, LAYOUT-FORMATS): the header holds Back, the
-// progress dots, the stage icon, Hint, Pause, Listen and the stage timer;
-// feedback is the kit's toast at the top; the 16:9 story frame fills the body.
-// On the choice and practice screens the characters keep the whole frame and
-// the question card is docked at its bottom (review, 16 December 2026).
+// Built to STAGE2-BUILD.md, in the shared lesson kit in Segment 5's look
+// (segment-5-reading.vercel.app, chosen on 16 December 2026): the header holds
+// Back, the progress dots, title, Hint, Pause, Listen, full screen and the
+// timer; the question bar is under it; feedback is a sheet across the bottom
+// with Swiftee; the sound and previous / next part buttons are in the bottom
+// corners. The story frame fills the body; on the choice and practice screens
+// it is a picture card on the left and the answer card is on the right.
 // Nothing inside the stage says Next or Continue: each part moves on by itself
 // once its line has ended and its words have had time to be read.
 //
-// Review of 16 December 2026: only the narrator is on screen while she speaks
-// (her opening is on her own background); the Senior's words are in a speech
+// Review of 16 December 2026 (kept where Segment 5's look allows): the Senior's words are in a speech
 // bubble like every other dialogue; Ananya looks puzzled once the fast
 // directions have gone by; when she asks again the two of them are shown side
 // by side (a split screen); the closing line is shown once; the end is a
@@ -32,6 +32,7 @@ import * as Motion from '../ui/motion.js';
 import { icons } from '../ui/icons.js';
 import { markDone, COVER_KEY, STAGES } from '../path/stages.js';
 import { WORD_TIMES } from '../data/word-times.js';
+import { swiftee } from '../../../shared/lesson/swiftee.js';
 import { MicManager } from '../core/micManager.js';
 import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
 import { TITLE, TIMING, LINES, NARRATOR_CLIPS, PHRASE, PROMPT, INSTRUCTION, FEEDBACK, HINT, SHOWN, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
@@ -75,6 +76,7 @@ const root = document.getElementById('app');
 const lesson = createLesson(root, {
   title: TITLE,
   format: 'formats',
+  look: 'seg5',
   icon: './src/assets/art/path/directions.svg',
   backUrl: './path.html',
   steps: STEPS.length,
@@ -86,10 +88,11 @@ const lesson = createLesson(root, {
   onTimeUp: restartStage,
   onRestart: restartStage,
   onBack: back,
+  onNext: next,
 });
 lesson.body.innerHTML = `
 <div class="s2" data-ref="wrap" data-scene="intro">
-  <div class="s2-visual" data-ref="visual">
+  <div class="s2-visual lk-pic" data-ref="visual">
     <div class="stage s4" data-scene="intro">
       <p class="sr-only" aria-live="polite" data-ref="live"></p>
       <div class="s4-scene" aria-hidden="true">
@@ -117,12 +120,7 @@ lesson.body.innerHTML = `
       </button>
 
       <div class="s4-next" data-ref="nextCard" data-anim="pop" hidden>
-        <svg class="s4-map" viewBox="0 0 120 100" aria-hidden="true">
-          <path d="M8 30l34-12 36 12 34-12v60l-34 12-36-12-34 12z" fill="#fde8b0" stroke="#e2a53a" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M42 18v60M78 30v60" stroke="#e2a53a" stroke-width="2.500"/>
-          <path d="M22 70c14-18 30 6 44-14s20-10 26-18" fill="none" stroke="#2fae62" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
-          <path d="M94 8c-8 0-14 6-14 14 0 10 14 24 14 24s14-14 14-24c0-8-6-14-14-14z" fill="#3557c5"/><circle cx="94" cy="22" r="5" fill="#fff"/>
-        </svg>
+        <span class="s4-next__sw" data-ref="nextSw" aria-hidden="true"></span>
         <div>
           <p class="s4-next__title">${HANDOFF.title}</p><p>${HANDOFF.text}</p>
           <div class="s4-next__actions">
@@ -139,26 +137,30 @@ lesson.body.innerHTML = `
         <button type="button" class="btn secondary" data-ref="replayB">${icons.replay}<span>Replay Part B</span></button>
         <button type="button" class="btn primary" data-ref="primary"><span data-ref="primaryText">Continue</span>${icons.play}</button>
       </div>
+      <p class="lk-cap s2-cap" data-ref="cap" hidden></p>
       <div class="s4-progress" aria-hidden="true"><i data-ref="bar"></i></div>
     </div>
+    <p class="lk-pic__cap" data-ref="picCap"></p>
   </div>
 
   <div class="s2-answers lk-qcard" data-ref="answers" hidden>
     <p class="lk-q s2-q" data-lk-instr hidden></p>
     <div class="s2-choose" data-ref="qcard" hidden>
-      <p class="lk-help s2-label" id="s2-choice-label">Ananya’s choice. Tap one answer.</p>
+      <p class="lk-help s2-label" id="s2-choice-label">Ananya’s choice. Tap to select an option.</p>
       <div class="lk-opts s2-choices" role="group" aria-labelledby="s2-choice-label" data-ref="choices">
         <button type="button" class="lk-opt s2-choice" data-ref="guess" data-choice="guess"><span class="lk-opt__key" aria-hidden="true">A</span><span class="s2-choice__word">Guess</span></button>
         <button type="button" class="lk-opt s2-choice" data-ref="ask" data-choice="ask"><span class="lk-opt__key" aria-hidden="true">B</span><span class="s2-choice__word">Ask again</span></button>
       </div>
     </div>
     <div class="s2-practice" data-ref="rehearsal" hidden>
-      <p class="lk-help s2-label">Say it like Ananya: <b class="s2-phrase" data-ref="phrase">“${PHRASE}”</b></p>
-      <div class="s2-mic-row">
+      <p class="lk-help s2-status" data-ref="micStatus" aria-live="polite"></p>
+      <div class="s2-saybox">
+        <p class="s2-saybox__label">Say it like Ananya</p>
+        <p class="s2-phrase" data-ref="phrase">“${PHRASE}”</p>
         <button type="button" class="s2-mic" data-ref="mic" aria-label="Record yourself saying the phrase">${icons.mic}</button>
-        <p class="s2-status" data-ref="micStatus" aria-live="polite"></p>
       </div>
       <div class="s2-practice__actions">
+        <small class="s2-practice__note">Optional</small>
         <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
         <button type="button" class="lk-btn" data-ref="done"><span>Done</span></button>
       </div>
@@ -407,6 +409,7 @@ function gestureTrack(times) {
 function clearScene() {
   bubble(null);
   narratorSays(null);
+  clearCaption();
   split(false);
   show(r.arrow, false);
   show(r.sign, false);
@@ -425,7 +428,10 @@ function frameFor(name) {
   const docked = DOCKED.has(name);
   r.wrap.dataset.scene = name;
   r.wrap.dataset.layout = docked ? 'question' : 'scene';
+  r.wrap.classList.toggle('lk-g1', docked); // the picture card left, the answer card right
+  r.picCap.textContent = name === 'practise' ? 'Ananya asks again' : docked ? 'In the corridor at 10:00' : '';
   r.answers.hidden = !docked;
+  lesson.setNav({ prev: name !== 'intro', next: Boolean(AFTER[name]) });
   // the options come in one by one when the choice first shows
   if (CHOICE.has(name) && r.qcard.hidden) {
     r.choices.classList.remove('is-entering');
@@ -503,22 +509,20 @@ function finishPractice() {
   go('partB');
 }
 
-// ---------- the opening scene (the start of the stage, as in the guide) ----------
-// The narrator stands on her own background (only she is on screen while she
-// speaks), her words under it, appearing as she says them. When she has
-// finished, she goes, the picture turns into the corridor and zooms into the
-// stage, where Part A begins.
+// ---------- the opening scene (Segment 5's) ----------
+// The narrator stands big on the left, the corridor on the right with her
+// words under it, the word being said marked. When she has finished she goes
+// and the picture zooms into the stage, where Part A begins.
 let op = null;
 function openScene(withStart) {
   op?.close();
   r.narratorHost.hidden = !rig;
   op = lesson.opening({
-    picture: BG.narrator,
+    picture: BG.corridor,
     narrator: rig ? r.narratorHost : null,
     text: LINES.intro.text,
     times: WORD_TIMES['stage2/intro'],
-    reveal: true,
-    label: 'The narrator in a bright room.',
+    label: 'A school corridor: a senior and Ananya.',
     start: withStart ? 'Start' : '',
     onStart: () => go('intro'), // in the tap itself, so her voice may play
   });
@@ -540,7 +544,7 @@ const SCENES = {
     if (!ok || my !== run) return;
     await wait(450);
     if (my !== run || !op) return;
-    await op.zoom(stage, { picture: BG.corridor });
+    await op.zoom(stage);
     op = null;
     if (my !== run) return;
     go('partA');
@@ -586,7 +590,7 @@ const SCENES = {
     if (!again && !RM) Motion.shake(r.guess, 6);
     const shown = guessAttempts >= 2;
     const text = shown ? SHOWN : FEEDBACK.guess;
-    lesson.feedback(shown ? 'shown' : 'fix', text);
+    lesson.feedback(shown ? 'shown' : 'fix', text, undefined, shown ? null : saying('guess', 'stage2/guess'));
     lesson.showHint(true);
     r.live.textContent = shown ? `Here it is. ${text}` : `Not quite. ${text}`;
     await Promise.all([play('guess', { captionId: null }), wait(readMs(text))]);
@@ -601,7 +605,7 @@ const SCENES = {
     r.narratorHost.hidden = true;
     markChoices({ right: 'ask', locked: true });
     lesson.showHint(false);
-    lesson.feedback('good', FEEDBACK.ask);
+    lesson.feedback('good', FEEDBACK.ask, undefined, saying('ask', 'stage2/ask'));
     r.live.textContent = `That’s it! ${FEEDBACK.ask}`;
     await Promise.all([play('ask', { captionId: null }), wait(readMs(FEEDBACK.ask))]);
     if (my !== run) return;
@@ -654,11 +658,11 @@ const SCENES = {
   async closing(my) {
     setBg('narrator');
     r.narratorHost.hidden = !rig;
-    captionText(''); // her words are in her bubble only (they were shown twice)
+    captionText(''); // her words are in the caption over the scene, once
     const playing = play('closing', { captionId: null });
-    narratorSays(LINES.closing.text, WORD_TIMES['stage2/closing']);
+    const cap = sayCaption(LINES.closing.text, saying('closing', 'stage2/closing'));
     const [ok] = await Promise.all([playing, wait(readMs(LINES.closing.text))]);
-    showAllNarratorWords();
+    cap.showAll();
     if (!ok || my !== run) return;
     dock(true);
     Motion.unlock(r.primary);
@@ -669,6 +673,7 @@ const SCENES = {
     setBg('narrator');
     r.narratorHost.hidden = true;
     show(r.nextCard, true);
+    swiftee(r.nextSw, 'celebrating', 'happy'); // as Segment 5's "Stage done!"
     if (!RM) Motion.confetti(r.nextCard);
     await play('next', { captionId: null });
   },
@@ -758,9 +763,41 @@ function hint() {
   r.ask.classList.remove('is-hint');
   void r.ask.offsetWidth; // restart the glow
   r.ask.classList.add('is-hint');
-  lesson.feedback('fix', HINT, 'Hint');
+  lesson.feedback('info', HINT, 'Hint');
   r.live.textContent = `Hint: ${HINT}`;
 }
+/** Where the narrator is in a clip (seconds) for her words on screen; -1 when it is not playing. */
+function saying(clip, key) {
+  return {
+    times: WORD_TIMES[key],
+    now: () => (current && !current.paused && current.src && current.src.includes(`/${clip}.mp3`) ? current.currentTime : -1),
+    duration: () => current?.duration,
+  };
+}
+/** What the narrator says, in the caption over the bottom of the scene (Segment 5's). */
+let capSay = null;
+function sayCaption(text, say) {
+  capSay?.stop();
+  capSay = lesson.speakWords(r.cap, text, say);
+  show(r.cap, true);
+  return capSay;
+}
+function clearCaption() {
+  capSay?.stop();
+  capSay = null;
+  r.cap.hidden = true;
+}
+// Next (the part button): the part of the story after this one
+const AFTER = { intro: 'partA', partA: 'decision', decision: 'practise', guess: 'practise', ask: 'practise', practise: 'partB', partB: 'closing' };
+function next() {
+  const to = AFTER[scene];
+  if (!to || coverBusy) return Boolean(to);
+  lesson.clearFeedback();
+  lesson.showHint(false);
+  go(to);
+  return true;
+}
+
 /** Back: the previous part of the story. On the opening, false: Back leaves the stage. */
 function back() {
   const to = BEFORE[scene];

@@ -8,8 +8,8 @@
 // In Segment 3: the screen is the shared lesson layout (header with Back, dots,
 // Hint, Pause, Listen and the timer; the instruction; the game card and the
 // moves card; the feedback bar), and the stage begins with the guide's opening
-// scene: the narrator alone on her own background, her words appearing as she
-// says them; then the picture turns into the corridor and zooms into the game.
+// scene (Segment 5's): the narrator big on the left, the corridor on the right
+// with her words under it; then the picture zooms into the game.
 // After the Senior's directions the narrator explains how to walk Ananya
 // (review, 16 December 2026). Back goes to the learning path, Continue marks
 // the stage done there and goes back to it, and arriving from the path (or
@@ -26,10 +26,7 @@ import { createPlayer } from './player.js';
 import { createInput } from './input.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { liftCover } from '../ui/motion.js';
-import { urls } from '../core/manifest.js';
 import { WORD_TIMES } from '../data/word-times.js';
-
-const NARRATOR_BG = urls('art', 'art/')['bg-narrator']; // her own background in the opening
 
 const PATH_URL = './path.html';
 const params = new URLSearchParams(location.search);
@@ -175,6 +172,18 @@ let finished = false;
 let raf = 0, last = 0, resizeObs = null;
 
 // ── Speech ─────────────────────────────────────────────────────────────
+// Where the narrator is in one of her lines (seconds), for her words in the
+// feedback sheet; -1 when it is not playing.
+function sayOf(id) {
+  return {
+    times: WORD_TIMES[`stage3/${id}`],
+    now: () => {
+      const m = audio.media;
+      return m && !m.paused && (m.currentSrc || m.src || '').includes(`/${id}.mp3`) ? m.currentTime : -1;
+    },
+    duration: () => audio.media?.duration,
+  };
+}
 let speaking = Promise.resolve();
 let chain = Promise.resolve();
 let queueToken = 0;
@@ -367,7 +376,7 @@ function checkRoute() {
     lesson.showHint(false);
     ui.point(null);
     frame();
-    ui.message('right', LINES[next.ok][1]);
+    ui.message('right', LINES[next.ok][1], { say: sayOf(next.ok) });
     sayAfter(next.ok);
     return;
   }
@@ -418,7 +427,7 @@ async function wrongTurn(zone) {
   const s = state.session;
   const kind = lockForFeedback();
   trail.wipe(zone.branch);
-  ui.message(kind, LINES[zone.id][1], { hold: true });
+  ui.message(kind, LINES[zone.id][1], { hold: true, say: sayOf(zone.id) });
   const voice = say(zone.id);
   await wait(0.35);
   if (!alive(s)) return;
@@ -434,7 +443,7 @@ async function wrongRoom(room) {
   const id = 'no-room-' + room.id;
   const kind = lockForFeedback();
   ui.markBoard(room.id, 'wrong');
-  ui.message(kind, LINES[id][1], { hold: true });
+  ui.message(kind, LINES[id][1], { hold: true, say: sayOf(id) });
   const voice = say(id);
   await wait(0.45);
   if (!alive(s)) return;
@@ -463,7 +472,7 @@ async function foundRoom12() {
   frame();
   ui.markBoard('12', 'right');
   ui.cinema(true);
-  ui.message('right', LINES['ok-rooms'][1], { hold: true });
+  ui.message('right', LINES['ok-rooms'][1], { hold: true, say: sayOf('ok-rooms') });
   const voice = say('ok-rooms');
 
   // Shot 1: close in and follow her to the door. (The camera stays inside the corridor throughout.)
@@ -664,9 +673,9 @@ function snapshot() {
 function openScene() {
   const r = ui.el.card.getBoundingClientRect();
   op = lesson.opening({
-    picture: NARRATOR_BG || snapshot(),
+    picture: snapshot(), // Segment 5's opening: the scene beside her
     ratio: r.width && r.height ? r.width / r.height : 16 / 9,
-    label: 'The narrator in a bright room.',
+    label: 'The school corridor where Ananya starts.',
     narrator: narrator ? narratorHost : null,
     text: LINES.intro[1],
     times: WORD_TIMES['stage3/intro'],
@@ -716,7 +725,7 @@ async function speakIntro() {
   await wait(0.35);
   if (!alive(s) || !op) return;
   frame();
-  await op.zoom(ui.el.card, { picture: snapshot() }); // her background turns into the corridor
+  await op.zoom(ui.el.card);
   op = null;
   if (!alive(s)) return;
   runOpening();
@@ -1012,9 +1021,8 @@ async function boot() {
     cam.resize(w, h);
     if (state.phase === 'boot') {
       cam.set(openingView());
-      // the opening's picture follows the game card's new shape (her own
-      // background stays; without it, the corridor is taken again)
-      if (op) { const r = ui.el.card.getBoundingClientRect(); op.setPicture(NARRATOR_BG ? '' : snapshot(), r.width / r.height); }
+      // the opening's picture follows the game card's new shape
+      if (op) { const r = ui.el.card.getBoundingClientRect(); op.setPicture(snapshot(), r.width / r.height); }
     }
   };
   frame(); // the instruction is in place first, so the game card has its final size

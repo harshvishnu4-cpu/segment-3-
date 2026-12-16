@@ -98,20 +98,22 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   const page = await open();
   let s = await st(page);
   check('starts before "Start"', s.phase === 'boot');
-  check('the opening scene is shown: only the narrator, on her own background, her words (none shown before she speaks), Start', await page.evaluate(() => {
+  check('the opening scene is shown (Segment 5\'s): the narrator big on the left, a still of the corridor beside her, her words under it, Start', await page.evaluate(() => {
     const o = document.querySelector('.lk-open');
-    return !!o && !!o.querySelector('.lk-open__guide .narrator') && /bg-narrator\.webp$/.test(o.querySelector('.lk-open__pic > img').src)
-      && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start')
-      && o.querySelectorAll('.lk-open__words .lk-w.is-shown').length === 0;
+    const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), pic = o?.querySelector('.lk-open__pic').getBoundingClientRect();
+    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image') && nar.left < pic.left
+      && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start');
   }));
   check('the header: Back, seven dots, the title, Pause, the timer', await page.evaluate(() => !!document.querySelector('.lk-back') && document.querySelectorAll('.lk-dots li').length === 7
     && document.querySelector('.lk-title').textContent === 'Find Room 12' && !!document.querySelector('.lk-pause') && !document.querySelector('.lk-timer').hidden));
-  check('the formats layout (LAYOUT-FORMATS): the stage icon in the header, content 1160 wide, grid G3 (board line, task line, plan)', await page.evaluate(() => {
+  check('Segment 5\'s look: no stage icon, content 1020 wide, the task bar white with a blue left edge, then the task line and the game', await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const body = r('.lk-body'), line = r('.g3-board'), task = r('.g3-task'), plan = r('.g3-plan');
-    return document.querySelector('#app').classList.contains('lk--formats') && /room-12\.svg$/.test(document.querySelector('.lk-icon').src)
-      && Math.round(body.width) === 1160 && line.top >= body.top - 1 && line.bottom <= task.top && task.bottom <= plan.top && Math.abs(plan.bottom - body.bottom) < 2
-      && getComputedStyle(document.querySelector('.g3-board')).backgroundColor === 'rgb(14, 26, 64)' && !!document.querySelector('.g3-board [data-lk-instr]');
+    const cs = getComputedStyle(document.querySelector('.g3-board'));
+    return document.querySelector('#app').classList.contains('lk--seg5') && getComputedStyle(document.querySelector('.lk-icon')).display === 'none'
+      && Math.round(body.width) === 1020 && line.top >= body.top - 1 && line.bottom <= task.top && task.bottom <= plan.top && Math.abs(plan.bottom - body.bottom) < 2
+      && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.borderLeftWidth === '6px' && !!document.querySelector('.g3-board [data-lk-instr]')
+      && !!document.querySelector('.lk-mute') && !!document.querySelector('.lk-fs');
   }));
   check('no Hint before a wrong try, and Listen is off',!s.hintShown && await page.evaluate(() => document.querySelector('.lk-listen').disabled));
   check('the timer waits for the game to begin', !s.timerRunning && s.timeLeft === 270, `${s.timerRunning} ${s.timeLeft}`);
@@ -137,14 +139,14 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   await wrongTurn(page, 'W', 'Not left. Go straight first.', 0, 12, 'start, left');
   await page.click('.lk-hint');
   let b = await bar(page);
-  check('Hint: the hint in the feedback bar', b.title === 'Hint' && b.text === 'Go straight first. Hold Walk.', JSON.stringify(b));
+  check('Hint: the hint in the feedback sheet', b.kind === 'info' && b.title === 'Hint' && b.text === 'Go straight first. Hold Walk.', JSON.stringify(b));
   check('Hint: the Walk button lights up', (await st(page)).pointing === 'ArrowUp' && await page.evaluate(() => document.querySelector('.pad-btn[data-key="ArrowUp"]').classList.contains('is-hint')));
   await wrongTurn(page, 'E', 'Not right. Go straight first.', 0, 12, 'start, right (second miss)', 'N', 'Here it is');
   check('second miss: the Walk button is lit once she is back', (await st(page)).pointing === 'ArrowUp');
 
   await walk(page, 'N', () => window.stage3.getState().step === 1);
   b = await bar(page);
-  check('start, straight: "That’s it!" in green', b.kind === 'good' && b.title === 'That’s it!' && b.text === 'Go straight.', JSON.stringify(b));
+  check('start, straight: her praise ("That’s right!") as the green sheet\'s title', b.kind === 'good' && b.title === 'That’s right!' && b.text === 'Go straight.', JSON.stringify(b));
   s = await st(page);
   check('a right turning puts the Hint away and moves the dots on', !s.hintShown && s.pointing === null && await page.evaluate(() => document.querySelectorAll('.lk-dots li')[0].classList.contains('is-done') && document.querySelectorAll('.lk-dots li')[1].classList.contains('is-current')));
   check('the Walk button lights while Up is held', await page.evaluate(async () => {

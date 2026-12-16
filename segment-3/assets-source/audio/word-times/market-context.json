@@ -1,0 +1,67 @@
+[
+ {
+  "text": "You're",
+  "start": 0.24,
+  "end": 0.38
+ },
+ {
+  "text": "in",
+  "start": 0.42,
+  "end": 0.5
+ },
+ {
+  "text": "a",
+  "start": 0.56,
+  "end": 0.6
+ },
+ {
+  "text": "busy",
+  "start": 0.7,
+  "end": 0.96
+ },
+ {
+  "text": "market",
+  "start": 1.06,
+  "end": 1.38
+ },
+ {
+  "text": "looking",
+  "start": 1.44,
+  "end": 1.68
+ },
+ {
+  "text": "for",
+  "start": 1.72,
+  "end": 1.82
+ },
+ {
+  "text": "a",
+  "start": 1.86,
+  "end": 1.92
+ },
+ {
+  "text": "chemist.",
+  "start": 1.98,
+  "end": 2.46
+ },
+ {
+  "text": "You",
+  "start": 2.88,
+  "end": 2.96
+ },
+ {
+  "text": "ask",
+  "start": 3.06,
+  "end": 3.22
+ },
+ {
+  "text": "a",
+  "start": 3.28,
+  "end": 3.32
+ },
+ {
+  "text": "shopkeeper.",
+  "start": 3.36,
+  "end": 4
+ }
+]

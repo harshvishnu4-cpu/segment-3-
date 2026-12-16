@@ -1,0 +1,72 @@
+[
+ {
+  "text": "You're",
+  "start": 0.24,
+  "end": 0.38
+ },
+ {
+  "text": "in",
+  "start": 0.42,
+  "end": 0.48
+ },
+ {
+  "text": "a",
+  "start": 0.54,
+  "end": 0.58
+ },
+ {
+  "text": "crowded",
+  "start": 0.64,
+  "end": 1.02
+ },
+ {
+  "text": "bus.",
+  "start": 1.12,
+  "end": 1.5
+ },
+ {
+  "text": "You",
+  "start": 2.14,
+  "end": 2.22
+ },
+ {
+  "text": "ask",
+  "start": 2.32,
+  "end": 2.5
+ },
+ {
+  "text": "the",
+  "start": 2.54,
+  "end": 2.6
+ },
+ {
+  "text": "conductor,",
+  "start": 2.66,
+  "end": 3.24
+ },
+ {
+  "text": "\"Which",
+  "start": 3.78,
+  "end": 3.94
+ },
+ {
+  "text": "is",
+  "start": 3.98,
+  "end": 4.059
+ },
+ {
+  "text": "the",
+  "start": 4.12,
+  "end": 4.18
+ },
+ {
+  "text": "next",
+  "start": 4.24,
+  "end": 4.4
+ },
+ {
+  "text": "station?\"",
+  "start": 4.48,
+  "end": 4.94
+ }
+]

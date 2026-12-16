@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-// Stage 1 (Ask Again): the narrator in the shared lesson layout, Pause, the
-// stage timer, the dev hooks and offline playback.
+// Stage 1 (Ask Again): the narrator in the shared lesson layout (Segment 5's
+// look), Pause, the stage timer, the dev hooks and offline playback.
 // Needs Google Chrome and a static server in the repository root:
 //   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/narrator-activity.mjs
 // BASE_URL overrides the address of this folder (default http://localhost:5173/segment-3/).
@@ -19,18 +19,21 @@ try{
  assert.equal(await page.locator('.lk-back').getAttribute('href'),'./path.html');
  assert.equal(await page.locator('.lk-dots li').count(),3);
  assert.equal(await page.locator('.topbar, .panel__head, .sheet, [data-goto], [data-ref="replay"], [data-ref="speaker"]').count(),0);
- assert.ok(await page.evaluate(()=>document.querySelector('#app').classList.contains('lk--formats')),'the formats layout (LAYOUT-FORMATS)');
- assert.match(await page.locator('.lk-icon').getAttribute('src'),/ask-again\.svg$/,'the stage icon is in the header');
+ assert.ok(await page.evaluate(()=>document.querySelector('#app').classList.contains('lk--seg5')),'Segment 5\'s look');
+ assert.ok(await page.locator('.lk-mute').isVisible(),'the sound button, bottom left');
+ assert.ok(await page.locator('.lk-fs').isVisible(),'the full-screen button');
+ assert.equal(await page.locator('.lk-prev').isDisabled(),true,'no previous part on the opening');
  assert.ok(await page.locator('.lk-body .s1 .stage').isVisible());
  assert.equal(await page.locator('.s1 [data-lk-instr]').isVisible(),false,'no question while the narrator speaks');
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false,'the timer waits for the first question');
- // The opening scene: only the narrator, on her own background; her words under
- // it appear as she says them (none before she speaks); Start.
+ // The opening scene (Segment 5's): the narrator big on the left, the bus on the
+ // right, her words under it one sentence at a time; Start.
  assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'the narrator stands in the opening scene');
- assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bg-narrator\.webp$/,'only the narrator: her own background, no scene');
+ assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene\.png$/,'the bus beside her');
+ assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide').getBoundingClientRect(),p=document.querySelector('.lk-open__pic').getBoundingClientRect();return n.left<p.left;}),'she is on the left of the picture');
  assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('Every day, people give us information.'));
- assert.ok(await page.evaluate(()=>document.querySelector('.lk-open__words').classList.contains('is-reveal')));
- assert.equal(await page.locator('.lk-open__words .lk-w.is-shown').count(),0,'no word is shown before she says it');
+ assert.ok(await page.evaluate(()=>document.querySelector('.lk-open__words').classList.contains('is-sentence')));
+ assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.lk-open__words .lk-w')].filter(w=>getComputedStyle(w).display!=='none').map(w=>w.textContent).join(' ')),'Every day, people give us information.','one sentence at a time');
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('[data-ref="gate"],[data-ref="start"]')].filter(e=>!e.hidden).length),0,'no Tap to listen or Start inside the stage');
 
  await page.evaluate(()=>{
@@ -62,9 +65,9 @@ try{
  await page.evaluate(()=>askAgain._debug.audio.setHidden(false));
  await page.waitForFunction(()=>!askAgain._debug.narrator.audio.paused);
 
- // Her words appear in step with her voice: some are shown, the end of the line is not yet.
- await page.waitForFunction(()=>document.querySelectorAll('.lk-open__words .lk-w.is-shown').length>=3);
- assert.ok(await page.evaluate(()=>{const w=document.querySelectorAll('.lk-open__words .lk-w');return !w[w.length-1].classList.contains('is-shown');}),'the words are not all shown at once');
+ // Her words follow her voice: the word being said is marked, and the line moves on sentence by sentence.
+ await page.waitForFunction(()=>document.querySelectorAll('.lk-open__words .lk-w.is-said').length===1);
+ assert.ok(await page.evaluate(()=>{const w=[...document.querySelectorAll('.lk-open__words .lk-w')];return w.some(x=>getComputedStyle(x).display==='none');}),'the words are not all shown at once');
 
  // Pause (header): the sound stops where it is and the pop-up opens; Resume
  // carries on from there (the line does not start again).
@@ -128,5 +131,5 @@ try{
  await timed.waitForFunction(()=>askAgain._debug.ui.currentClip==='intro-1');
 
  assert.deepEqual(errors,[]);
- console.log('PASS: lesson layout, narrator-only opening, words in step with her voice, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume carries on, Back to the previous screen, dev hooks, offline reload/audio, destruction, stage timer and Time is up, no page errors');
+ console.log('PASS: Segment 5’s look, opening with the narrator beside the bus, her words a sentence at a time, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume carries on, Back to the previous screen, dev hooks, offline reload/audio, destruction, stage timer and Time is up, no page errors');
 }finally{await browser.close();}

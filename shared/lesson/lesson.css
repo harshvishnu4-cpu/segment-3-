@@ -1495,6 +1495,693 @@
   }
 }
 
+/* ==========================================================================
+   Segment 5's look (createLesson({ look: 'seg5' }), class .lk--seg5, on top of
+   .lk--formats): the screens of segment-5-reading.vercel.app, at 1280 × 720.
+     content 1020 wide, centred (x 130); header 64 (y 24), no stage icon
+     the question bar under it (y 95, 55 high): white, a 6 px blue left edge
+     content from y 170 (y 95 when there is no question bar) down to y 618
+     what you look at on the left, where you answer on the right (.lk-g1: 1.2 : 1, gap 18)
+     big answer cards with a letter chip; green right, faded grey wrong
+     feedback: a sheet across the bottom of the frame (10 px in, 66 high); Swiftee for "not quite"
+     bottom corners: sound on / off (left), previous / next part (right), 46 px round
+     the opening: the narrator big on the left, the picture on the right, one sentence under it
+   ========================================================================== */
+.lk--seg5 {
+  --s5-ink: #0e1a40;
+  --s5-text: #16181d;
+  --s5-accent: #3557c5;
+  --s5-good: #136c3e;
+  --s5-good-bg: #c9f0d6;
+  --s5-fix-bg: #ffe3a8;
+  --s5-card: 2px 4px 12px rgba(0, 0, 0, 0.08);
+  --s5-btn: 0 1px 2px rgba(0, 0, 0, 0.05), 1px 2px 8px rgba(0, 0, 0, 0.08);
+  --s5-fab: 0 1px 2px rgba(16, 24, 40, 0.06), 0 6px 16px -4px rgba(16, 24, 40, 0.22);
+  --s5-pic: 0 18px 36px -22px rgba(14, 26, 64, 0.55);
+  --s5-cap: 0 0 0 1px rgba(14, 26, 64, 0.06), 0 14px 30px -14px rgba(14, 26, 64, 0.55);
+  overflow: hidden;
+}
+/* the content column: 1020 wide; 92 px under it for the corner buttons and the feedback sheet */
+.lk--seg5 .lk-panel {
+  gap: 7px;
+  padding: 14px max(20px, calc((100% - 1020px) / 2)) 92px;
+}
+
+/* ---------- header ---------- */
+.lk--seg5 .lk-icon {
+  display: none;
+}
+.lk--seg5 .lk-iconbtn {
+  box-shadow: var(--s5-btn);
+}
+.lk--seg5 .lk-title {
+  font-size: calc(var(--lf-rem) * 1.45);
+}
+/* the sheet is at the bottom: the header stays as it is */
+.lk--seg5.lk--toast .lk-dots,
+.lk--seg5.lk--toast .lk-title {
+  opacity: 1;
+}
+/* the opening: Back, the title and the buttons only */
+.lk--seg5.lk--opening .lk-dots,
+.lk--seg5.lk--opening .lk-timer {
+  display: none;
+}
+.lk-fs svg:last-child,
+.lk-fs[aria-pressed='true'] svg:first-child {
+  display: none;
+}
+.lk-fs[aria-pressed='true'] svg:last-child {
+  display: block;
+}
+.lk--seg5 .lk-fs[aria-pressed='true'] {
+  background: #fff;
+  color: var(--s5-text);
+}
+/* Hint: a white pill, Swiftee thinking at its left */
+.lk--seg5 .lk-hint {
+  height: 44px;
+  gap: 2px;
+  padding: 0 20px 0 2px;
+  background: #fff;
+  color: var(--s5-ink);
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 0 0 1.5px #d7def0, 0 3px 0 #d7def0;
+}
+.lk--seg5 .lk-hint:hover {
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--s5-accent), 0 4px 0 var(--s5-accent);
+}
+.lk--seg5 .lk-hint__art {
+  width: 50px;
+  height: 50px;
+  margin: -6px -2px -2px -4px;
+  border-radius: 0;
+  background: none;
+}
+.lk--seg5 .lk-hint > span:last-child {
+  color: var(--s5-accent);
+  font-weight: 700;
+}
+
+/* ---------- the question bar ---------- */
+.lk--seg5 .lk-instr:not([hidden]) {
+  display: block !important;
+  margin: 0 0 13px;
+  padding: 14px 22px;
+  border-left: 6px solid var(--s5-accent);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--s5-card);
+  transition: box-shadow 0.3s ease, border-radius 0.3s ease;
+}
+.lk--seg5 .lk-instr.is-in {
+  animation: lk5-instr-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* while it is read out: a blue ring */
+.lk--seg5 .lk-instr.is-read {
+  border-radius: 18px;
+  box-shadow: 0 0 0 4px rgba(53, 87, 197, 0.45), 0 18px 40px -16px rgba(14, 26, 64, 0.45);
+}
+.lk--seg5 .lk-instr p {
+  margin: 0;
+  padding: 0;
+  color: #0b1a4d;
+  font-size: calc(var(--lf-rem) * 1.176);
+  font-weight: 500;
+  line-height: 1.35;
+}
+@keyframes lk5-instr-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+/* the stage's own question line is not used: the bar carries the words
+   (unless the stage keeps its own bar: instructionBar false) */
+.lk--seg5:not(.lk--ownbar) [data-lk-instr] {
+  display: none !important;
+}
+
+/* ---------- words in step with the voice (speakWords, the opening) ---------- */
+.lk-w {
+  border-radius: 5px;
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, opacity 0.2s ease;
+}
+.lk--seg5 .lk-w.is-said,
+.lk-say .lk-w.is-said {
+  background: #dce5ff;
+  color: #1e3a8a;
+  box-shadow: 0 0 0 2px #dce5ff;
+}
+.lk-say--sentence .lk-w.is-off,
+.lk-open__words.is-sentence .lk-w.is-off {
+  display: none;
+}
+.lk-say--hidden .lk-w:not(.is-shown) {
+  opacity: 0;
+}
+
+/* ---------- what you look at (left) and where you answer (right) ---------- */
+.lk--seg5 .lk-g1 {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.lk--seg5 .lk-g1.is-wide {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.lk--seg5 .lk-qcard {
+  order: 0;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--s5-card);
+}
+.lk--seg5 .lk-help {
+  color: #6a7080;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+/* a picture in a card, its caption under it */
+.lk-pic {
+  position: relative;
+  min-width: 0;
+}
+.lk-pic__cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 12px);
+  margin: 0;
+  color: var(--lk-navy);
+  font-size: calc(var(--lf-rem, 16.876px) * 1.062);
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+/* the answer cards: they share the card's height */
+.lk--seg5 .lk-opts {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 14px;
+}
+.lk--seg5 .lk-opt {
+  min-height: 0;
+  height: 100%;
+  gap: 14px;
+  padding: 14px 22px;
+  border: 1px solid #e7e9ee;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--s5-text);
+  font-size: calc(var(--lf-rem) * 1.29);
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 1px 2px 8px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.3s cubic-bezier(0, 0, 0.5, 1), transform 0.3s cubic-bezier(0, 0, 0.5, 1), background-color 0.3s cubic-bezier(0, 0, 0.5, 1), opacity 0.3s cubic-bezier(0, 0, 0.5, 1), border-color 0.3s ease, color 0.3s ease;
+}
+.lk--seg5 .lk-opt:hover:not(:disabled) {
+  border-color: #b9c0cc;
+  background: #fbfbfc;
+}
+.lk--seg5 .lk-opt__key {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #eef0f4;
+  color: #0d0f14;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+.lk--seg5 .lk-opt.is-right,
+.lk--seg5 .lk-opt.is-answer {
+  border-color: var(--s5-good);
+  background: var(--s5-good-bg);
+  color: var(--s5-good);
+  animation: none;
+}
+.lk--seg5 .lk-opt.is-wrong {
+  border-color: #dde0e5;
+  background: #f1f2f4;
+  color: #9aa0a8;
+  box-shadow: none;
+  opacity: 0.75;
+}
+.lk--seg5 .lk-opts.is-done .lk-opt:not(.is-right):not(.is-wrong):not(.is-answer) {
+  opacity: 0.55;
+}
+/* the hint, and the options coming in: a blue sweep over each in turn */
+.lk--seg5 .lk-opt.is-hint {
+  background: #fff;
+  animation: lk5-sweep 0.7s ease-in-out 3;
+}
+.lk--seg5 .lk-opts.is-entering .lk-opt {
+  animation: lk5-opt-in 0.35s both, lk5-sweep 0.7s 0.45s backwards;
+}
+.lk--seg5 .lk-opts.is-entering .lk-opt:nth-child(2) {
+  animation-delay: 0.08s, 0.85s;
+}
+.lk--seg5 .lk-opts.is-entering .lk-opt:nth-child(3) {
+  animation-delay: 0.16s, 1.25s;
+}
+@keyframes lk5-opt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes lk5-sweep {
+  0%,
+  100% {
+    border-color: #e7e9ee;
+    box-shadow: none;
+    background: #fff;
+  }
+  35%,
+  65% {
+    border-color: var(--s5-accent);
+    box-shadow: 0 0 0 3px rgba(53, 87, 197, 0.25);
+    background: #eef2ff;
+  }
+}
+
+/* ---------- buttons: pills; the main one navy ---------- */
+.lk--seg5 .lk-btn {
+  min-height: 42px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: var(--s5-ink);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: var(--s5-btn);
+  text-decoration: none;
+}
+.lk--seg5 .lk-btn:hover:not(:disabled) {
+  background: #1c2a5a;
+  transform: none;
+  box-shadow: var(--s5-btn);
+}
+.lk--seg5 .lk-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: var(--s5-btn);
+}
+.lk--seg5 .lk-btn--ghost {
+  background: #eef0f4;
+  color: var(--s5-text);
+}
+.lk--seg5 .lk-btn--ghost:hover:not(:disabled) {
+  background: #e3e6ec;
+}
+.lk--seg5 .lk-btn:disabled {
+  background: #eef0f4;
+  color: #a4a9b4;
+  box-shadow: var(--s5-btn);
+}
+
+/* ---------- feedback: a sheet across the bottom of the frame ---------- */
+.lk.lk--seg5 > .lk-fb {
+  top: auto;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  width: auto;
+  min-height: 66px;
+  gap: 12px;
+  padding: 16px max(20px, calc((100% - 20px - 1020px) / 2));
+  border-radius: 18px;
+  background: var(--s5-good-bg);
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.08), 0 18px 40px -12px rgba(16, 24, 40, 0.25);
+  transform: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+.lk.lk--seg5 > .lk-fb[data-kind] {
+  background: var(--s5-good-bg);
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.08), 0 18px 40px -12px rgba(16, 24, 40, 0.25);
+  transform: none;
+  transition: none;
+}
+.lk.lk--seg5 > .lk-fb.is-up {
+  animation: lk5-sheet-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lk5-sheet-up {
+  from {
+    transform: translateY(110%);
+  }
+}
+.lk.lk--seg5 > .lk-fb[data-tone='fix'],
+.lk.lk--seg5 > .lk-fb[data-tone='shown'] {
+  background: var(--s5-fix-bg);
+}
+.lk.lk--seg5 > .lk-fb[data-tone='info'] {
+  background: #fff;
+}
+.lk.lk--seg5 > .lk-fb .lk-fb__icon {
+  width: 30px;
+  height: 30px;
+  background: none;
+  box-shadow: none;
+}
+.lk.lk--seg5 > .lk-fb .lk-fb__icon:empty {
+  display: none;
+}
+.lk-badge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--s5-good, #136c3e);
+}
+.lk-badge svg {
+  width: 100%;
+  height: 100%;
+}
+.lk--seg5 > .lk-fb[data-tone='info'] .lk-badge {
+  background: #eef2ff;
+  color: var(--s5-accent);
+}
+/* "not quite": Swiftee reading at the left, standing on the sheet's bottom edge */
+.lk-fb__sw {
+  position: absolute;
+  left: 16px;
+  bottom: 0;
+  width: 102px;
+  height: 102px;
+  display: none;
+  pointer-events: none;
+}
+.lk.lk--seg5 > .lk-fb.has-sw {
+  padding-left: max(122px, calc((100% - 20px - 1020px) / 2 + 12px));
+}
+.lk.lk--seg5 > .lk-fb.has-sw .lk-fb__sw {
+  display: block;
+}
+.lk.lk--seg5 > .lk-fb .lk-fb__text {
+  color: var(--s5-text);
+  font-size: calc(var(--lf-rem) * 1.176);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.lk.lk--seg5 > .lk-fb .lk-fb__text b {
+  margin-right: 0.35em;
+  color: var(--s5-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.lk.lk--seg5 > .lk-fb[data-tone='good'] .lk-fb__text b {
+  color: var(--s5-good);
+}
+.lk.lk--seg5 > .lk-fb[data-tone='info'] .lk-fb__text b {
+  color: var(--s5-accent);
+}
+
+/* ---------- the bottom corners ---------- */
+.lk-fab {
+  position: absolute;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--s5-ink, #0e1a40);
+  box-shadow: var(--s5-fab);
+  cursor: pointer;
+  transition: translate 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.lk-fab:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.lk-fab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.lk-fab svg {
+  width: 22px;
+  height: 22px;
+}
+.lk-mute {
+  left: 18px;
+  bottom: 18px;
+}
+.lk-mute svg:last-child,
+.lk-mute[aria-pressed='true'] svg:first-child {
+  display: none;
+}
+.lk-mute[aria-pressed='true'] svg:last-child {
+  display: block;
+}
+.lk-partnav {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 50;
+  display: flex;
+  gap: 10px;
+  transition: translate 0.2s ease;
+}
+.lk-partnav .lk-fab {
+  position: static;
+}
+/* the sheet is up: the corner buttons step over it */
+.lk--seg5.lk--toast .lk-mute,
+.lk--seg5.lk--toast .lk-partnav {
+  translate: 0 -76px;
+}
+
+/* ---------- the opening: the narrator big on the left, the picture on the right ---------- */
+.lk--seg5 .lk-open {
+  top: calc(14px + 64px); /* from the header's bottom edge: nothing of the stage shows above */
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-shadow: none;
+}
+.lk--seg5 .lk-open__guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2.4%;
+  width: 32.2%;
+  height: auto;
+  aspect-ratio: auto;
+  translate: none;
+  container-type: size;
+  animation: lk5-nar-in 0.6s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+.lk--seg5 .lk-open .lk-open__guide > * {
+  left: 50%;
+  bottom: 0;
+  height: min(86cqh, 128cqw);
+  transform: translateX(-50%);
+}
+@keyframes lk5-nar-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12%);
+  }
+}
+.lk--seg5 .lk-open__main {
+  position: absolute;
+  top: 35px;
+  bottom: 0;
+  left: 42.7%;
+  right: auto;
+  width: 44%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 22px;
+  padding: 0;
+  container-type: normal;
+}
+.lk--seg5 .lk-open__pic {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 22px;
+  box-shadow: var(--s5-card);
+  overflow: hidden;
+}
+.lk--seg5 .lk-open__pic > img {
+  border-radius: 22px;
+}
+.lk--seg5 .lk-open__words,
+.lk--seg5 .lk-open__words.is-long {
+  max-width: 100%;
+  min-height: 2.8em;
+  color: var(--lk-navy);
+  font-size: calc(var(--lf-rem) * 1.403);
+  font-weight: 500;
+  line-height: 1.45;
+}
+.lk--seg5 .lk-open__words span.is-said {
+  background: #dce5ff;
+  color: #1e3a8a;
+  box-shadow: 0 0 0 2px #dce5ff;
+}
+/* the dialogue box: under her words, its tail pointing at her */
+.lk--seg5 .lk-open__bubble {
+  position: relative;
+  left: auto;
+  top: auto;
+  max-width: 80%;
+  padding: 12px 24px;
+  font-size: calc(var(--lf-rem) * 1.45);
+  box-shadow: var(--s5-cap);
+}
+
+/* ---------- a caption over the bottom of a scene (what the narrator says) ---------- */
+.lk-cap {
+  position: absolute;
+  left: 50%;
+  bottom: 3.5%;
+  z-index: 6;
+  width: max-content;
+  max-width: 88%;
+  margin: 0;
+  padding: 10.8px 25.6px;
+  border-radius: 22px;
+  background: #fff;
+  color: var(--lk-navy, #0e1a40);
+  font-size: clamp(15px, 1.6vw, 21px);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: var(--s5-cap, 0 0 0 1px rgba(14, 26, 64, 0.06), 0 14px 30px -14px rgba(14, 26, 64, 0.55));
+  translate: -50% 0;
+  animation: lk5-cap-in 0.35s ease-out both;
+}
+.lk-cap[hidden] {
+  display: none;
+}
+@keyframes lk5-cap-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 760px), (max-height: 560px) {
+  .lk--seg5 .lk-panel {
+    padding: 6px 12px 62px;
+  }
+  .lk--seg5 .lk-instr:not([hidden]) {
+    margin-bottom: 6px;
+    padding: 9px 14px;
+    border-left-width: 5px;
+  }
+  .lk--seg5 .lk-instr p {
+    font-size: 15px;
+  }
+  .lk-fab {
+    width: 40px;
+    height: 40px;
+  }
+  .lk-mute {
+    left: 12px;
+    bottom: 12px;
+  }
+  .lk-partnav {
+    right: 12px;
+    bottom: 12px;
+    gap: 8px;
+  }
+  .lk.lk--seg5 > .lk-fb {
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    min-height: 54px;
+    padding: 9px 14px;
+  }
+  .lk.lk--seg5 > .lk-fb.has-sw {
+    padding-left: 84px;
+  }
+  .lk-fb__sw {
+    left: 6px;
+    width: 72px;
+    height: 72px;
+  }
+  .lk.lk--seg5 > .lk-fb .lk-fb__text {
+    font-size: 15px;
+  }
+  .lk--seg5.lk--toast .lk-mute,
+  .lk--seg5.lk--toast .lk-partnav {
+    translate: 0 -62px;
+  }
+  .lk--seg5 .lk-opt {
+    padding: 8px 12px;
+    font-size: 16px;
+  }
+  .lk--seg5 .lk-opt__key {
+    width: 30px;
+    height: 30px;
+  }
+  .lk--seg5 .lk-open {
+    top: calc(6px + 54px + 7px);
+  }
+  .lk--seg5 .lk-open__words {
+    font-size: 16px;
+  }
+  /* little height: the picture is only as tall as leaves room for her words and Start */
+  .lk--seg5 .lk-open__main {
+    top: 10px;
+    gap: 10px;
+  }
+  .lk--seg5 .lk-open__main > * {
+    flex-shrink: 0;
+  }
+  .lk--seg5 .lk-open__pic {
+    width: min(100%, (100vh - 232px) * 16 / 9);
+    width: min(100%, (100dvh - 232px) * 16 / 9);
+  }
+  .lk--seg5 .lk-open__words,
+  .lk--seg5 .lk-open__words.is-long {
+    min-height: 0;
+  }
+}
+/* an upright phone: the picture and her words on top, the narrator under them */
+@media (max-aspect-ratio: 1/1) {
+  .lk--seg5 .lk-open__main {
+    top: 8px;
+    left: 0;
+    width: 100%;
+    padding: 0 4px;
+  }
+  .lk--seg5 .lk-open__guide {
+    top: auto;
+    left: 50%;
+    width: 70%;
+    height: 45%;
+    translate: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk--seg5 .lk-instr.is-in,
+  .lk.lk--seg5 > .lk-fb.is-up,
+  .lk--seg5 .lk-opts.is-entering .lk-opt,
+  .lk--seg5 .lk-opt.is-hint,
+  .lk--seg5 .lk-open__guide,
+  .lk-cap {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lk *,
   .lk *::before,

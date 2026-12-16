@@ -46,6 +46,11 @@ export const LK_ICON = {
   clock: svg(`<circle cx="12" cy="13" r="8" ${L}/><path ${L} d="M12 9v4.5l3 2M9.5 2.8h5"/>`),
   info: svg(`<circle cx="12" cy="12" r="9" ${L}/><path ${L} stroke-width="2.8" d="M12 11v5.5"/><circle cx="12" cy="7.6" r="1.5" fill="currentColor"/>`),
   retry: svg(`<path ${L} d="M19 12a7 7 0 1 1-2.6-5.4"/><path fill="currentColor" d="M20.5 3.2v6h-6z"/>`),
+  next: svg(`<path ${L} stroke-width="2.8" d="M9.5 5.5L16 12l-6.5 6.5"/>`),
+  fsIn: svg(`<path ${L} stroke-width="2.2" class="lk-fs__in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>`),
+  fsOut: svg(`<path ${L} stroke-width="2.2" class="lk-fs__out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>`),
+  soundOn: svg(`<g class="lk-snd-on"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path ${L} stroke-width="2" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></g>`),
+  soundOff: svg(`<g class="lk-snd-off"><path fill="currentColor" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path ${L} stroke-width="2" d="M16 9.5l5 5M21 9.5l-5 5"/></g>`),
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -54,6 +59,150 @@ const RING = {
   usual: { box: '0 0 56 30', d: 'M3 28 A25 25 0 0 1 53 28', r: 25 },
   formats: { box: '0 0 76 42', d: 'M6 38 A32 32 0 0 1 70 38', r: 32 },
 };
+
+// ---------- sound on / off (the Segment 5 look's button, bottom left) ----------
+// Every sound file the page plays follows it: the kit sets `muted` on each one
+// as it starts, and on those playing when the button is pressed. Kept on this
+// device (localStorage) for every stage.
+const MUTE_KEY = 'lk.muted';
+let mutedNow = false;
+try {
+  mutedNow = localStorage.getItem(MUTE_KEY) === '1';
+} catch {
+  /* storage blocked */
+}
+const mediaSeen = new Set();
+if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.__lkMute) {
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function lkPlay(...args) {
+    mediaSeen.add(this);
+    if (mutedNow) this.muted = true;
+    else if (this.__lkMuted) this.muted = false;
+    this.__lkMuted = mutedNow;
+    return play.apply(this, args);
+  };
+  HTMLMediaElement.prototype.__lkMute = true;
+}
+/** True while the sound is off. */
+export const isMuted = () => mutedNow;
+export function setMuted(on) {
+  mutedNow = Boolean(on);
+  try {
+    localStorage.setItem(MUTE_KEY, mutedNow ? '1' : '0');
+  } catch {
+    /* storage blocked */
+  }
+  mediaSeen.forEach((m) => {
+    if (!m.isConnected && (m.ended || !m.src)) {
+      mediaSeen.delete(m);
+      return;
+    }
+    if (mutedNow) {
+      m.muted = true;
+      m.__lkMuted = true;
+    } else if (m.__lkMuted) {
+      m.muted = false;
+      m.__lkMuted = false;
+    }
+  });
+  try {
+    if (mutedNow) window.speechSynthesis?.cancel();
+  } catch {
+    /* no speech */
+  }
+  window.dispatchEvent(new CustomEvent('lk-mute', { detail: { muted: mutedNow } }));
+}
+
+/**
+ * Words in step with a voice (Segment 5's karaoke): `text` is written into `el`
+ * one span per word; the word being said is marked. times: the second each
+ * word starts (or null: spread over duration()). now(): the second the voice
+ * has reached, -1 when it is not speaking. sentence: only the sentence being
+ * said is shown. hidden: words not yet said are hidden (they keep their place).
+ * Returns { stop(), showAll() }.
+ */
+export function speakWords(el, text, { times = null, now = null, duration = null, sentence = false, hidden = false } = {}) {
+  el.replaceChildren();
+  const spans = [];
+  const sentenceOf = [];
+  let s = 0;
+  let at = 0;
+  const parts = String(text || '').split(/(\s+)/);
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) {
+      el.append(part);
+      at += part.length;
+      continue;
+    }
+    const w = document.createElement('span');
+    w.className = 'lk-w';
+    w.textContent = part;
+    at += part.length;
+    w.dataset.to = String(at);
+    if (times && Number.isFinite(times[spans.length])) w.dataset.at = String(times[spans.length]);
+    w.dataset.s = String(s);
+    sentenceOf.push(s);
+    if (/[.!?…]["”’)]*$/.test(part)) s += 1;
+    el.append(w);
+    spans.push(w);
+  }
+  const total = at;
+  el.classList.toggle('lk-say--sentence', sentence);
+  el.classList.toggle('lk-say--hidden', hidden);
+  let raf = 0;
+  let cur = -1;
+  let shownTo = -1;
+  let shownSentence = -1;
+  const mark = (i) => {
+    if (i === cur) return;
+    spans[cur]?.classList.remove('is-said');
+    cur = i;
+    spans[i]?.classList.add('is-said');
+  };
+  const reveal = (i) => {
+    for (let k = shownTo + 1; k <= Math.min(i, spans.length - 1); k += 1) spans[k].classList.add('is-shown');
+    shownTo = Math.max(shownTo, i);
+    if (sentence && i >= 0) {
+      const sNow = sentenceOf[i];
+      if (sNow !== shownSentence) {
+        shownSentence = sNow;
+        spans.forEach((w, k) => w.classList.toggle('is-off', sentenceOf[k] !== sNow));
+      }
+    }
+  };
+  if (sentence) spans.forEach((w, k) => w.classList.toggle('is-off', sentenceOf[k] !== 0));
+  if (sentence) shownSentence = 0;
+  function step() {
+    const t = now ? now() : -1;
+    if (t >= 0) {
+      let i = -1;
+      if (spans[0]?.dataset.at) {
+        while (i + 1 < spans.length && Number(spans[i + 1].dataset.at) <= t + 0.04) i += 1;
+      } else {
+        const d = duration?.();
+        if (d) i = spans.findIndex((w) => Number(w.dataset.to) > (t / d) * total);
+        if (d && t >= d) i = spans.length - 1;
+      }
+      reveal(i);
+      mark(i);
+    } else mark(-1);
+    raf = requestAnimationFrame(step);
+  }
+  if (now) step();
+  return {
+    el,
+    stop() {
+      cancelAnimationFrame(raf);
+      mark(-1);
+    },
+    showAll() {
+      cancelAnimationFrame(raf);
+      reveal(spans.length - 1);
+      mark(-1);
+    },
+  };
+}
 
 /** How long a feedback line stays before the screen moves on by itself (ms). */
 export function readTime(text) {
@@ -71,7 +220,12 @@ export function createLesson(app, opts = {}) {
     autoPause = true,
   } = opts;
   const cb = (name, ...a) => (typeof opts[name] === 'function' ? opts[name](...a) : undefined);
-  const formats = opts.format === 'formats';
+  // look 'seg5': Segment 5's screens (segment-5-reading.vercel.app) on top of the
+  // formats layout: the question bar under the header, the content 1020 wide,
+  // feedback as a sheet across the bottom with Swiftee, the sound button and the
+  // previous / next part buttons in the bottom corners, and a full-screen button.
+  const seg5 = opts.look === 'seg5';
+  const formats = opts.format === 'formats' || seg5;
   const ring = formats ? RING.formats : RING.usual;
   const ARC = Math.PI * ring.r; // length of the half ring
   // onBack: the header's Back goes to the stage's previous screen. It returns
@@ -80,6 +234,11 @@ export function createLesson(app, opts = {}) {
 
   app.classList.add('lk');
   app.classList.toggle('lk--formats', formats);
+  app.classList.toggle('lk--seg5', seg5);
+  // instructionBar false: the stage shows the words in its own bar ([data-lk-instr])
+  const ownBar = opts.instructionBar === false;
+  app.classList.toggle('lk--ownbar', ownBar);
+  const stepsNext = typeof opts.onNext === 'function';
   app.innerHTML = `
     <div class="lk-panel">
       <header class="lk-bar">
@@ -88,18 +247,19 @@ export function createLesson(app, opts = {}) {
         ${opts.icon ? `<img class="lk-icon" src="${esc(opts.icon)}" alt="" draggable="false">` : ''}
         <h1 class="lk-title">${esc(title)}</h1>
         <div class="lk-tools">
-          <button class="lk-hint" type="button" hidden><span class="lk-hint__art">${LK_ICON.bulb}</span><span>Hint</span></button>
+          <button class="lk-hint" type="button" hidden><span class="lk-hint__art">${seg5 ? '' : LK_ICON.bulb}</span><span>Hint</span></button>
           <button class="lk-iconbtn lk-pause" type="button" aria-label="Pause">${LK_ICON.pause}</button>
           <button class="lk-iconbtn lk-listen" type="button" aria-label="Listen again" disabled>${LK_ICON.speaker}</button>
+          ${seg5 ? `<button class="lk-iconbtn lk-fs" type="button" aria-label="Full screen" aria-pressed="false">${LK_ICON.fsIn}${LK_ICON.fsOut}</button>` : ''}
           <div class="lk-timer" role="timer" aria-label="Time left" hidden>
             <svg viewBox="${ring.box}" aria-hidden="true"><path class="lk-timer__track" d="${ring.d}"/><path class="lk-timer__fill" d="${ring.d}" stroke-dasharray="${ARC.toFixed(2)}" stroke-dashoffset="${ARC.toFixed(2)}"/></svg>
             <span class="lk-timer__text"></span>
           </div>
         </div>
       </header>
-      <div class="lk-instr" hidden><p></p></div>
+      <div class="lk-instr" hidden><p class="lk-instr__text"></p></div>
       <div class="lk-body"></div>
-      <div class="lk-fb" role="status" aria-live="polite"><span class="lk-fb__icon"></span><p class="lk-fb__text"></p></div>
+      <div class="lk-fb" role="status" aria-live="polite"><span class="lk-fb__icon"></span><p class="lk-fb__text"></p>${seg5 ? '<span class="lk-fb__sw" aria-hidden="true"></span>' : ''}</div>
       <div class="lk-modal" hidden></div>
     </div>`;
   const $ = (s) => app.querySelector(s);
@@ -120,7 +280,37 @@ export function createLesson(app, opts = {}) {
     modal: $('.lk-modal'),
   };
   // formats: the feedback is a toast over the header, so it sits on the frame, not in the panel
+  // (seg5: a sheet across the bottom of the frame)
   if (formats) app.append(el.fb);
+  // seg5: sound on / off (bottom left); the previous and next part (bottom right)
+  if (seg5) {
+    app.insertAdjacentHTML('beforeend', `
+      <button class="lk-fab lk-mute" type="button" aria-pressed="false">${LK_ICON.soundOn}${LK_ICON.soundOff}</button>
+      ${stepsBack || stepsNext ? `<div class="lk-partnav"><button class="lk-fab lk-prev" type="button" aria-label="Previous part">${LK_ICON.back}</button><button class="lk-fab lk-next" type="button" aria-label="Next part">${LK_ICON.next}</button></div>` : ''}`);
+    el.mute = app.querySelector('.lk-mute');
+    el.prev = app.querySelector('.lk-prev');
+    el.next = app.querySelector('.lk-next');
+    el.fs = app.querySelector('.lk-fs');
+    el.sw = el.fb.querySelector('.lk-fb__sw');
+    const paintMute = () => {
+      el.mute.setAttribute('aria-pressed', String(mutedNow));
+      el.mute.setAttribute('aria-label', mutedNow ? 'Sound off · tap to turn it on' : 'Sound on · tap to turn it off');
+      el.mute.title = el.mute.getAttribute('aria-label');
+    };
+    paintMute();
+    el.mute.addEventListener('click', () => {
+      setMuted(!mutedNow);
+      paintMute();
+    });
+    el.prev?.addEventListener('click', () => cb('onBack'));
+    el.next?.addEventListener('click', () => cb('onNext'));
+    el.fs?.addEventListener('click', () => {
+      const d = document;
+      if (d.fullscreenElement) d.exitFullscreen?.();
+      else d.documentElement.requestFullscreen?.().catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', () => el.fs?.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement))));
+  }
   // Back: the previous screen of the stage when there is one (onBack), else the learning path
   el.back.addEventListener('click', (e) => {
     if (!stepsBack || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -319,7 +509,9 @@ export function createLesson(app, opts = {}) {
 
   // ---------- hint, listen ----------
   function showHint(on) {
+    const was = el.hint.hidden;
     el.hint.hidden = !on;
+    if (seg5 && on && was) import('./swiftee.js').then(({ swiftee }) => swiftee(el.hint.querySelector('.lk-hint__art'), 'thinking')).catch(() => {});
     placeToast(); // the Hint button changes the room the toast has
   }
   el.hint.addEventListener('click', () => cb('onHint'));
@@ -328,8 +520,46 @@ export function createLesson(app, opts = {}) {
 
   // ---------- instruction, feedback ----------
   let instrText = '';
-  function instruction(text) {
+  let instrSay = null;
+  /**
+   * The instruction. seg5: the question bar under the header; say: { times, now }
+   * marks each word as it is read out (now() -1 when not reading).
+   */
+  function instruction(text, say = null) {
+    const changed = (text || '') !== instrText;
     instrText = text || '';
+    if (seg5 && !ownBar) {
+      app.querySelectorAll('[data-lk-instr]').forEach((n) => {
+        n.textContent = instrText;
+        n.hidden = true; // the bar carries the words
+      });
+      if (!changed && !say) return;
+      instrSay?.stop();
+      instrSay = null;
+      const p = el.instr.querySelector('p');
+      if (!instrText) {
+        el.instr.hidden = true;
+        p.textContent = '';
+        return;
+      }
+      if (say) {
+        instrSay = speakWords(p, instrText, { times: say.times, now: () => {
+          const t = say.now();
+          el.instr.classList.toggle('is-read', t >= 0);
+          return t;
+        }, duration: say.duration });
+      } else {
+        el.instr.classList.remove('is-read');
+        p.textContent = instrText;
+      }
+      if (el.instr.hidden || changed) {
+        el.instr.hidden = false;
+        el.instr.classList.remove('is-in');
+        void el.instr.offsetWidth;
+        el.instr.classList.add('is-in');
+      }
+      return;
+    }
     if (formats) {
       // no strip: the stage's own question card (or board line) carries the words
       el.instr.hidden = true;
@@ -343,10 +573,41 @@ export function createLesson(app, opts = {}) {
     el.instr.querySelector('p').textContent = instrText;
   }
   const TITLES = { good: 'That’s it!', fix: 'Not quite', shown: 'Here it is' };
-  /** kind: 'good' | 'fix' | 'shown' | 'info'. title defaults to the guide's words. */
-  function feedback(kind, text, title) {
+  let fbSay = null;
+  /**
+   * kind: 'good' | 'fix' | 'shown' | 'info'. title defaults to the guide's words.
+   * say (seg5): { times, now, duration } marks each word as the narrator says it.
+   */
+  function feedback(kind, text, title, say = null) {
     if (!kind) return clearFeedback();
     const k = kind === 'shown' ? 'fix' : kind;
+    if (seg5) {
+      const again = el.fb.dataset.kind === k && el.fb.dataset.tone === kind;
+      el.fb.dataset.kind = k;
+      el.fb.dataset.tone = kind;
+      // good: a white disc with a tick; not quite / here it is: Swiftee reading; info (Hint): a bulb
+      el.fb.querySelector('.lk-fb__icon').innerHTML = kind === 'good' ? `<i class="lk-badge">${LK_ICON.tick}</i>` : kind === 'info' ? `<i class="lk-badge">${LK_ICON.bulb}</i>` : '';
+      const mascot = k === 'fix';
+      el.fb.classList.toggle('has-sw', mascot);
+      if (mascot) import('./swiftee.js').then(({ swiftee }) => el.fb.dataset.kind === 'fix' && swiftee(el.sw, 'reading')).catch(() => {});
+      const head = title ?? TITLES[kind] ?? '';
+      const t = el.fb.querySelector('.lk-fb__text');
+      fbSay?.stop();
+      t.innerHTML = `${head ? `<b>${esc(head)}</b>` : ''}<span class="lk-fb__words"></span>`;
+      const words = t.querySelector('.lk-fb__words');
+      if (say) fbSay = speakWords(words, text || '', say);
+      else {
+        fbSay = null;
+        words.textContent = text || '';
+      }
+      app.classList.add('lk--toast'); // the corner buttons move up over the sheet
+      if (!again) {
+        el.fb.classList.remove('is-up');
+        void el.fb.offsetWidth;
+        el.fb.classList.add('is-up');
+      }
+      return;
+    }
     el.fb.dataset.kind = k;
     el.fb.dataset.tone = kind; // 'shown' keeps its own colour in the formats toast
     const icon = formats
@@ -361,6 +622,9 @@ export function createLesson(app, opts = {}) {
     }
   }
   function clearFeedback() {
+    fbSay?.stop();
+    fbSay = null;
+    el.fb.classList.remove('is-up', 'has-sw');
     delete el.fb.dataset.kind;
     delete el.fb.dataset.tone;
     el.fb.querySelector('.lk-fb__icon').innerHTML = '';
@@ -371,7 +635,7 @@ export function createLesson(app, opts = {}) {
   // progress dots and the first button on the right allows (14 px clear on each
   // side), between 280 and 760 px.
   function placeToast() {
-    if (!formats || !el.fb.dataset.kind) return;
+    if (!formats || seg5 || !el.fb.dataset.kind) return;
     const box = app.getBoundingClientRect();
     const cx = box.left + box.width / 2;
     const leftOf = [el.dots, el.back].find((n) => n.offsetParent && n.getBoundingClientRect().width > 0);
@@ -434,7 +698,10 @@ export function createLesson(app, opts = {}) {
   // reveal: the words are not all shown at once: each appears as she says it
   // (words(text, times) with the second each word starts, then followTime()).
   let openNow = null;
-  function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '', reveal = false, times = null } = {}) {
+  // sentence (seg5's default): one sentence at a time, the one being said
+  // (Segment 5's openings); the word being said is marked.
+  function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '', reveal: revealOpt = false, times = null, sentence = seg5 } = {}) {
+    const reveal = revealOpt && !sentence;
     openNow?.close();
     const box = document.createElement('div');
     box.className = 'lk-open';
@@ -442,7 +709,7 @@ export function createLesson(app, opts = {}) {
       <div class="lk-open__guide" aria-hidden="true"></div>
       <div class="lk-open__main">
         <figure class="lk-open__pic"><img alt="${esc(label)}" draggable="false"><div class="lk-open__bubble" hidden><p></p></div></figure>
-        <p class="lk-open__words${reveal ? ' is-reveal' : ''}"></p>
+        <p class="lk-open__words${reveal ? ' is-reveal' : ''}${sentence ? ' is-sentence' : ''}"></p>
         ${start ? `<button type="button" class="lk-start"><span class="lk-start__disc">${LK_ICON.play}</span><span>${esc(start)}</span></button>` : ''}
       </div>`;
     el.panel.append(box);
@@ -466,7 +733,11 @@ export function createLesson(app, opts = {}) {
     };
     setPicture(picture, ratio);
     // formats: the picture runs the full width at the top and she stands on it
-    if (formats) pic.append(guide);
+    // formats: she stands on the picture; seg5: big on the left of the frame, beside it
+    // (and the dialogue box goes under her words, clear of the picture's people)
+    if (formats && !seg5) pic.append(guide);
+    if (seg5) wordsEl.after(bubbleEl);
+    app.classList.add('lk--opening');
     if (narrator) {
       home = { parent: narrator.parentNode, next: narrator.nextSibling };
       guide.append(narrator);
@@ -491,6 +762,7 @@ export function createLesson(app, opts = {}) {
       else wordsEl.replaceChildren();
       wordsEl.classList.toggle('is-long', String(t || '').length > 150);
       spans = [];
+      sentenceNo = 0;
       let at = 0;
       for (const part of String(t || '').split(/(\s+)/)) {
         if (!part) continue;
@@ -503,6 +775,8 @@ export function createLesson(app, opts = {}) {
         s.className = 'lk-w';
         s.textContent = part;
         s.dataset.to = String(at + part.length);
+        s.dataset.s = String(sentenceNo);
+        if (/[.!?…:]["”’)]*$/.test(part)) sentenceNo += 1;
         if (wordTimes && Number.isFinite(wordTimes[spans.length])) s.dataset.at = String(wordTimes[spans.length]);
         at += part.length;
         line.append(s);
@@ -511,6 +785,11 @@ export function createLesson(app, opts = {}) {
       total = at;
       said = -1;
       shownTo = -1;
+      curSentence = -1;
+      if (sentence && spans.length) {
+        curSentence = 0;
+        spans.forEach((w) => w.classList.toggle('is-off', w.dataset.s !== '0'));
+      }
       if (reveal && t) {
         wordsEl.style.minHeight = '';
         tallest = Math.max(tallest, wordsEl.offsetHeight);
@@ -520,9 +799,16 @@ export function createLesson(app, opts = {}) {
     }
     let said = -1;
     let shownTo = -1; // reveal: the words up to this one are on screen
+    let sentenceNo = 0; // sentence: the sentence each word belongs to
+    let curSentence = -1;
     words(text, times);
 
     function mark(i) {
+      if (sentence && i >= 0 && spans[i] && spans[i].dataset.s !== String(curSentence)) {
+        curSentence = Number(spans[i].dataset.s);
+        spans.forEach((w) => w.classList.toggle('is-off', w.dataset.s !== String(curSentence)));
+        fitPic();
+      }
       if (i === said) return;
       spans[said]?.classList.remove('is-said');
       said = i;
@@ -630,6 +916,7 @@ export function createLesson(app, opts = {}) {
       }
       box.remove();
       if (openNow === api) openNow = null;
+      if (!openNow) app.classList.remove('lk--opening');
     }
 
     /**
@@ -731,6 +1018,16 @@ export function createLesson(app, opts = {}) {
     },
     /** True for the formats layout (LAYOUT-FORMATS). */
     formats,
+    /** True for Segment 5's look. */
+    seg5,
+    /** seg5: which of the previous / next part buttons can be used now. */
+    setNav({ prev = true, next = true } = {}) {
+      if (el.prev) el.prev.disabled = !prev;
+      if (el.next) el.next.disabled = !next;
+    },
+    /** Words in step with a voice, in any element (see speakWords). */
+    speakWords,
+    isMuted,
     feedback,
     clearFeedback,
     showHint,

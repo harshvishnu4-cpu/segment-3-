@@ -37,7 +37,8 @@ export const praiseless = (text) => text.replace(PRAISE, '');
 
 export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions }) {
   const lesson = createLesson(root, {
-    title: 'Find Room 12', steps: 7, format: 'formats', icon: './src/assets/art/path/room-12.svg', ...lessonOptions,
+    // Segment 5's look; the game keeps its own task bar (with Ask again in it), restyled as Segment 5's question bar
+    title: 'Find Room 12', steps: 7, format: 'formats', look: 'seg5', instructionBar: false, icon: './src/assets/art/path/room-12.svg', ...lessonOptions,
   });
   lesson.body.innerHTML = `
     <div class="g3 lk-g3">
@@ -137,11 +138,23 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
 
     // The feedback bar. kind: 'plain' (the narrator's line) | 'right' | 'wrong' | 'shown' (the answer, after two misses).
     // Goes after it has had time to be read, unless hold is set.
-    message(kind, text, { hold = false, title } = {}) {
+    // say: { times, now } marks each word as the narrator says it (Segment 5's look);
+    // for a right turning her praise ("That's right!") is the sheet's title
+    message(kind, text, { hold = false, title, say = null } = {}) {
       clearMsg?.();
       clearMsg = null;
-      const k = { right: 'good', wrong: 'fix', shown: 'shown', hint: 'fix' }[kind] || 'info';
-      lesson.feedback(k, kind === 'right' ? praiseless(text) : text, title);
+      const k = { right: 'good', wrong: 'fix', shown: 'shown', hint: 'info' }[kind] || 'info';
+      let words = text;
+      let head = title;
+      let timed = say;
+      if (kind === 'right') {
+        words = praiseless(text);
+        const praise = text.slice(0, text.length - words.length).trim();
+        if (praise && lesson.seg5) head = praise;
+        const skip = praise ? praise.split(/\s+/).length : 0;
+        if (say?.times) timed = { ...say, times: say.times.slice(skip) };
+      }
+      lesson.feedback(k, words, head, timed);
       ui.say(text);
       if (!hold) clearMsg = lesson.after(readTime(text), ui.clearMessage);
     },

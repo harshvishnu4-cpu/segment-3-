@@ -38,7 +38,7 @@ const st = (p = page) => p.evaluate(() => window.stage2.getState());
 const until = (s, t = 45000, p = page) => p.waitForFunction((x) => window.stage2.getScene() === x, s, { timeout: t });
 const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
 const fb = (p = page) => p.evaluate(() => { const f = document.querySelector('.lk-fb'); return { kind: f.dataset.kind || '', title: f.querySelector('b')?.textContent || '', text: f.querySelector('.lk-fb__text').textContent }; });
-const instr = (p = page) => p.evaluate(() => { const i = document.querySelector('.s2 [data-lk-instr]'); return !i || i.hidden || !i.offsetParent ? null : i.textContent.trim(); }); // the question card's first line (no instruction strip)
+const instr = (p = page) => p.evaluate(() => { const i = document.querySelector('.lk-instr'); return !i || i.hidden || !i.offsetParent ? null : i.textContent.trim(); }); // Segment 5's question bar under the header
 const dots = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk-dots li')].map(d => d.className.includes('is-current') ? 'C' : d.className.includes('is-done') ? 'D' : '.').join(''));
 const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .lk-qcard, .lk .s2-board, .lk .stage, .lk .lk-opt')].filter(e => e.offsetParent).map(e => [e.dataset.ref || e.className, getComputedStyle(e).boxShadow]).filter(([, s]) => /\) 0px [1-9][\d.]*px 0px/.test(s)));
 
@@ -46,12 +46,13 @@ const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .
 check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
 if (await page.locator('.lk-start').isVisible().catch(() => false)) await page.locator('.lk-start').click();
 await page.waitForTimeout(1500); await shot('s01-intro');
-check('S01 is the opening scene: only the narrator, on her own background, her words under it', await page.evaluate(() => {
+check('S01 is the opening scene (Segment 5\'s): the narrator big on the left, the corridor beside her, her words under it', await page.evaluate(() => {
   const o = document.querySelector('.lk-open');
-  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /bg-narrator\.webp/.test(o.querySelector('.lk-open__pic > img').src)
+  const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), pic = o?.querySelector('.lk-open__pic').getBoundingClientRect();
+  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && nar.left < pic.left
     && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
 }));
-check('S01: her words appear as she says them, not all at once', await page.evaluate(() => { const w = [...document.querySelectorAll('.lk-open__words .lk-w')]; const shown = w.filter((x) => x.classList.contains('is-shown')).length; return w.length === 16 && shown >= 1 && shown < w.length; }));
+check('S01: her words one sentence at a time (Segment 5\'s line)', await page.evaluate(() => document.querySelector('.lk-open__words').classList.contains('is-sentence')));
 check('S01: the word being said is marked', await page.evaluate(() => document.querySelectorAll('.lk-open__words .is-said').length === 1));
 check('S01: no instruction panel and no Continue', (await instr()) === null && !(await B('dock').isVisible()));
 const s01 = await st();
@@ -69,8 +70,9 @@ check('Part A: the Senior\'s words are in his speech bubble, like every other di
 // ---------- the choice: scene card left, choices card right ----------
 await until('decision'); await page.waitForTimeout(600); await shot('s03-decision');
 check('S03: the instruction panel asks the question', (await instr()) === 'Do you guess, or ask again?', await instr());
-check('S03: the characters keep the whole frame; the question card (question and both options, side by side) is docked over its bottom', await page.evaluate(() => { const w = document.querySelector('.s2'); const st = document.querySelector('.s2 .stage').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); const k = document.querySelector('[data-ref="ask"]').getBoundingClientRect(); return w.dataset.layout === 'question' && document.querySelector('.s2-answers').classList.contains('lk-qcard') && a.left >= st.left && a.right <= st.right && a.bottom <= st.bottom && st.bottom - a.bottom < 40 && Math.abs(g.top - k.top) < 2 && g.width > 0; }));
+check('S03 (Segment 5\'s layout): the story frame in a picture card on the left, the answer card on the right with both options', await page.evaluate(() => { const w = document.querySelector('.s2'); const st = document.querySelector('.s2 .stage').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); const k = document.querySelector('[data-ref="ask"]').getBoundingClientRect(); return w.dataset.layout === 'question' && w.classList.contains('lk-g1') && document.querySelector('.s2-answers').classList.contains('lk-qcard') && st.right <= a.left && Math.abs(st.top - a.top) < 2 && g.left >= a.left && g.right <= a.right && k.top > g.top && g.width > 0; }));
 check('S03: Ananya looks puzzled (she did not catch the directions)', await page.evaluate(() => /asks\.webp/.test(document.querySelector('[data-ref="bg"]').src)));
+await page.waitForTimeout(1600); // the options' entrance sweep is over
 const sizes = await page.evaluate(() => ['guess','ask'].map(r => { const e = document.querySelector(`[data-ref="${r}"]`).getBoundingClientRect(); const c = getComputedStyle(document.querySelector(`[data-ref="${r}"]`)); return [Math.round(e.width), Math.round(e.height), c.backgroundColor, c.borderColor].join('|'); }));
 check('choices have equal prominence', sizes[0] === sizes[1], sizes.join(' vs '));
 check('S03: no Hint before a wrong try; the feedback bar is empty', !(await st()).hintShown && (await fb()).kind === '');
@@ -125,7 +127,7 @@ check('Part B captions are the four full phrases in order', ['Registration is in
 await until('closing'); check('Part B advanced to the closing by itself', true);
 check('closing: the timer has stopped', !(await st()).timerRunning);
 await page.waitForTimeout(600);
-check('closing: her line is shown once (in her bubble, no caption as well)', (await B('narratorBubble').isVisible()) && !(await B('caption').isVisible()) && (await B('narratorText').textContent()).replace(/\s+/g, ' ') === 'Ananya asked, and now she knows the way.');
+check('closing: her line is shown once (in the caption over the scene; no bubble, no caption line as well)', (await B('cap').isVisible()) && !(await B('narratorBubble').isVisible()) && !(await B('caption').isVisible()) && (await B('cap').textContent()).replace(/\s+/g, ' ') === 'Ananya asked, and now she knows the way.');
 await page.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(500); await shot('s07-closing');
 check('Continue appears only after the closing line; not completed yet', (await B('primary').isEnabled()) && (await st()).completed === false);
 await B('replayB').click(); await until('partB'); await page.waitForFunction(() => !document.querySelector('[data-ref="splitBubble"]').hidden, null, { timeout: 15000 });

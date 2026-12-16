@@ -406,3 +406,75 @@ button:disabled { cursor: default; }
   * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   .pad-btn.is-hint { animation: none; box-shadow: 0 0 0 5px rgb(255 224 138 / 70%), var(--lk-shadow); }
 }
+
+/* ==========================================================================
+   Segment 5's look (createLesson look 'seg5', 16 December 2026). The task
+   bar is Segment 5's question bar (white, a 6 px blue left edge), with Ask
+   again as a grey pill at its right; the game sits in a white card; the walking
+   buttons float in a white card over its bottom-right corner.
+   ========================================================================== */
+.lk--seg5 .g3.lk-g3 {
+  gap: 10px;
+}
+.lk--seg5 .g3-board {
+  min-height: 55px;
+  padding: 7px 8px 7px 22px;
+  border-left: 6px solid var(--s5-accent);
+  border-radius: 16px;
+  background: #fff;
+  color: #0b1a4d;
+  box-shadow: var(--s5-card);
+}
+.lk--seg5 .g3-board .lk-boardline__tag {
+  display: none;
+}
+.lk--seg5 .g3-board .lk-boardline__text {
+  color: #0b1a4d;
+  font-size: calc(var(--lf-rem) * 1.176);
+  font-weight: 500;
+}
+.lk--seg5 .g3-ask {
+  height: 40px;
+  padding: 0 16px 0 12px;
+  background: #eef0f4;
+  color: var(--s5-ink);
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: var(--s5-btn);
+}
+.lk--seg5 .g3-ask:hover:not(:disabled) {
+  background: #e3e6ec;
+}
+.lk--seg5 .g3-task {
+  color: #6a7080;
+  font-size: 14px;
+  font-weight: 500;
+}
+.lk--seg5 .g3-visual {
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--s5-card);
+  overflow: hidden;
+}
+.lk--seg5 .g3 .stage {
+  border-radius: 22px;
+}
+.lk--seg5 .g3-moves {
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -14px rgba(16, 24, 40, 0.35);
+}
+@media (max-width: 760px) and (orientation: portrait), (max-height: 480px) and (orientation: landscape) {
+  .lk--seg5 .g3-board {
+    min-height: 40px;
+    padding: 4px 6px 4px 12px;
+  }
+  .lk--seg5 .g3-board .lk-boardline__text {
+    font-size: 14px;
+  }
+  .lk--seg5 .g3-ask {
+    height: 48px;
+  }
+}

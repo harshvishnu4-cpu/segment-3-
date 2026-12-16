@@ -709,3 +709,167 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Segment 5's look (createLesson look 'seg5', chosen on 16 December 2026; it
+   replaces the docked card above). The choice and practice screens are the
+   kit's grid G1 in that look: the story frame in a picture card on the left
+   (its caption under it), the answer card on the right. What the narrator says
+   at the closing is in a caption over the bottom of the frame (.lk-cap).
+   ========================================================================== */
+.lk--seg5 .s2[data-layout='question'] {
+  place-items: stretch;
+  align-items: stretch;
+  align-content: start;
+}
+.lk--seg5 .s2[data-layout='question'] .s2-visual {
+  width: 100%;
+  height: auto;
+  display: block;
+  align-self: start;
+}
+.lk--seg5 .s2[data-layout='question'] .stage {
+  width: min(100%, 100cqh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  box-shadow: var(--s5-pic);
+}
+.lk--seg5 .s2[data-layout='question'] .s2-answers.lk-qcard {
+  position: static;
+  bottom: auto;
+  z-index: auto;
+  translate: none;
+  width: auto;
+  align-self: stretch;
+  text-align: left;
+  box-shadow: var(--s5-card);
+}
+.lk--seg5 .s2:not([data-layout='question']) .lk-pic__cap {
+  display: none;
+}
+.lk--seg5 .s2-choose {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lk--seg5 .s2-answers .s2-choices {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* the practice: Segment 5's answer box: the phrase in a box, the mic in its corner, Done under it */
+.lk--seg5 .s2-practice {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+.lk--seg5 .s2-status {
+  max-width: none;
+  margin: 0;
+  color: #6a7080;
+  font-size: 14px;
+}
+.s2-saybox {
+  position: relative;
+  flex: 1;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 64px 14px 16px;
+  border: 1px solid #e7e9ee;
+  border-radius: 16px;
+  background: #fff;
+}
+.s2-saybox__label {
+  margin: 0;
+  color: #6a7080;
+  font-size: 14px;
+  font-weight: 500;
+}
+.lk--seg5 .s2-phrase {
+  margin: 0;
+  font-size: calc(var(--lf-rem, 16.876px) * 1.3);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.lk--seg5 .s2-mic {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  background: var(--s5-ink);
+  box-shadow: 0 0 0 3px #fff, 0 6px 14px -6px rgba(14, 26, 64, 0.5);
+}
+.lk--seg5 .s2-mic.is-recording,
+.lk--seg5 .s2-mic.is-recording:hover {
+  background: #e2262d;
+}
+.lk--seg5 .s2-practice__actions {
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.s2-practice__note {
+  margin-right: auto;
+  color: #a4a9b4;
+  font-size: 13px;
+  font-weight: 500;
+}
+.lk--seg5 .s2-practice__actions .lk-btn {
+  min-width: 0;
+}
+/* the end card's buttons in Segment 5's look */
+.lk--seg5 .s4-next__actions .lk-btn {
+  min-height: 42px;
+}
+/* an upright phone: the picture card, then the answer card under it */
+@media (max-aspect-ratio: 1/1) {
+  .lk--seg5 .s2[data-layout='question'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 44px;
+  }
+  .lk--seg5 .s2[data-layout='question'] .stage {
+    width: 100%;
+  }
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .s2-saybox {
+    min-height: 70px;
+    padding: 8px 54px 8px 10px;
+  }
+  .lk--seg5 .s2-phrase {
+    font-size: 16px;
+  }
+  .lk--seg5 .s2-mic {
+    width: 38px;
+    height: 38px;
+    padding: 9px;
+    right: 8px;
+    bottom: 8px;
+  }
+}
+/* the closing: once Continue and Replay Part B are up, her caption moves above them */
+.lk--seg5 .s2 .stage:has(.s4-dock:not([hidden])) .s2-cap {
+  bottom: 17%;
+}
+/* the end: Swiftee celebrating (Segment 5's "Stage done!") */
+.s4-next__sw {
+  flex: none;
+  display: block;
+  width: 13cqw;
+  height: 13cqw;
+}
