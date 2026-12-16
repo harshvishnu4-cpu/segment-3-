@@ -37,9 +37,13 @@ export const MIC_TEXT = {
   unsupported: 'No microphone here. Say it out loud, then tap Done.',
   error: 'The microphone did not work. Say it out loud, then tap Done.',
 };
+// The end of the stage (S08): a clear finish before Stage 3, which opens from
+// here behind the launch cover (review, 16 December 2026: Stage 3 used to start
+// straight after the story).
 export const HANDOFF = {
-  title: 'Directions Activity',
-  text: 'Now, help Ananya follow the directions to reach Registration (Room 12).',
+  title: 'Well done!',
+  text: 'You finished The Senior’s Directions. Next, help Ananya follow the directions to reach Registration, Room 12.',
+  next: 'Next: Find Room 12',
 };
 
 // clip id -> speaker and the full subtitle (Part A and Part B use timed captions instead)

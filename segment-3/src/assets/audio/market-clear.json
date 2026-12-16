@@ -1,107 +1,97 @@
 {
   "metadata": {
     "soundFile": "market-clear.mp3",
-    "duration": 3.22
+    "duration": 2.48
   },
   "mouthCues": [
     {
       "start": 0,
-      "end": 0.15,
+      "end": 0.11,
       "value": "X"
     },
     {
-      "start": 0.15,
-      "end": 0.25,
+      "start": 0.11,
+      "end": 0.15,
       "value": "E"
     },
     {
-      "start": 0.25,
-      "end": 0.42,
+      "start": 0.15,
+      "end": 0.23,
       "value": "A"
     },
     {
-      "start": 0.42,
-      "end": 0.58,
+      "start": 0.23,
+      "end": 0.46,
+      "value": "C"
+    },
+    {
+      "start": 0.46,
+      "end": 0.67,
+      "value": "B"
+    },
+    {
+      "start": 0.67,
+      "end": 0.81,
+      "value": "C"
+    },
+    {
+      "start": 0.81,
+      "end": 0.89,
+      "value": "A"
+    },
+    {
+      "start": 0.89,
+      "end": 1.05,
+      "value": "C"
+    },
+    {
+      "start": 1.05,
+      "end": 1.26,
+      "value": "E"
+    },
+    {
+      "start": 1.26,
+      "end": 1.33,
+      "value": "C"
+    },
+    {
+      "start": 1.33,
+      "end": 1.4,
+      "value": "B"
+    },
+    {
+      "start": 1.4,
+      "end": 1.47,
+      "value": "C"
+    },
+    {
+      "start": 1.47,
+      "end": 1.54,
+      "value": "B"
+    },
+    {
+      "start": 1.54,
+      "end": 1.75,
+      "value": "C"
+    },
+    {
+      "start": 1.75,
+      "end": 1.96,
+      "value": "B"
+    },
+    {
+      "start": 1.96,
+      "end": 2.03,
       "value": "D"
     },
     {
-      "start": 0.58,
-      "end": 0.62,
-      "value": "C"
-    },
-    {
-      "start": 0.62,
-      "end": 0.88,
-      "value": "B"
-    },
-    {
-      "start": 0.88,
-      "end": 0.95,
-      "value": "C"
-    },
-    {
-      "start": 0.95,
-      "end": 1.08,
+      "start": 2.03,
+      "end": 2.25,
       "value": "A"
     },
     {
-      "start": 1.08,
-      "end": 1.16,
-      "value": "B"
-    },
-    {
-      "start": 1.16,
-      "end": 1.24,
-      "value": "A"
-    },
-    {
-      "start": 1.24,
-      "end": 1.52,
-      "value": "B"
-    },
-    {
-      "start": 1.52,
-      "end": 1.56,
-      "value": "C"
-    },
-    {
-      "start": 1.56,
-      "end": 1.84,
-      "value": "B"
-    },
-    {
-      "start": 1.84,
-      "end": 1.91,
-      "value": "C"
-    },
-    {
-      "start": 1.91,
-      "end": 2.19,
-      "value": "B"
-    },
-    {
-      "start": 2.19,
-      "end": 2.46,
-      "value": "X"
-    },
-    {
-      "start": 2.46,
-      "end": 2.79,
-      "value": "B"
-    },
-    {
-      "start": 2.79,
-      "end": 2.86,
-      "value": "D"
-    },
-    {
-      "start": 2.86,
-      "end": 2.99,
-      "value": "A"
-    },
-    {
-      "start": 2.99,
-      "end": 3.22,
+      "start": 2.25,
+      "end": 2.48,
       "value": "X"
     }
   ]

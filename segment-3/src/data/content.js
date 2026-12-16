@@ -85,13 +85,25 @@ export const SITUATIONS = [
 // `tts` only tunes the DEVELOPMENT FALLBACK voice used while the recorded
 // file <id>.mp3 is missing from src/assets/audio.
 export const CLIPS = {
+  // The opening is one spoken passage in four parts, each shown on its own
+  // (review, 16 December 2026): the first part has short pauses between its
+  // sentences; "Asking takes just one line:" comes alone after a pause; the
+  // phrase is in a dialogue box; the last line comes after a short pause.
   'intro-1': {
     speaker: 'Narrator',
-    text: 'Every day, people give us information. Sometimes we miss information because they speak fast, sometimes it is noisy, sometimes we do not understand. When you do not catch it, guessing can take you to the wrong place. Asking takes just one line:',
+    text: 'Every day, people give us information. Sometimes we miss information because they speak fast, sometimes it is noisy, sometimes we do not understand. When you do not catch it, guessing can take you to the wrong place.',
   },
   'intro-2': {
     speaker: 'Narrator',
-    text: '“Sorry, could you say that again?” Let’s practise it until it comes easily.',
+    text: 'Asking takes just one line:',
+  },
+  'intro-3': {
+    speaker: 'Narrator',
+    text: `“${PHRASE}”`,
+  },
+  'intro-4': {
+    speaker: 'Narrator',
+    text: 'Let us practise until it comes easily.',
   },
   'bus-context': {
     speaker: 'Narrator',
@@ -137,7 +149,12 @@ export const CLIPS = {
     // Same address; the fallback voice drops syllables to imitate dropouts.
     tts: { text: 'Twelve La… … Road. Near the po… … fice.', rate: 1.25, noise: 'static' },
   },
-  'phone-ask-again': { speaker: 'Learner', text: PHRASE },
+  // The learner in each scene says the phrase (as a model before the learner's
+  // turn, and in the dialogue before the clear reply). `rig`: whose talking
+  // face moves (only the phone learner has one).
+  'bus-ask-again': { speaker: 'You', text: PHRASE },
+  'market-ask-again': { speaker: 'You', text: PHRASE },
+  'phone-ask-again': { speaker: 'You', rig: 'Learner', text: PHRASE },
   'phone-clear': {
     speaker: 'Friend',
     text: PHONE_ADDRESS,
@@ -166,4 +183,7 @@ export const ART_NAMES = [
 ];
 
 // Bundled local narration with paired lip-sync tracks.
-export const NARRATOR_AUDIO_IDS = ['intro-1', 'intro-2', 'bus-context', 'market-context', 'phone-context', 'wrap'];
+export const NARRATOR_AUDIO_IDS = ['intro-1', 'intro-2', 'intro-3', 'intro-4', 'bus-context', 'market-context', 'phone-context', 'wrap'];
+// The opening's parts and the pause (ms) after each before the next is shown.
+export const INTRO_PARTS = ['intro-1', 'intro-2', 'intro-3', 'intro-4'];
+export const INTRO_GAPS_MS = { 'intro-1': 900, 'intro-2': 350, 'intro-3': 800 };

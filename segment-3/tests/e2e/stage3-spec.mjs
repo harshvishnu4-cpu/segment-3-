@@ -98,10 +98,11 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   const page = await open();
   let s = await st(page);
   check('starts before "Start"', s.phase === 'boot');
-  check('the opening scene is shown: the narrator on the left, the corridor in a frame, her words, Start', await page.evaluate(() => {
+  check('the opening scene is shown: only the narrator, on her own background, her words (none shown before she speaks), Start', await page.evaluate(() => {
     const o = document.querySelector('.lk-open');
-    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image')
-      && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start');
+    return !!o && !!o.querySelector('.lk-open__guide .narrator') && /bg-narrator\.webp$/.test(o.querySelector('.lk-open__pic > img').src)
+      && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start')
+      && o.querySelectorAll('.lk-open__words .lk-w.is-shown').length === 0;
   }));
   check('the header: Back, seven dots, the title, Pause, the timer', await page.evaluate(() => !!document.querySelector('.lk-back') && document.querySelectorAll('.lk-dots li').length === 7
     && document.querySelector('.lk-title').textContent === 'Find Room 12' && !!document.querySelector('.lk-pause') && !document.querySelector('.lk-timer').hidden));
@@ -435,7 +436,7 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   const clips = await (await fetch(`${base}/src/assets/audio/stage3/clips.json`)).json();
   const missing = [];
   for (const name of clips) if (!(await fetch(`${base}/src/assets/audio/stage3/${name}`, { method: 'HEAD' })).ok) missing.push(name);
-  check('clips.json lists the 20 recorded lines, and every file is there', clips.length === 20 && missing.length === 0, missing.join(', '));
+  check('clips.json lists the 21 recorded lines, and every file is there', clips.length === 21 && clips.includes('controls.mp3') && missing.length === 0, missing.join(', '));
 
   // With sound: the recorded clips play (each is cut short here, so the test does not wait for them).
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -460,7 +461,9 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   await page.click(START);
   await untilPhase(page, 'play');
   const played = await page.evaluate(() => window.__played.join(','));
-  check('the opening scene plays the narrator’s recorded line, then the Senior’s', played === 'intro.mp3,directions.mp3', played);
+  await until(page, () => window.__played.includes('controls.mp3'), null, 4000).catch(() => {});
+  const playedAll = await page.evaluate(() => window.__played.join(','));
+  check('the opening scene plays the narrator’s recorded line, then the Senior’s; then she says how to walk Ananya', played.startsWith('intro.mp3,directions.mp3') && playedAll.startsWith('intro.mp3,directions.mp3,controls.mp3'), playedAll);
   check('no transcript when the recorded voices play', await page.evaluate(() => document.querySelector('.transcript').hidden));
   await page.click('.lk-back');
   await page.waitForURL(/\/path\.html/);

@@ -1,7 +1,12 @@
 import { chromium } from 'playwright-core';
 // Stage 2 acceptance check against STAGE2-BUILD.md and the shared lesson layout
 // (shared/lesson/README.md): header with dots, Hint, Pause, Listen and timer;
-// instruction panel; feedback bar; no Next buttons inside the story.
+// instruction panel; feedback bar; no Next buttons inside the story. With the
+// review of 16 December 2026: only the narrator in her opening, her words in
+// step with her voice, the Senior's words in a speech bubble, Ananya puzzled at
+// the choice, the question card docked under the whole frame, the split screen
+// when Ananya asks, the closing line shown once, the "Well done" end with the
+// way on to Stage 3, and Back to the previous part.
 // Needs Google Chrome and a server started in the repository root, e.g.
 //   python3 -m http.server 5173   (in another terminal), then, in segment-3/:
 //   node tests/e2e/stage2-spec.mjs [base-url] [screenshot-folder]
@@ -41,11 +46,12 @@ const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .
 check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
 if (await page.locator('.lk-start').isVisible().catch(() => false)) await page.locator('.lk-start').click();
 await page.waitForTimeout(1500); await shot('s01-intro');
-check('S01 is the opening scene: the narrator on the left, the corridor in a frame, her words under it', await page.evaluate(() => {
+check('S01 is the opening scene: only the narrator, on her own background, her words under it', await page.evaluate(() => {
   const o = document.querySelector('.lk-open');
-  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src)
+  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /bg-narrator\.webp/.test(o.querySelector('.lk-open__pic > img').src)
     && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
 }));
+check('S01: her words appear as she says them, not all at once', await page.evaluate(() => { const w = [...document.querySelectorAll('.lk-open__words .lk-w')]; const shown = w.filter((x) => x.classList.contains('is-shown')).length; return w.length === 16 && shown >= 1 && shown < w.length; }));
 check('S01: the word being said is marked', await page.evaluate(() => document.querySelectorAll('.lk-open__words .is-said').length === 1));
 check('S01: no instruction panel and no Continue', (await instr()) === null && !(await B('dock').isVisible()));
 const s01 = await st();
@@ -58,11 +64,13 @@ const caps = new Set();
 for (let i = 0; i < 120 && (await st()).sceneId === 'partA'; i++) { const c = await B('caption').textContent(); if (c) caps.add(c); await page.waitForTimeout(90); if (i === 75) await shot('s02-partA'); }
 console.log('     Part A captions seen:', [...caps]);
 check('Part A captions are fragments only', caps.size >= 3 && [...caps].every(c => !/12|second|first|right/i.test(c)), [...caps].join(' | '));
+check('Part A: the Senior\'s words are in his speech bubble, like every other dialogue', await page.evaluate(() => { const bb = document.querySelector('[data-ref="bubble"]'); return bb.classList.contains('s4-bubble--senior') && /Registration…/.test(bb.textContent); }));
 
 // ---------- the choice: scene card left, choices card right ----------
 await until('decision'); await page.waitForTimeout(600); await shot('s03-decision');
 check('S03: the instruction panel asks the question', (await instr()) === 'Do you guess, or ask again?', await instr());
-check('S03: grid G1, the question card (question and both options) on the left and the scene card on the right', await page.evaluate(() => { const w = document.querySelector('.s2'); const v = document.querySelector('.s2-visual').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); return w.classList.contains('lk-g1') && document.querySelector('.s2-answers').classList.contains('lk-qcard') && document.querySelector('.s2-visual').classList.contains('s2-board') && a.right <= v.left && g.left >= a.left && g.right <= a.right && g.width > 0; }));
+check('S03: the characters keep the whole frame; the question card (question and both options, side by side) is docked over its bottom', await page.evaluate(() => { const w = document.querySelector('.s2'); const st = document.querySelector('.s2 .stage').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); const k = document.querySelector('[data-ref="ask"]').getBoundingClientRect(); return w.dataset.layout === 'question' && document.querySelector('.s2-answers').classList.contains('lk-qcard') && a.left >= st.left && a.right <= st.right && a.bottom <= st.bottom && st.bottom - a.bottom < 40 && Math.abs(g.top - k.top) < 2 && g.width > 0; }));
+check('S03: Ananya looks puzzled (she did not catch the directions)', await page.evaluate(() => /asks\.webp/.test(document.querySelector('[data-ref="bg"]').src)));
 const sizes = await page.evaluate(() => ['guess','ask'].map(r => { const e = document.querySelector(`[data-ref="${r}"]`).getBoundingClientRect(); const c = getComputedStyle(document.querySelector(`[data-ref="${r}"]`)); return [Math.round(e.width), Math.round(e.height), c.backgroundColor, c.borderColor].join('|'); }));
 check('choices have equal prominence', sizes[0] === sizes[1], sizes.join(' vs '));
 check('S03: no Hint before a wrong try; the feedback bar is empty', !(await st()).hintShown && (await fb()).kind === '');
@@ -95,6 +103,7 @@ await until('practise', 15000); check('the story moves on to the practice by its
 // ---------- practice ----------
 await page.waitForFunction(() => !document.querySelector('[data-ref="rehearsal"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(1500); await shot('s05-practise');
 check('practice: the instruction, Ananya\'s exact question, the mic and Done', (await instr()) === 'Your turn. Say Ananya’s question out loud.' && (await B('phrase').textContent()) === '“Sorry, could you say that again?”' && (await B('mic').isVisible()) && (await B('done').isVisible()) && (await B('done').isEnabled()) && (await dots()) === 'DDC..', await dots());
+check('practice: the split screen, the Senior and Ananya side by side, her question in her bubble', (await B('split').isVisible()) && (await B('splitBubble').isVisible()) && await page.evaluate(() => { const h = [...document.querySelectorAll('.s4-split__half')].map((e) => e.getBoundingClientRect()); return h.length === 2 && h[0].right <= h[1].left && Math.abs(h[0].width - h[1].width) < 2; }));
 check('practice hint tells the learner what to do', (await B('micStatus').textContent()).startsWith('Tap the mic and say it.'));
 await page.waitForTimeout(3500);
 check('practice without a recording does not move on by itself', (await st()).sceneId === 'practise');
@@ -115,10 +124,12 @@ check('Part B captions are the four full phrases in order', ['Registration is in
 // ---------- closing ----------
 await until('closing'); check('Part B advanced to the closing by itself', true);
 check('closing: the timer has stopped', !(await st()).timerRunning);
+await page.waitForTimeout(600);
+check('closing: her line is shown once (in her bubble, no caption as well)', (await B('narratorBubble').isVisible()) && !(await B('caption').isVisible()) && (await B('narratorText').textContent()).replace(/\s+/g, ' ') === 'Ananya asked, and now she knows the way.');
 await page.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(500); await shot('s07-closing');
 check('Continue appears only after the closing line; not completed yet', (await B('primary').isEnabled()) && (await st()).completed === false);
-await B('replayB').click(); await until('partB'); await page.waitForFunction(() => !document.querySelector('[data-ref="bubble"]').hidden, null, { timeout: 15000 });
-check('Replay Part B restarts at Ananya\'s question', (await B('bubbleText').textContent()) === 'Sorry, could you say that again?' && (await B('caption').textContent()).includes('Sorry, could you say that again?'));
+await B('replayB').click(); await until('partB'); await page.waitForFunction(() => !document.querySelector('[data-ref="splitBubble"]').hidden, null, { timeout: 15000 });
+check('Replay Part B restarts at Ananya\'s question, on the split screen', (await B('splitBubble').textContent()) === 'Sorry, could you say that again?' && (await B('split').isVisible()) && (await B('caption').textContent()).includes('Sorry, could you say that again?'));
 // the header's Pause holds the story, the timer and every wait
 await page.waitForTimeout(600); await page.locator('.lk-pause').click(); await page.waitForTimeout(250);
 const t1 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width); await page.waitForTimeout(1500); const t2 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width);
@@ -127,13 +138,21 @@ check('Pause: the pop-up opens and playback and cue advancement stop', t1 === t2
 await page.locator('.lk-modal .lk-btn', { hasText: 'Resume' }).click(); await page.waitForTimeout(300);
 check('Resume carries on with Part B', !(await st()).paused && (await st()).sceneId === 'partB');
 await page.locator('.lk-listen').click(); await page.waitForTimeout(900);
-check('Listen during Part B starts it again at Ananya\'s question', (await st()).sceneId === 'partB' && (await B('bubble').isVisible()));
+check('Listen during Part B starts it again at Ananya\'s question', (await st()).sceneId === 'partB' && (await B('splitBubble').isVisible()));
 await until('closing'); await page.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 20000 });
 await page.evaluate(() => { const x = document.querySelector('[data-ref="primary"]'); x.click(); x.click(); });
 await until('next', 5000); await page.waitForTimeout(1200); await shot('s08-handoff');
-check('Continue completes once and shows the handoff with a replay option', (await st()).completed === true && (await B('replayAll').isVisible()) && (await page.evaluate(() => JSON.parse(localStorage.getItem('segment3.progress')).stage2)) === 'done' && (await dots()) === 'DDDDD');
+check('Continue completes once and shows the "Well done" end: on to Stage 3, the learning path, or the story again', (await st()).completed === true && (await B('replayAll').isVisible()) && (await B('nextCard').textContent()).includes('Well done!') && (await B('toNext').getAttribute('href')) === './stage3.html' && (await B('toPath').getAttribute('href')) === './path.html' && (await page.evaluate(() => JSON.parse(localStorage.getItem('segment3.progress')).stage2)) === 'done' && (await dots()) === 'DDDDD');
 check('audio never overlapped', (await page.evaluate(() => window.__max)) <= 1, 'max ' + await page.evaluate(() => window.__max));
 check('no missing files or errors', page.bad.length === 0 && page.errs.length === 0, [...page.bad, ...page.errs].join(' | '));
+// Back: the previous part of the story
+await page.locator('.lk-back').click(); await page.waitForTimeout(300);
+check('Back from the end goes to the closing, not out of the stage', (await st()).sceneId === 'closing' && page.url().includes('stage2.html'));
+await page.evaluate(() => window.stage2.go('practise')); await page.waitForTimeout(300);
+await page.locator('.lk-back').click(); await page.waitForTimeout(300);
+check('Back from the practice goes to the choice', (await st()).sceneId === 'decision');
+await page.locator('.lk-back').click(); await page.waitForTimeout(300);
+check('Back from the choice goes to Part A', (await st()).sceneId === 'partA');
 // keyboard: tab to a choice and press Enter
 await page.evaluate(() => window.stage2.go('decision')); await page.waitForTimeout(500);
 for (let i = 0; i < 14; i++) { await page.keyboard.press('Tab'); if (await page.evaluate(() => document.activeElement?.dataset.ref === 'ask')) break; }

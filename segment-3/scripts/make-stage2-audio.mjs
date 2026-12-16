@@ -27,11 +27,11 @@ const VOICES = {
   senior: { id: 'a9paacvZxTlkONiCPzfC', name: 'Dev Shah - Warm and Professional' },
   ananya: { id: '8GP6ihnH7Itwx8V1VRX4', name: 'Saavi - Young & Clear Teacher' },
 };
-// Exact lines from STAGE2-BUILD.md. In Part A the first sentence is repeated in
-// the source and is kept as written.
+// Lines from STAGE2-BUILD.md. The source repeats Part A's first sentence; the
+// review of 16 December 2026 asked for it to be said once.
 export const LINES = {
   intro: { voice: 'narrator', speed: 0.95, text: 'Ananya asks a senior where she needs to go for registration and what time it starts.' },
-  'senior-fast': { voice: 'senior', speed: 1.2, timestamps: true, text: "Registration starts at 10 o'clock. Registration starts at 10 o'clock. It's in Room 12. Go straight, then take the second left and first right." },
+  'senior-fast': { voice: 'senior', speed: 1.2, timestamps: true, text: "Registration starts at 10 o'clock. It's in Room 12. Go straight, then take the second left and first right." },
   guess: { voice: 'narrator', speed: 0.95, text: 'That didn’t work. Try asking.' },
   ask: { voice: 'narrator', speed: 0.95, text: 'Just like you practised. Asking works.' },
   'ananya-ask': { voice: 'ananya', speed: 0.95, text: 'Sorry, could you say that again?' },

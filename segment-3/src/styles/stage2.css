@@ -383,9 +383,10 @@
    The shared lesson kit's formats layout (shared/lesson/README.md,
    LAYOUT-FORMATS). The header (dots, icon, Hint, Pause, Listen, timer) and the
    feedback toast belong to the kit. The story frame fills the body. On the
-   choice and the practice screens the body is grid G1: the question card on
-   the left (the question, then the options or the mic), the scene card on the
-   right. Comes last, so it wins.
+   choice and the practice screens (data-layout="question") the characters
+   keep the whole frame and the question card is docked at its bottom (the
+   review of 16 December 2026 preferred this to grid G1's two cards); on an
+   upright phone the card sits under the picture. Comes last, so it wins.
    ========================================================================== */
 .s2 {
   position: absolute;
@@ -394,8 +395,12 @@
   place-items: center;
 }
 .s2-visual {
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
+  display: grid;
+  place-items: center;
 }
 /* the story frame: 16:9, as large as fits the body (cq units are the body's) */
 .s2 .stage {
@@ -411,69 +416,72 @@
   display: none;
 }
 
-/* ---- grid G1: the question card left (kit .lk-qcard), the scene card right ---- */
-.s2.lk-g1 {
-  place-items: stretch;
-}
-.s2-visual.s2-board {
-  display: grid;
-  place-items: center;
-  padding: 12px;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 0 0 1px #e7e9ee, 0 18px 40px -30px rgba(16, 24, 40, 0.35);
-}
-/* the story frame keeps 16:9 inside the scene card (cq units are the kit body's) */
-.s2.lk-g1 .stage {
-  width: min(calc((100cqw - 24px) * 1.55 / 2.55 - 24px), calc((100cqh - 24px) * 16 / 9));
-  border-radius: 14px;
-  box-shadow: none;
-}
-.s2-answers.lk-qcard {
+/* ---- the question card, docked at the bottom of the story frame ----
+   The frame is 16:9, min(100cqw, 100cqh * 16 / 9) wide (cq: the kit body),
+   centred; the card keeps 16px above its bottom edge and inside its width. */
+.s2[data-layout='question'] .s2-answers.lk-qcard {
+  position: absolute;
+  left: 50%;
+  bottom: calc((100cqh - min(100cqh, 100cqw * 9 / 16)) / 2 + 16px);
+  z-index: 9; /* over the frame's progress line */
+  order: 0;
+  translate: -50% 0;
+  width: min(700px, min(100cqw, 100cqh * 16 / 9) - 32px);
   justify-content: flex-start;
-  gap: 12px;
-  padding: 20px 20px 16px;
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px rgb(16 24 40 / 0.06), 0 18px 40px -16px rgb(16 24 40 / 0.45);
+  text-align: center;
+}
+.s2-answers .s2-q {
+  margin: 0;
 }
 .s2-label {
   margin: 0;
 }
 
-/* the choice: two options of equal weight (kit .lk-opts / .lk-opt) */
+/* the choice: two options of equal weight, side by side (kit .lk-opts / .lk-opt) */
 .s2-choose {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+.s2-answers .s2-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
+  text-align: left;
 }
 
-/* the practice: the phrase, the mic and Done */
+/* the practice: the phrase, then the mic, its words, Hear my try and Done in one row */
 .s2-practice {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  margin-top: 8px;
+  justify-content: center;
+  gap: 10px 18px;
+  text-align: left;
+}
+.s2-practice > .s2-label {
+  flex-basis: 100%;
   text-align: center;
 }
 .s2-phrase {
   color: var(--lk-navy);
-  font-size: clamp(22px, 2.3cqw, 32px);
   font-weight: 750;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  text-wrap: balance;
 }
 .s2-mic-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .s2-mic {
   position: relative;
   flex: none;
-  width: 72px;
-  height: 72px;
-  padding: 20px;
+  width: 60px;
+  height: 60px;
+  padding: 16px;
   border: 0;
   border-radius: 50%;
   background: var(--lk-navy);
@@ -503,10 +511,82 @@
   pointer-events: none;
 }
 .s2-status {
-  max-width: 34ch;
+  max-width: 30ch;
   color: var(--body-2);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.35;
+}
+
+/* ---- the split screen: the Senior and Ananya side by side while she asks ---- */
+.s4-split {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: max(0.5cqw, 4px);
+  background: #fff;
+}
+.s4-split[hidden] {
+  display: none;
+}
+/* each half shows one of them from the asking picture (1671 x 941): the Senior
+   from pixels 349,90 and Ananya from 735,110, each 462 x 520 */
+.s4-split__half {
+  background-image: var(--split-pic);
+  background-repeat: no-repeat;
+  background-size: auto 181%;
+}
+.s4-split__half--senior {
+  background-position: 28.9% 21.4%;
+}
+.s4-split__half--ananya {
+  background-position: 60.8% 26.1%;
+}
+.stage .s4-split__bubble {
+  left: 51.5%;
+  top: 7%;
+  width: 21%;
+  padding: 1.1cqw 1.6cqw;
+  font-family: var(--kw-display);
+  font-size: 2.2cqw;
+  font-weight: 750;
+  line-height: 1.15;
+  z-index: 4;
+}
+.stage .s4-split__bubble::after {
+  right: 12%;
+  bottom: -0.7cqw;
+  transform: rotate(-45deg); /* points down, towards her */
+}
+
+/* ---- the narrator's words appear as she says them ---- */
+.s2 .s2-w {
+  transition: opacity 0.22s ease;
+}
+.s2 .s2-w.is-ahead {
+  opacity: 0;
+}
+/* the Senior's words are in his bubble; the caption line is for upright phones */
+.s2 .stage:has(.s4-bubble--senior:not([hidden])) .s4-caption {
+  display: none;
+}
+/* the end card's buttons */
+.s4-next__actions {
+  flex-wrap: wrap;
+}
+.s4-next__actions .lk-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  text-decoration: none;
+}
+/* the Senior's bubble: beside his head, clear of the 10:00 chip, wide enough
+   that his directions stay on few lines */
+.s2 .stage .s4-bubble--senior {
+  left: 4%;
+  top: 8%;
+  width: 33%;
 }
 .s2-practice__actions {
   display: flex;
@@ -521,14 +601,14 @@
 /* ---- portrait: the story frame fills the body (picture on top, words below);
    the two cards stack ---- */
 @media (max-aspect-ratio: 1/1) {
-  .s2:not(.lk-g1) {
+  .s2[data-layout='scene'] {
     place-items: stretch;
   }
-  .s2:not(.lk-g1) .s2-visual {
+  .s2[data-layout='scene'] .s2-visual {
     width: 100%;
     height: 100%;
   }
-  .s2:not(.lk-g1) .stage {
+  .s2[data-layout='scene'] .stage {
     width: 100%;
     height: 100%;
     aspect-ratio: auto;
@@ -537,11 +617,11 @@
     border-radius: 0;
     overflow: visible;
   }
-  .s2:not(.lk-g1) .stage > .s4-scene {
+  .s2[data-layout='scene'] .stage > .s4-scene {
     border-radius: var(--lk-r-card);
   }
   /* the line that shows how far the voice has got sits under the picture */
-  .s2:not(.lk-g1) .s4-progress {
+  .s2[data-layout='scene'] .s4-progress {
     top: calc(56.25cqw + 4px);
     bottom: auto;
     left: 12px;
@@ -549,7 +629,7 @@
     border-radius: 99px;
     overflow: hidden;
   }
-  .s2.lk-g1 {
+  .s2[data-layout='question'] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     align-content: start;
@@ -557,37 +637,51 @@
     gap: 10px;
     overflow: auto;
   }
-  .s2.lk-g1 .stage {
+  .s2[data-layout='question'] .s2-visual {
+    height: auto;
+  }
+  .s2[data-layout='question'] .stage {
     width: 100%;
   }
-  .s2-visual.s2-board {
-    padding: 8px;
-  }
-  .s2-answers.lk-qcard {
-    justify-content: flex-start;
+  .s2[data-layout='question'] .s2-answers.lk-qcard {
+    position: static;
+    order: 1; /* under the picture */
+    translate: none;
+    width: auto;
     padding: 16px;
+  }
+  /* her question stays in its bubble on the split screen */
+  .s4 .s4-split__bubble {
+    display: grid;
+    font-size: 15px;
+    width: 40%;
   }
 }
 /* ---- short landscape screens (phones on their side): everything tighter ---- */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .s2.lk-g1 {
+  /* the card would cover too much of the frame: it stands in a column to its right */
+  .s2[data-layout='question'] {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.5fr);
     gap: 10px;
   }
-  .s2-visual.s2-board {
-    padding: 8px;
+  .s2[data-layout='question'] .stage {
+    width: min(100%, 100cqh * 16 / 9);
   }
-  .s2.lk-g1 .stage {
-    width: min(calc((100cqw - 12px) * 1.55 / 2.55 - 16px), calc((100cqh - 16px) * 16 / 9));
+  .s2[data-layout='question'] .s2-answers.lk-qcard {
+    position: static;
+    translate: none;
+    width: auto;
+    align-self: center;
+    gap: 6px;
+    padding: 10px 14px;
   }
-  .s2-answers.lk-qcard {
-    padding: 12px 16px;
+  .s2-answers .s2-choices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
   .s2-choose,
   .s2-practice {
     gap: 8px;
-  }
-  .s2-choices {
-    flex-direction: row;
   }
   .s2-choices .lk-opt {
     min-height: 46px;
@@ -597,17 +691,10 @@
   .s2-label {
     font-size: 13px;
   }
-  .s2-phrase {
-    font-size: 19px;
-  }
-  .s2-mic-row {
-    flex-direction: row;
-    text-align: left;
-  }
   .s2-mic {
-    width: 52px;
-    height: 52px;
-    padding: 14px;
+    width: 48px;
+    height: 48px;
+    padding: 12px;
   }
   .s2-status {
     font-size: 14px;

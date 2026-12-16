@@ -34,11 +34,18 @@ const API = 'https://api.elevenlabs.io/v1';
 const MODEL = 'eleven_multilingual_v2';
 
 // Voices from the account's library (Indian English).
+// The market's shopkeeper is a woman: her voice was a man's until the review of
+// 16 December 2026 ("check the character's voice-over"). The bus and market
+// learners got their own voices then for "Sorry, could you say that again?"
+// (the phone learner's line, phone-ask-again, was already recorded).
 const VOICES = {
   conductor: { id: '0fG9G8SOloOw7kMp3Ijj', name: 'Kumar - Regular Indian voice' },
-  shopkeeper: { id: '5rR8D4LXIhQAry0agfx4', name: 'Krishna Prakash' },
+  shopkeeper: { id: 'ch9J8IB6HKlEHQaWQFdk', name: 'Surabhi - Warm Indian Female' },
   friend: { id: '9FTUWXd0yHJL1ZiZ71RK', name: 'Anika - Engaging Teacher' },
+  busLearner: { id: 'FwuKjlVpi0N3exead7ji', name: 'Raj - Indian English (young man)' },
+  marketLearner: { id: 'fBJDfBxPazPKo9oZ1P8t', name: 'Anya - Storyteller & Educator (young woman)' },
 };
+const PHRASE = 'Sorry, could you say that again?';
 
 // The phone address must be identical in both versions (see STORYBOARD.md).
 const ADDRESS = '12 Lake View Road, near the post office.';
@@ -49,6 +56,8 @@ const TAKES = [
   { file: 'market-fast', voice: 'shopkeeper', speed: 1.2, text: 'Go past the temple, turn right, third shop.' },
   { file: 'phone-clear', voice: 'friend', speed: 0.92, text: ADDRESS },
   { file: 'phone-natural', voice: 'friend', speed: 1.05, text: ADDRESS },
+  { file: 'bus-ask-again', voice: 'busLearner', speed: 0.95, text: PHRASE },
+  { file: 'market-ask-again', voice: 'marketLearner', speed: 0.95, text: PHRASE },
 ];
 const AMBIENCE = [
   { file: 'amb-bus', seconds: 8, text: 'Inside a moving city bus, loud diesel engine rumble and rattling, steady, no speech' },
@@ -118,9 +127,9 @@ function levelled(input, filters, target) {
   const gain = (target - meanVolume(tmp)).toFixed(1);
   return { tmp, gain };
 }
-for (const id of ['bus', 'market', 'phone']) {
-  const { tmp, gain } = levelled(raw(`${id}-clear`), clean, -18);
-  ff(['-i', tmp, '-af', `volume=${gain}dB,alimiter=limit=0.89,${pad}`, ...MP3, out(`${id}-clear`)]);
+for (const id of ['bus-clear', 'market-clear', 'phone-clear', 'bus-ask-again', 'market-ask-again']) {
+  const { tmp, gain } = levelled(raw(id), clean, -18);
+  ff(['-i', tmp, '-af', `volume=${gain}dB,alimiter=limit=0.89,${pad}`, ...MP3, out(id)]);
   rmSync(tmp, { force: true });
 }
 
@@ -168,6 +177,35 @@ const marketNoise = noisy('market', 'market-fast', 'amb-market', 'anoisesrc=colo
 
 for (const id of ['bus', 'market', 'phone']) rmSync(join(RAW, `_${id}-speech.wav`), { force: true });
 console.log(`mixed   bus-unclear (${busNoise}), market-unclear (${marketNoise}), phone-unclear (dropouts + crackle)`);
-for (const id of ['bus-unclear', 'bus-clear', 'market-unclear', 'market-clear', 'phone-unclear', 'phone-clear']) {
+for (const id of ['bus-unclear', 'bus-clear', 'market-unclear', 'market-clear', 'phone-unclear', 'phone-clear', 'bus-ask-again', 'market-ask-again']) {
   console.log(`  ${id}.mp3  ${duration(out(id)).toFixed(2)} s`);
 }
+
+// Lip-sync cues for the talking faces, timed against the finished files
+// (RHUBARB=/path/to/rhubarb). The learners on the bus and at the market have no
+// talking face, so their lines need none.
+const rhubarb = process.env.RHUBARB || 'rhubarb';
+if (spawnSync(rhubarb, ['--version']).status === 0) {
+  const SAID = {
+    'bus-clear': TAKES.find((t) => t.file === 'bus-clear').text,
+    'bus-unclear': TAKES.find((t) => t.file === 'bus-fast').text,
+    'market-clear': TAKES.find((t) => t.file === 'market-clear').text,
+    'market-unclear': TAKES.find((t) => t.file === 'market-fast').text,
+    'phone-clear': ADDRESS,
+    'phone-unclear': ADDRESS,
+  };
+  for (const [id, text] of Object.entries(SAID)) {
+    const wav = join(RAW, `_cue-${id}.wav`);
+    const dialog = join(RAW, `_cue-${id}.txt`);
+    const json = join(OUT, `${id}.json`);
+    ff(['-i', out(id), '-ac', '1', '-ar', '16000', wav]);
+    writeFileSync(dialog, text);
+    execFileSync(rhubarb, ['-q', '-f', 'json', '--extendedShapes', 'GHX', '-d', dialog, '-o', json, wav], { stdio: 'ignore' });
+    const d = JSON.parse(readFileSync(json, 'utf8'));
+    d.metadata = { soundFile: `${id}.mp3`, duration: d.metadata.duration }; // no local paths in published files
+    writeFileSync(json, `${JSON.stringify(d, null, 2)}\n`);
+    rmSync(wav, { force: true });
+    rmSync(dialog, { force: true });
+  }
+  console.log('cues    rebuilt with Rhubarb');
+} else console.log('cues    kept as they were (Rhubarb not found)');

@@ -22,6 +22,16 @@
 //   op.follow(() => audio.currentTime / audio.duration); // marks the word being said
 //   await op.zoom(stagePictureElement);                  // she goes, the picture grows into the stage
 //
+// With reveal: true the words are not all shown at once: each appears as she
+// says it. op.words(text, times) puts up a line with the second each word
+// starts; op.followTime(() => audio.currentTime) keeps them in step.
+// op.bubble(text) shows a dialogue box beside her. zoom(target, { picture })
+// changes the picture (her own background) into the stage's scene once she has
+// gone, before it grows.
+//
+// onBack (in the options): the header's Back goes to the stage's previous
+// screen; it returns false on the first screen, and Back then leaves the stage.
+//
 // Nothing here keeps progress or plays the stage's voices: the stage does that.
 
 const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -64,13 +74,16 @@ export function createLesson(app, opts = {}) {
   const formats = opts.format === 'formats';
   const ring = formats ? RING.formats : RING.usual;
   const ARC = Math.PI * ring.r; // length of the half ring
+  // onBack: the header's Back goes to the stage's previous screen. It returns
+  // true when it has done so; otherwise (the first screen) Back leaves the stage.
+  const stepsBack = typeof opts.onBack === 'function';
 
   app.classList.add('lk');
   app.classList.toggle('lk--formats', formats);
   app.innerHTML = `
     <div class="lk-panel">
       <header class="lk-bar">
-        <a class="lk-iconbtn lk-back" href="${esc(backUrl)}" aria-label="${esc(backLabel)}">${LK_ICON.back}</a>
+        <a class="lk-iconbtn lk-back" href="${esc(backUrl)}" aria-label="${esc(stepsBack ? 'Back' : backLabel)}">${LK_ICON.back}</a>
         <ol class="lk-dots" aria-hidden="true"></ol>
         ${opts.icon ? `<img class="lk-icon" src="${esc(opts.icon)}" alt="" draggable="false">` : ''}
         <h1 class="lk-title">${esc(title)}</h1>
@@ -108,6 +121,11 @@ export function createLesson(app, opts = {}) {
   };
   // formats: the feedback is a toast over the header, so it sits on the frame, not in the panel
   if (formats) app.append(el.fb);
+  // Back: the previous screen of the stage when there is one (onBack), else the learning path
+  el.back.addEventListener('click', (e) => {
+    if (!stepsBack || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (opts.onBack() === true) e.preventDefault();
+  });
 
   // ---------- progress dots ----------
   let stepCount = steps;
@@ -413,16 +431,18 @@ export function createLesson(app, opts = {}) {
   // she slides away, the words fade and the picture grows into the stage's own
   // picture (`target`), then the scene goes and the stage is underneath.
   // A stage opened at a later part (a jump) calls close() instead.
+  // reveal: the words are not all shown at once: each appears as she says it
+  // (words(text, times) with the second each word starts, then followTime()).
   let openNow = null;
-  function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '' } = {}) {
+  function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '', reveal = false, times = null } = {}) {
     openNow?.close();
     const box = document.createElement('div');
     box.className = 'lk-open';
     box.innerHTML = `
       <div class="lk-open__guide" aria-hidden="true"></div>
       <div class="lk-open__main">
-        <figure class="lk-open__pic"><img alt="${esc(label)}" draggable="false"></figure>
-        <p class="lk-open__words"></p>
+        <figure class="lk-open__pic"><img alt="${esc(label)}" draggable="false"><div class="lk-open__bubble" hidden><p></p></div></figure>
+        <p class="lk-open__words${reveal ? ' is-reveal' : ''}"></p>
         ${start ? `<button type="button" class="lk-start"><span class="lk-start__disc">${LK_ICON.play}</span><span>${esc(start)}</span></button>` : ''}
       </div>`;
     el.panel.append(box);
@@ -430,6 +450,7 @@ export function createLesson(app, opts = {}) {
     const main = box.querySelector('.lk-open__main');
     const pic = box.querySelector('.lk-open__pic');
     const img = pic.querySelector('img');
+    const bubbleEl = pic.querySelector('.lk-open__bubble');
     const wordsEl = box.querySelector('.lk-open__words');
     const btn = box.querySelector('.lk-start');
     let home = null; // where the narrator came from, to put her back
@@ -437,6 +458,7 @@ export function createLesson(app, opts = {}) {
     let total = 0;
     let raf = 0;
     let closed = false;
+    let tallest = 0; // the words' tallest height so far: a shorter line does not make the picture jump
 
     const setPicture = (src, r = ratio) => {
       if (src) img.src = src;
@@ -461,37 +483,60 @@ export function createLesson(app, opts = {}) {
     const sizer = window.ResizeObserver ? new ResizeObserver(fitPic) : null;
     sizer?.observe(main);
 
-    function words(t) {
-      wordsEl.replaceChildren();
+    /** The words under the picture. times: the second each word starts (reveal). */
+    function words(t, wordTimes = null) {
+      const line = document.createElement('span');
+      line.className = 'lk-open__line';
+      if (t) wordsEl.replaceChildren(line);
+      else wordsEl.replaceChildren();
       wordsEl.classList.toggle('is-long', String(t || '').length > 150);
       spans = [];
       let at = 0;
       for (const part of String(t || '').split(/(\s+)/)) {
         if (!part) continue;
         if (/^\s+$/.test(part)) {
-          wordsEl.append(part);
+          line.append(part);
           at += part.length;
           continue;
         }
         const s = document.createElement('span');
+        s.className = 'lk-w';
         s.textContent = part;
         s.dataset.to = String(at + part.length);
+        if (wordTimes && Number.isFinite(wordTimes[spans.length])) s.dataset.at = String(wordTimes[spans.length]);
         at += part.length;
-        wordsEl.append(s);
+        line.append(s);
         spans.push(s);
       }
       total = at;
       said = -1;
+      shownTo = -1;
+      if (reveal && t) {
+        wordsEl.style.minHeight = '';
+        tallest = Math.max(tallest, wordsEl.offsetHeight);
+        wordsEl.style.minHeight = `${tallest}px`;
+      }
       fitPic();
     }
     let said = -1;
-    words(text);
+    let shownTo = -1; // reveal: the words up to this one are on screen
+    words(text, times);
 
     function mark(i) {
       if (i === said) return;
       spans[said]?.classList.remove('is-said');
       said = i;
       spans[i]?.classList.add('is-said');
+    }
+    function showTo(i) {
+      if (!reveal || i <= shownTo) return;
+      for (let k = shownTo + 1; k <= Math.min(i, spans.length - 1); k += 1) spans[k].classList.add('is-shown');
+      shownTo = i;
+    }
+    /** Every word on screen at once (no sound, or the line is over). */
+    function showAll() {
+      showTo(spans.length - 1);
+      mark(-1);
     }
     /** progress(): how far through her line she is (0 to 1), or -1 for not speaking. */
     function follow(progress) {
@@ -503,14 +548,61 @@ export function createLesson(app, opts = {}) {
       const step = () => {
         if (closed) return;
         const p = progress();
-        if (p < 0 || p >= 1 || !total) mark(-1);
+        if (p >= 1) showAll();
+        else if (p < 0 || !total) mark(-1);
         else {
           const ch = p * total;
-          mark(spans.findIndex((s) => Number(s.dataset.to) > ch));
+          const i = spans.findIndex((s) => Number(s.dataset.to) > ch);
+          showTo(i);
+          mark(i);
         }
         raf = requestAnimationFrame(step);
       };
       step();
+    }
+    /**
+     * now(): the second she has reached in her line, or -1 when she is not
+     * speaking. Words with times (words(text, times)) appear as she says them;
+     * without times, by how far through the line she is (duration(): its length).
+     */
+    function followTime(now, duration = null) {
+      cancelAnimationFrame(raf);
+      const step = () => {
+        if (closed) return;
+        const t = now();
+        if (t < 0 || !spans.length) mark(-1);
+        else if (spans[0].dataset.at) {
+          let i = -1;
+          while (i + 1 < spans.length && Number(spans[i + 1].dataset.at) <= t + 0.04) i += 1;
+          showTo(i);
+          mark(i);
+        } else {
+          // no times for these words: by how far through the line she is
+          const d = duration?.();
+          const i = d ? spans.findIndex((s) => Number(s.dataset.to) > (t / d) * total) : -1;
+          if (d && t >= d) showAll();
+          else {
+            showTo(i);
+            mark(i);
+          }
+        }
+        raf = requestAnimationFrame(step);
+      };
+      step();
+    }
+    /** A dialogue box over the picture, beside her (null: none). */
+    function bubble(t) {
+      bubbleEl.querySelector('p').textContent = t || '';
+      if (!t) {
+        bubbleEl.hidden = true;
+        return;
+      }
+      if (bubbleEl.hidden) {
+        bubbleEl.hidden = false;
+        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          bubbleEl.animate?.([{ opacity: 0, transform: 'scale(0.85)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+        }
+      }
     }
 
     let started;
@@ -545,7 +637,9 @@ export function createLesson(app, opts = {}) {
      * onGrown: called once the picture covers the target, before the scene fades
      * (the stage may change what is underneath then).
      */
-    async function zoom(target, { onGrown } = {}) {
+    // picture: what the picture becomes once she has gone, before it grows (the
+    // stage's own scene, when she spoke in front of her own background).
+    async function zoom(target, { onGrown, picture: next = '' } = {}) {
       if (closed) return;
       follow(null);
       const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -554,21 +648,37 @@ export function createLesson(app, opts = {}) {
         close();
         return;
       }
+      const ease = 'cubic-bezier(.65,0,.35,1)';
+      const leave = guide.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-55%)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+      [wordsEl, btn, bubbleEl].filter(Boolean).forEach((n) => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
+      if (next) {
+        // she goes, then her background fades into the stage's scene
+        const over = document.createElement('img');
+        over.className = 'lk-open__next';
+        over.alt = '';
+        over.src = next;
+        pic.append(over);
+        try {
+          await Promise.all([leave.finished, over.decode?.().catch(() => {})]);
+          if (closed) return;
+          await over.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).finished;
+        } catch {
+          /* cancelled by close() */
+        }
+        if (closed) return;
+      }
       zoomSound();
       const from = pic.getBoundingClientRect();
       const to = target.getBoundingClientRect();
       const end = getComputedStyle(target);
       const start = getComputedStyle(pic);
-      const ease = 'cubic-bezier(.65,0,.35,1)';
-      guide.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-55%)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-      [wordsEl, btn].filter(Boolean).forEach((n) => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
       Object.assign(pic.style, { position: 'fixed', margin: '0', left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, zIndex: '95' });
       const grow = pic.animate(
         [
           { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, padding: start.padding, borderRadius: start.borderRadius },
           { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`, padding: end.padding, borderRadius: end.borderRadius },
         ],
-        { duration: 760, delay: 140, easing: ease, fill: 'forwards' },
+        { duration: 760, delay: next ? 0 : 140, easing: ease, fill: 'forwards' },
       );
       try {
         await grow.finished;
@@ -582,7 +692,7 @@ export function createLesson(app, opts = {}) {
       close();
     }
 
-    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, zoom, close, setPicture, get open() { return !closed; } };
+    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, followTime, showAll, bubble, zoom, close, setPicture, get open() { return !closed; } };
     openNow = api;
     return api;
   }

@@ -1,10 +1,12 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
-import { CLIPS, FEEDBACK, QUESTION, SAY_IT } from '../../src/data/content.js';
+import { CLIPS, FEEDBACK, INTRO_PARTS, QUESTION, SAY_IT } from '../../src/data/content.js';
 // Stage 1 (Ask Again) from start to finish in the shared lesson layout: the
-// three narrated situations, the question screen (scene card + choices card),
-// feedback in the bar, the Hint after a guess, and screens that move on by
-// themselves (no Next or Continue inside the stage).
+// three narrated situations (only the narrator on screen while she speaks),
+// the question screen (the whole scene, the question card docked at its
+// bottom), feedback in the bar, the Hint after a guess, the learner's own
+// "Sorry, could you say that again?" in each dialogue, and screens that move
+// on by themselves (no Next or Continue inside the stage).
 // Needs Google Chrome and a static server in the repository root:
 //   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/narrator-context.mjs
 // BASE_URL overrides the address of this folder (default http://localhost:5173/segment-3/).
@@ -12,7 +14,7 @@ const BASE = process.env.BASE_URL || 'http://localhost:5173/segment-3/';
 // Use real dialogue and feedback. Short fixtures keep intro and wrap quick.
 const n=1600,b=Buffer.alloc(44+n,128);b.write('RIFF',0);b.writeUInt32LE(36+n,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(8000,28);b.writeUInt16LE(1,32);b.writeUInt16LE(8,34);b.write('data',36);b.writeUInt32LE(n,40);
 const wav='data:audio/wav;base64,'+b.toString('base64');
-const audio=Object.fromEntries(Object.keys(CLIPS).filter(id=>['intro-1','intro-2','wrap'].includes(id)).map(id=>[id,wav]));
+const audio=Object.fromEntries(Object.keys(CLIPS).filter(id=>[...INTRO_PARTS,'wrap'].includes(id)).map(id=>[id,wav]));
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 try {
  const context=await browser.newContext({viewport:{width:1280,height:720}});
@@ -54,6 +56,9 @@ try {
   assert.equal(await page.locator('.lk-dots li').nth(i).getAttribute('class'),'is-current');
   assert.equal(await page.locator('.lk-dots li.is-done').count(),i);
   assert.equal(await instruction(),null,'no instruction while the scene plays');
+  // only the narrator: her own background covers the scene and its people
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.s1 .stage .scene'),'::before').opacity==='1');
+  assert.ok(await page.evaluate(()=>document.querySelector('.s1 .stage').classList.contains('is-context-intro')));
   const character = { bus: 'conductor', market: 'shopkeeper', phone: 'friend' }[id];
   const actorSelector = { bus: '.bus-conductor', market: '.market-shopkeeper', phone: '.phone-friend' }[id] || '.actor--learner';
   assert.ok(await page.locator(actorSelector).isVisible());
@@ -85,15 +90,19 @@ try {
   }
   await phase('decision');await page.locator('.actor--context').waitFor({state:'detached'});
 
-  // The question screen (grid G1 of the formats layout): the question card on
-  // the left (the question, then the two options), the scene in a card on the
-  // right; the stage timer is running.
-  assert.equal(await page.locator('.s1.lk-g1 > .lk-qcard').count(),1);
-  assert.ok(await page.locator('.s1.lk-g1 > .s1-visual.s1-board > .stage').isVisible());
+  // The question screen: the characters keep the whole scene and the question
+  // card (the question, then the two options side by side) is docked at its
+  // bottom; the stage timer is running.
+  assert.equal(await page.locator('.s1[data-layout="question"] > .lk-qcard').count(),1);
+  assert.ok(await page.locator('.s1[data-layout="question"] > .s1-visual > .stage').isVisible());
   assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="ask"]').isVisible());
   assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="guess"]').isVisible());
   // layout boxes (the question card may still be sliding in)
-  assert.ok(await page.evaluate(()=>{const a=document.querySelector('.s1-answers'),v=document.querySelector('.s1-visual');return a.offsetParent===v.offsetParent&&a.offsetLeft+a.offsetWidth<=v.offsetLeft;}),'question card left of the scene card');
+  assert.ok(await page.evaluate(()=>{
+   const st=document.querySelector('.s1 .stage').getBoundingClientRect(),body=document.querySelector('.lk-body').getBoundingClientRect();
+   const a=document.querySelector('.s1-answers').getBoundingClientRect(),ask=document.querySelector('[data-ref="ask"]').getBoundingClientRect(),guess=document.querySelector('[data-ref="guess"]').getBoundingClientRect();
+   return Math.abs(st.height-body.height)<2 && a.left>=st.left && a.right<=st.right && a.bottom<=st.bottom && st.bottom-a.bottom<40 && a.top>st.top+st.height*0.6 && Math.abs(ask.top-guess.top)<2;
+  }),'the scene fills the body; the card sits over its bottom, the two options side by side');
   assert.equal(await instruction(),QUESTION);
   assert.ok(await page.evaluate(()=>askAgain._debug.lesson.timer.running));
   assert.equal(await page.locator('.lk-hint').isVisible(),false,'no Hint before a wrong try');
@@ -133,7 +142,9 @@ try {
   await phase('rehearsal');
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await instruction(),SAY_IT);
-  assert.equal(await page.locator('.s1.lk-g1 > .lk-qcard [data-ref="mic"]').count(),1,'"say it": the mic is in the question card, beside the scene');
+  assert.equal(await page.locator('.s1[data-layout="question"] > .lk-qcard [data-ref="mic"]').count(),1,'"say it": the mic is in the card docked under the characters');
+  // the learner in the scene says the line first (a model), then it is the learner's turn
+  await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-ask-again`,id);
   if (id === 'market') {
    assert.ok(await page.locator('.lk-hint').isVisible());
    await page.click('.lk-hint');
@@ -160,6 +171,11 @@ try {
   }
   await click('primary'); // Done (the speaking task keeps it)
   await phase('clearResponse');
+  // the dialogue: the learner in the scene asks again (their own voice), then the clear reply
+  await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-ask-again`,id);
+  assert.equal(await page.locator('[data-ref="replyBubble"]').isVisible(),false,'the reply bubble waits for the reply');
+  await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-clear`,id);
+  assert.ok(await page.locator('[data-ref="replyBubble"]').isVisible());
   if (character) {
    await page.waitForFunction(name => askAgain._debug[name].mode === 'cues', character);
   }
@@ -190,5 +206,5 @@ try {
  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
  assert.equal(await page.locator('.actor--context').count(),1);
  assert.deepEqual(errors,[]);
- console.log('PASS: lesson layout, all three narrated contexts, cue lip sync, character hand-off, question screen in two cards, Listen replay and its cancellation, feedback bar, Hint after a guess, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
+ console.log('PASS: lesson layout, all three narrated contexts with only the narrator on screen, cue lip sync, character hand-off, question card docked under the whole scene, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
 } finally {await browser.close();}

@@ -69,14 +69,18 @@ Accepted formats: `.mp3` (preferred), `.m4a`, `.ogg`, `.wav`. Suggested: mono,
 
 | Filename | Voice | Script | Status |
 | --- | --- | --- | --- |
-| `intro-1.mp3` | Narrator | Every day, people give us information. Sometimes we miss information because they speak fast, sometimes it is noisy, sometimes we do not understand. When you do not catch it, guessing can take you to the wrong place. Asking takes just one line: | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
-| `intro-2.mp3` | Narrator | “Sorry, could you say that again?” Let’s practise it until it comes easily. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `intro-1.mp3` | Narrator | Every day, people give us information. Sometimes we miss information because they speak fast, sometimes it is noisy, sometimes we do not understand. When you do not catch it, guessing can take you to the wrong place. (a short silence after each sentence) | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `intro-2.mp3` | Narrator | Asking takes just one line: | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `intro-3.mp3` | Narrator | “Sorry, could you say that again?” | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `intro-4.mp3` | Narrator | Let us practise until it comes easily. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `bus-context.mp3` | Narrator | You’re in a crowded bus. You ask the conductor, “Which is the next station?” | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `bus-unclear.mp3` | Conductor, fast, engine noise mixed in | Next stop Gandhi Chowk, get down from the back door! | **Generated** (ElevenLabs, AI voice) |
 | `bus-clear.mp3` | Conductor, clear | Next stop Gandhi Chowk. Get down from the back door. | **Generated** (ElevenLabs, AI voice) |
 | `market-context.mp3` | Narrator | You’re in a busy market looking for a chemist. You ask a shopkeeper. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `market-unclear.mp3` | Shopkeeper, fast, crowd noise mixed in | Go past the temple, turn right, third shop. | **Generated** (ElevenLabs, AI voice) |
 | `market-clear.mp3` | Shopkeeper, clear | Go past the temple, turn right, third shop. | **Generated** (ElevenLabs, AI voice) |
+| `bus-ask-again.mp3` | The bus learner (young man) | Sorry, could you say that again? | **Generated** (ElevenLabs, AI voice); no talking face |
+| `market-ask-again.mp3` | The market learner (young woman) | Sorry, could you say that again? | **Generated** (ElevenLabs, AI voice); no talking face |
 | `phone-context.mp3` | Narrator | Your friend has invited you home and is telling you her address on the phone. The line keeps breaking. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `phone-unclear.mp3` | Friend (female), with dropouts | 12 Lake View Road, near the post office. | **Generated** (ElevenLabs, AI voice) |
 | `phone-clear.mp3` | Friend (female), clear | 12 Lake View Road, near the post office. | **Generated** (ElevenLabs, AI voice) |
@@ -86,8 +90,14 @@ Accepted formats: `.mp3` (preferred), `.m4a`, `.ogg`, `.wav`. Suggested: mono,
 
 Notes:
 
-- The intro is split in two files so the phrase bubble can appear exactly when
-  the narrator says it (`intro-2` start), with no timing data to maintain.
+- The opening is one take cut into four files (review of 16 December 2026), so
+  each part can be shown on its own with a pause between them; the phrase is
+  in a dialogue box while `intro-3` plays. The words on screen appear in step
+  with her voice: `node scripts/make-word-times.mjs` makes
+  `src/data/word-times.js` from the finished clips (ElevenLabs speech-to-text;
+  its answers are kept in `assets-source/audio/word-times/`). Run it again
+  after re-recording an opening line, Stage 2's opening or closing, or Stage 3's
+  opening or controls line.
 - The phone address is a **fictional placeholder** taken from the reference
   image because the source dialogue was missing. It is identical in
   `phone-unclear` and `phone-clear`. Confirm or replace it in
@@ -98,8 +108,12 @@ Notes:
 
 The six conductor, shopkeeper and friend clips in `src/assets/audio` were made by
 `node scripts/make-character-audio.mjs` with ElevenLabs (model `eleven_multilingual_v2`):
-conductor = "Kumar - Regular Indian voice", shopkeeper = "Krishna Prakash",
-friend = "Anika - Engaging Teacher". The unclear versions are a faster take mixed
+conductor = "Kumar - Regular Indian voice", shopkeeper = "Surabhi - Warm Indian
+Female" (a woman, as in the picture; until 16 December 2026 it was a man's
+voice, "Krishna Prakash"), friend = "Anika - Engaging Teacher", the bus learner
+= "Raj" (a young man) and the market learner = "Anya" (a young woman) for
+`bus-ask-again` and `market-ask-again`. With `RHUBARB=/path/to/rhubarb` the
+script also rebuilds the talking faces' lip-sync cues. The unclear versions are a faster take mixed
 locally with ElevenLabs-generated bus / market ambience, or telephone filtering with
 two dropouts and crackle. Raw takes are in `assets-source/audio`. The API key lives
 in `.env` (git-ignored). Change a voice id or line in the script and re-run with

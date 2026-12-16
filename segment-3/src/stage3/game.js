@@ -8,10 +8,12 @@
 // In Segment 3: the screen is the shared lesson layout (header with Back, dots,
 // Hint, Pause, Listen and the timer; the instruction; the game card and the
 // moves card; the feedback bar), and the stage begins with the guide's opening
-// scene: the narrator on the left, the corridor in a frame on the right, then
-// the picture zooms into the game. Back goes to the learning path, Continue
-// marks the stage done there and goes back to it, and arriving from the path
-// lifts its launch cover.
+// scene: the narrator alone on her own background, her words appearing as she
+// says them; then the picture turns into the corridor and zooms into the game.
+// After the Senior's directions the narrator explains how to walk Ananya
+// (review, 16 December 2026). Back goes to the learning path, Continue marks
+// the stage done there and goes back to it, and arriving from the path (or
+// from Stage 2's last screen) lifts its launch cover.
 import '../offline.js';
 import * as THREE from '../../lib/three.module.min.js';
 import { gsap } from '../../lib/gsap.min.js';
@@ -24,6 +26,10 @@ import { createPlayer } from './player.js';
 import { createInput } from './input.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { liftCover } from '../ui/motion.js';
+import { urls } from '../core/manifest.js';
+import { WORD_TIMES } from '../data/word-times.js';
+
+const NARRATOR_BG = urls('art', 'art/')['bg-narrator']; // her own background in the opening
 
 const PATH_URL = './path.html';
 const params = new URLSearchParams(location.search);
@@ -56,6 +62,8 @@ const HINTS = [
 const LINES = {
   'intro': ['narrator', 'Follow the Senior’s directions and help Ananya reach Room 12.'],
   'directions': ['senior', 'Go straight. Take the second left. Then take the first right. Look for Room 12.'],
+  // how to walk her, after the directions (scripts/make-stage3-audio.mjs, make-word-times.mjs)
+  'controls': ['narrator', 'Now guide Ananya. Press and hold Walk to move her forward. Tap Turn left or Turn right to turn her. On a keyboard, use the arrow keys.'],
   'ok-start': ['narrator', 'That’s right! Go straight.'],
   'no-start-left': ['narrator', 'Not left. Go straight first.'],
   'no-start-right': ['narrator', 'Not right. Go straight first.'],
@@ -656,11 +664,13 @@ function snapshot() {
 function openScene() {
   const r = ui.el.card.getBoundingClientRect();
   op = lesson.opening({
-    picture: snapshot(),
+    picture: NARRATOR_BG || snapshot(),
     ratio: r.width && r.height ? r.width / r.height : 16 / 9,
-    label: 'The school corridor where Ananya starts.',
+    label: 'The narrator in a bright room.',
     narrator: narrator ? narratorHost : null,
     text: LINES.intro[1],
+    times: WORD_TIMES['stage3/intro'],
+    reveal: true,
     start: 'Start',
     onStart: start,
   });
@@ -688,7 +698,7 @@ async function speakIntro() {
   if (narrator && narratorReady && !params.has('nosound')) {
     narratorTalking = true;
     const a = narrator.audio;
-    op.follow(() => (a.duration && Number.isFinite(a.duration) ? a.currentTime / a.duration : -1));
+    op.followTime(() => (narratorTalking && !a.paused ? a.currentTime : -1));
     // Her own lip-synced voice; if the clip cannot play, the device's voice says it.
     line = narrator.speak(INTRO_CLIP, null).catch((e) => {
       narratorTalking = false;
@@ -697,15 +707,16 @@ async function speakIntro() {
     });
   } else {
     line = say('intro');
-    op.follow(() => { const m = audio.media; return m && m.duration ? m.currentTime / m.duration : -1; });
+    op.followTime(() => { const m = audio.media; return m && !m.paused ? m.currentTime : -1; }, () => audio.media?.duration);
   }
   const result = await line;
   narratorTalking = false;
+  op?.showAll();
   if (!alive(s) || result === 'stopped' || !op) return;
   await wait(0.35);
   if (!alive(s) || !op) return;
   frame();
-  await op.zoom(ui.el.card);
+  await op.zoom(ui.el.card, { picture: snapshot() }); // her background turns into the corridor
   op = null;
   if (!alive(s)) return;
   runOpening();
@@ -789,10 +800,16 @@ function beginPlay() {
   ui.setAsk(true);
   frame();
   lesson.timer.start(); // the timer starts once the learner takes over
-  // The narrator and the Senior have spoken: hand over, and show how to guide Ananya.
+  // The narrator and the Senior have spoken: hand over, and show how to guide
+  // Ananya. The first time, the narrator says how while the buttons pop up.
   ui.showPad(true);
   idle = 0;
-  if (!hinted) { hinted = true; startGuide(); }
+  if (!hinted) {
+    hinted = true;
+    startGuide();
+    queueToken++;
+    say('controls');
+  }
   ui.say('Which way? Up arrow walks Ananya forward. Left and right arrows turn her. Down arrow turns her around.');
 }
 
@@ -995,8 +1012,9 @@ async function boot() {
     cam.resize(w, h);
     if (state.phase === 'boot') {
       cam.set(openingView());
-      // the opening's picture follows the game card's new shape
-      if (op) { const r = ui.el.card.getBoundingClientRect(); op.setPicture(snapshot(), r.width / r.height); }
+      // the opening's picture follows the game card's new shape (her own
+      // background stays; without it, the corridor is taken again)
+      if (op) { const r = ui.el.card.getBoundingClientRect(); op.setPicture(NARRATOR_BG ? '' : snapshot(), r.width / r.height); }
     }
   };
   frame(); // the instruction is in place first, so the game card has its final size

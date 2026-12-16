@@ -1,0 +1,94 @@
+{
+  "metadata": {
+    "soundFile": "intro-4.mp3",
+    "duration": 3.22,
+    "generator": "Rhubarb Lip Sync 1.14.0; pocketSphinx + supplied dialogue"
+  },
+  "mouthCues": [
+    {
+      "start": 0,
+      "end": 0.47,
+      "value": "X"
+    },
+    {
+      "start": 0.47,
+      "end": 0.52,
+      "value": "H"
+    },
+    {
+      "start": 0.52,
+      "end": 0.56,
+      "value": "B"
+    },
+    {
+      "start": 0.56,
+      "end": 0.7,
+      "value": "C"
+    },
+    {
+      "start": 0.7,
+      "end": 0.77,
+      "value": "B"
+    },
+    {
+      "start": 0.77,
+      "end": 0.89,
+      "value": "A"
+    },
+    {
+      "start": 0.89,
+      "end": 0.95,
+      "value": "B"
+    },
+    {
+      "start": 0.95,
+      "end": 1,
+      "value": "C"
+    },
+    {
+      "start": 1,
+      "end": 1.28,
+      "value": "B"
+    },
+    {
+      "start": 1.28,
+      "end": 1.42,
+      "value": "C"
+    },
+    {
+      "start": 1.42,
+      "end": 1.7,
+      "value": "B"
+    },
+    {
+      "start": 1.7,
+      "end": 1.91,
+      "value": "C"
+    },
+    {
+      "start": 1.91,
+      "end": 2,
+      "value": "A"
+    },
+    {
+      "start": 2,
+      "end": 2.3,
+      "value": "B"
+    },
+    {
+      "start": 2.3,
+      "end": 2.37,
+      "value": "C"
+    },
+    {
+      "start": 2.37,
+      "end": 2.58,
+      "value": "B"
+    },
+    {
+      "start": 2.58,
+      "end": 3.22,
+      "value": "X"
+    }
+  ]
+}

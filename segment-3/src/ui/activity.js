@@ -2,12 +2,15 @@
 // manager and the microphone manager.
 //
 // The screen layout is the shared lesson kit (shared/lesson/lesson.js) in its
-// formats layout (LAYOUT-FORMATS): the header (back to the learning path, one
-// dot per situation, the stage icon, title, Hint, Pause, Listen and the stage
-// timer) and the feedback toast at the top. The 16:9 scene sits in the kit's
-// body; on the question and the "say it" screens the body is grid G1: the
-// question card on the left (the question, then the two options or the mic and
-// Done) and the scene in a card on the right.
+// formats layout (LAYOUT-FORMATS): the header (Back, one dot per situation, the
+// stage icon, title, Hint, Pause, Listen and the stage timer) and the feedback
+// toast at the top. The 16:9 scene fills the kit's body. On the question and
+// the "say it" screens the characters keep the whole scene and the question
+// card is docked at its bottom (the question, then the two options, or the mic
+// and Done) — the review of 16 December 2026 preferred this to the two cards.
+// Back goes to the previous screen: the start of this situation, or the one
+// before (the opening, on the first); on the opening it leaves for the path.
+// While the narrator explains, she is alone on her own background.
 //
 // Screens move on by themselves once their line has been heard (or, without
 // sound, read). The only buttons inside the stage are Tap to listen / Start on
@@ -24,6 +27,8 @@ import {
   CLIPS,
   FEEDBACK,
   HINT,
+  INTRO_GAPS_MS,
+  INTRO_PARTS,
   NARRATOR_SCENE,
   PHRASE,
   QUESTION,
@@ -35,6 +40,7 @@ import {
 import { icons } from './icons.js';
 import * as Motion from './motion.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
+import { WORD_TIMES } from '../data/word-times.js';
 import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
 
 const COVER_TITLES = { bus: 'On the bus', market: 'At the market', phone: 'On the phone', wrap: 'Wrap-up' };
@@ -44,8 +50,8 @@ const QUESTION_PHASES = [P.DECISION, P.FEEDBACK];
 const NARRATOR_PHASES = [P.INTRO, P.WRAP, P.COMPLETE];
 
 // The kit's body holds this. `.s1` is the scene alone ("scene" layout) or, on
-// the question and "say it" screens, the kit's grid G1 ("question" layout): the
-// question card first (it shows on the left), the scene card on the right.
+// the question and "say it" screens, the scene with the question card docked
+// at its bottom ("question" layout; on an upright phone the card is under it).
 const BODY = `
 <div class="s1" data-layout="scene">
   <div class="s1-visual" data-ref="visual">
@@ -150,6 +156,7 @@ export function createActivity(root, config = {}) {
     onHint: hint,
     onTimeUp: restartStage,
     onRestart: restartStage,
+    onBack: back,
   });
   lesson.body.innerHTML = BODY;
   root.insertAdjacentHTML('beforeend', COVER); // fixed, over the whole page
@@ -159,6 +166,9 @@ export function createActivity(root, config = {}) {
   root.querySelectorAll('[data-ref]').forEach((el) => (r[el.dataset.ref] = el));
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  // her own background, shown behind her whenever she explains (CSS: .is-context-intro)
+  const narratorBg = resolveArt(NARRATOR_SCENE.background).url;
+  stage.style.setProperty('--narrator-bg', `url("${narratorBg}")`);
   const narratorHost = document.createElement('div');
   narratorHost.className = 'actor actor--narrator actor--layered';
   const narrator = new window.Narrator(narratorHost, { assetBase: config.narratorAssets });
@@ -217,7 +227,8 @@ export function createActivity(root, config = {}) {
     playbackActive: false,
     usedFallbackVoice: false,
     hinting: false, // the Hint is replaying the unclear line during the feedback
-    resumeLine: false, // Pause cut a line short: Resume plays it again
+    resumeLine: false, // a line was due to start while paused: Resume starts it
+    replyShown: false, // the clear reply has begun (its bubble is up)
   };
 
   // ---------- state machine plumbing ----------
@@ -253,6 +264,7 @@ export function createActivity(root, config = {}) {
     rehearsalWait = null;
     ui.resumeLine = false;
     ui.hinting = false;
+    ui.replyShown = false;
     r.ask.classList.remove('is-hint');
     r.learnerBubble.classList.remove('is-hint');
     if (prev.phase === P.REHEARSAL) mic.discard(); // recording never outlives rehearsal
@@ -362,7 +374,8 @@ export function createActivity(root, config = {}) {
     ui.playbackActive = false;
   }
 
-  async function startSequence(ids, { onClipStart, onDone, optional = false } = {}) {
+  // gaps: { clipId: ms } a pause after that clip before the next (Pause holds it).
+  async function startSequence(ids, { onClipStart, onClipEnd, onMode, onDone, gaps = {}, optional = false } = {}) {
     stopPlayback();
     const my = run;
     let skipped = false;
@@ -370,7 +383,11 @@ export function createActivity(root, config = {}) {
       skipped = true;
       audio.stop();
     };
-    for (const id of ids) {
+    for (const [k, id] of ids.entries()) {
+      if (k > 0 && gaps[ids[k - 1]]) {
+        await lesson.wait(reducedMotion?.matches ? Math.min(gaps[ids[k - 1]], 300) : gaps[ids[k - 1]]);
+        if (my !== run || destroyed) return;
+      }
       onClipStart?.(id);
       ui.currentClip = id;
       ui.playing = true;
@@ -381,10 +398,12 @@ export function createActivity(root, config = {}) {
           if (my !== run) return;
           ui.audioMode = mode;
           if (mode === 'tts') ui.usedFallbackVoice = true;
+          onMode?.(id, mode);
           render();
         },
       });
       if (my !== run || destroyed) return;
+      onClipEnd?.(id, result);
       if (skipped || result === 'stopped') break;
       if (result === 'unavailable') {
         if (optional) break;
@@ -414,18 +433,22 @@ export function createActivity(root, config = {}) {
   }
 
   // ---------- the opening scene (the start of the stage, as in the guide) ----------
-  // The narrator stands big on the left; the bus picture (the first situation)
-  // sits on the right in a white frame with her words under it. Start is there
-  // only when sound needs a tap. When she has finished, she goes and the picture
-  // zooms into the stage, where the first situation begins (no Start after her).
+  // The narrator stands on her own background (only she is on screen while she
+  // explains); her words are under it and appear as she says them, part by
+  // part, with a pause between the parts. The phrase comes in a dialogue box
+  // beside her. Start is there only when sound needs a tap. When she has
+  // finished she goes, the picture turns into the bus and zooms into the stage,
+  // where the first situation begins.
   let op = null;
   function openScene(withStart) {
     op?.close();
     op = lesson.opening({
-      picture: illustratedScenes.bus.background,
+      picture: narratorBg,
       narrator: narratorFailed ? null : narratorHost,
-      text: CLIPS['intro-1'].text,
-      label: SITUATIONS[0].description || '',
+      text: CLIPS[INTRO_PARTS[0]].text,
+      times: WORD_TIMES[INTRO_PARTS[0]],
+      reveal: true,
+      label: NARRATOR_SCENE.description,
       start: withStart ? 'Start' : '',
       onStart: () => {
         if (state.phase !== P.INTRO) return;
@@ -435,9 +458,10 @@ export function createActivity(root, config = {}) {
     });
     // the first tap must not wait for her pictures: Start opens once they are ready
     if (op.startButton && !narratorReady && !narratorFailed) op.startButton.disabled = true;
-    op.follow(() => {
-      const a = narrator.audio;
-      return ui.playing && ui.currentClip?.startsWith('intro') && a?.duration ? a.currentTime / a.duration : -1;
+    // her words follow the clip that is playing (not the phrase: it is in the box)
+    op.followTime(() => {
+      const a = audio.el;
+      return ui.playing && INTRO_PARTS.includes(ui.currentClip) && ui.currentClip !== 'intro-3' && a ? a.currentTime : -1;
     });
   }
   function closeOpening() {
@@ -449,6 +473,7 @@ export function createActivity(root, config = {}) {
     lesson.after(reducedMotion?.matches ? 60 : 450, () => {
       if (state.phase !== P.INTRO || !op) return;
       op.zoom(stage, {
+        picture: illustratedScenes.bus.background, // her background turns into the bus
         onGrown: () => {
           coverUntil = performance.now() + (reducedMotion?.matches ? 0 : 300); // her bus line waits for the scene to settle
           send({ type: 'START' });
@@ -468,11 +493,33 @@ export function createActivity(root, config = {}) {
     playLine();
   }
 
+  // The opening's four parts. Each part's words replace the last (the phrase
+  // goes in the dialogue box and stays there for the last part).
+  let bubbleWait = null;
   const introLine = () => ({
-    ids: ['intro-1', 'intro-2'],
+    ids: INTRO_PARTS,
+    gaps: INTRO_GAPS_MS,
     onClipStart: (id) => {
-      if (id === 'intro-2') ui.phraseVisible = true; // reveal the phrase on cue
-      op?.words(CLIPS[id].text);
+      if (!op) return;
+      bubbleWait?.();
+      if (id === INTRO_PARTS[0]) op.bubble(null); // Listen: from the start again
+      if (id === 'intro-3') {
+        // the box comes as she starts to say the phrase
+        bubbleWait = lesson.after((WORD_TIMES[id]?.[0] ?? 0.3) * 1000, () => op?.bubble(PHRASE));
+        return;
+      }
+      op.words(CLIPS[id].text, WORD_TIMES[id]);
+    },
+    onMode: (id, mode) => {
+      if (mode === 'file' || !op) return;
+      // no recorded voice: the words are all shown at once
+      if (id === 'intro-3') op.bubble(PHRASE);
+      else op.showAll();
+    },
+    onClipEnd: (id) => {
+      if (!op) return;
+      if (id === 'intro-3') op.bubble(PHRASE);
+      else op.showAll();
     },
     onDone: () => {
       ui.phraseVisible = true;
@@ -496,15 +543,21 @@ export function createActivity(root, config = {}) {
       case P.FEEDBACK:
         return { ids: [`feedback-${state.choice}`], onDone: () => moveOn({ type: 'FEEDBACK_DONE' }) };
       case P.REHEARSAL:
-        // On the phone the learner's own voice says the line first.
-        return id === 'phone' && audio.hasFile('phone-ask-again')
-          ? { ids: ['phone-ask-again'], optional: true, onDone: () => armRehearsal(TIMING.afterLineMs) }
+        // The learner in the scene says the line first, then it is the learner's turn.
+        return audio.hasFile(`${id}-ask-again`)
+          ? { ids: [`${id}-ask-again`], optional: true, onDone: () => armRehearsal(TIMING.afterLineMs) }
           : null;
       case P.CLEAR:
-        // CLEAR_DONE is guarded by the machine, so a replay cannot add progress.
+        // The dialogue: the learner in the scene asks again, then the reply comes
+        // clearly. CLEAR_DONE is guarded by the machine, so a replay cannot add progress.
         return {
-          ids: [`${id}-clear`],
+          ids: audio.hasFile(`${id}-ask-again`) ? [`${id}-ask-again`, `${id}-clear`] : [`${id}-clear`],
+          gaps: { [`${id}-ask-again`]: 350 },
+          onClipStart: (clip) => {
+            ui.replyShown = clip === `${id}-clear`; // the reply's bubble comes with the reply
+          },
           onDone: () => {
+            ui.replyShown = true;
             send({ type: 'CLEAR_DONE' });
             moveOn('next');
           },
@@ -585,21 +638,47 @@ export function createActivity(root, config = {}) {
     el.classList.add('is-hint');
   }
 
-  /** Pause: all sound and any recording stop; waits hold (the kit). */
+  /**
+   * Pause: the voice stops where it is and any recording stops; waits hold (the
+   * kit). Resume carries on from there — the line is not started again.
+   */
   function onPause() {
-    ui.resumeLine = ui.resumeLine || ui.playing || ui.awaitingManual;
-    const wasPlayback = ui.playbackActive;
-    stopPlayback();
+    if (ui.playbackActive) {
+      // the learner's own take: stop it; the move-on waits for Resume
+      stopPlayback();
+      armRehearsal(TIMING.afterLineMs);
+    } else audio.pause();
     if (mic.status === 'recording') mic.stop(); // keeps the take; the move-on waits for Resume
-    if (wasPlayback) armRehearsal(TIMING.afterLineMs);
     render();
   }
   function onResume() {
+    audio.resume();
     if (ui.resumeLine) {
       ui.resumeLine = false;
-      playLine(); // the line that was cut short, from its start
+      playLine(); // a line that was due to start while paused
     }
     render();
+  }
+
+  /**
+   * Back: the previous screen. Inside a situation, its first screen again; on
+   * its first screen, the situation before (the opening, before the first);
+   * at the wrap-up, the last situation. On the opening, false: Back then leaves
+   * for the learning path.
+   */
+  function back() {
+    if (state.phase === P.INTRO) return false;
+    if (coverBusy) return true;
+    const ph = state.phase;
+    const at = state.situation;
+    let target;
+    if (ph === P.WRAP || ph === P.COMPLETE) target = SITUATIONS.length - 1;
+    else if (ph === P.CONTEXT || ph === P.LISTENING || ph === P.TRANSITION) target = at === 0 ? 'intro' : at - 1;
+    else target = at;
+    lesson.clearFeedback();
+    lesson.showHint(false);
+    jump(target);
+    return true;
   }
 
   /** Time is up, or "Start again" in the pause pop-up: the whole stage starts again. */
@@ -771,7 +850,7 @@ export function createActivity(root, config = {}) {
     const id = situation().id;
     switch (state.phase) {
       case P.INTRO:
-        return ['intro-1', 'intro-2'];
+        return INTRO_PARTS;
       case P.CONTEXT:
         return [`${id}-context`];
       case P.LISTENING:
@@ -780,9 +859,9 @@ export function createActivity(root, config = {}) {
       case P.FEEDBACK:
         return [`feedback-${state.choice}`];
       case P.REHEARSAL:
-        return id === 'phone' ? [`feedback-${state.choice}`, 'phone-ask-again'] : [`feedback-${state.choice}`];
+        return [`feedback-${state.choice}`, `${id}-ask-again`];
       case P.CLEAR:
-        return [`${id}-clear`];
+        return [`${id}-ask-again`, `${id}-clear`];
       case P.WRAP:
       case P.COMPLETE:
         return ['wrap'];
@@ -852,14 +931,10 @@ export function createActivity(root, config = {}) {
     lesson.setListen(Boolean(listenLine()));
     lesson.setListening(ui.playing || ui.playbackActive);
 
-    // ---- layout: the scene alone, or grid G1 (the question card, then the scene card) ----
+    // ---- layout: the scene alone, or the scene with the question card docked at its bottom ----
     const saying = ph === P.REHEARSAL;
     const layout = asking || saying ? 'question' : 'scene';
-    if (wrap.dataset.layout !== layout) {
-      wrap.dataset.layout = layout;
-      wrap.classList.toggle('lk-g1', layout === 'question');
-      r.visual.classList.toggle('s1-board', layout === 'question');
-    }
+    if (wrap.dataset.layout !== layout) wrap.dataset.layout = layout;
     show(r.answers, asking || saying);
     r.askBlock.hidden = !asking;
     r.choices.classList.toggle('is-done', ph === P.FEEDBACK);
@@ -889,7 +964,7 @@ export function createActivity(root, config = {}) {
     r.ask.disabled = r.guess.disabled = ph !== P.DECISION;
 
     show(r.learnerBubble, ph === P.REHEARSAL || ph === P.CLEAR);
-    show(r.replyBubble, ph === P.CLEAR);
+    show(r.replyBubble, ph === P.CLEAR && ui.replyShown);
     r.replyText.textContent = sit.reply;
 
     // rehearsal: the speaking task keeps its mic, "Hear my try" and Done
