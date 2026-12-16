@@ -322,7 +322,7 @@ stop (`START`, `J1` to `J5`, `ROOMS`, `done`).
 
 `path.html` is the hub for moving between stages (design.md 6.2): a winding map
 with one round button per stage. `src/path/path-core.js` and `src/styles/path.css`
-are shared with Segment 7's path. To add a stage, edit `src/path/stages.js`.
+are written so another segment's path page can use them too. To add a stage, edit `src/path/stages.js`.
 
 Stages are done in order. A finished stage is green with a tick and can be opened
 again; the first one not finished is black with a "Start" flag; the ones after it

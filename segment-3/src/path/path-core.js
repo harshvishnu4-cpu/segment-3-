@@ -6,7 +6,7 @@
 // card with the chosen stage's name, what it is about, two facts, Start and its
 // picture in dashed rings. On a narrow screen the card opens under the stage.
 // Shared by every segment: each segment's path page calls startPath() with its
-// own stages.js (see ./path.js and segment-7/src/path.js).
+// own stages.js (see ./path.js).
 //
 // Stages are done in order: the first one not done yet is "Up next" and the
 // ones after it are locked until it is finished (tapping one only shakes it).

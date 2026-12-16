@@ -254,7 +254,7 @@
   display: none;
 }
 
-/* an extra that belongs to the whole segment, not to one stage (Segment 7: the word library) */
+/* an extra that belongs to the whole segment, not to one stage (for example a word library) */
 .path__extra {
   display: inline-flex;
   align-items: center;

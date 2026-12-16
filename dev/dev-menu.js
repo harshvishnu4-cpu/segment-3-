@@ -40,10 +40,6 @@
   }
   if (!allowed || q === '0') return;
 
-  // Segment 7 is hidden from the home page; its screens stay out of this menu too.
-  // To list them again, set SHOW_SEGMENT_7 to true (and in home/registry.js).
-  const SHOW_SEGMENT_7 = false;
-
   // ---------- every screen, in order ----------
   // page: path from the site root.  key: which adapter knows how to jump there.
   const ALL_GROUPS = [
@@ -67,122 +63,8 @@
       key: 's3-3',
       items: [['START', 'Start'], ['J1', 'Junction 1'], ['J2', 'Junction 2'], ['J3', 'Junction 3 (turn left)'], ['J4', 'Junction 4'], ['J5', 'Junction 5 (turn right)'], ['ROOMS', 'Choose the room'], ['done', 'Registration (end)']],
     },
-    { title: 'Segment 7', page: 'segment-7/path.html', items: [['', 'Learning path']] },
-    {
-      title: 'Segment 7 · Stage 1 · Meet Meera',
-      page: 'segment-7/index.html',
-      key: 's7-1',
-      items: [
-        ['intro', 'Title'],
-        ['g-start', 'Guided: story starts'],
-        ['g-stop1', 'Guided: stop 1, ask the way'],
-        ['g-stop2', 'Guided: stop 2, too fast'],
-        ['g-stop3', 'Guided: stop 3, say it back'],
-        ['g-end', 'Now you are Ananya'],
-        ['i-start', 'Independent: story starts'],
-        ['i-stop1', 'Independent: stop 1'],
-        ['i-stop2', 'Independent: stop 2'],
-        ['i-stop3', 'Independent: stop 3'],
-        ['i-stop4', 'Independent: stop 4, your name'],
-        ['review', 'Listen to your run'],
-        ['check1', 'Question 1'],
-        ['check2', 'Question 2'],
-        ['done', 'Well done'],
-      ],
-    },
-    {
-      title: 'Segment 7 · Stage 2 · Ask Before You Guess',
-      page: 'segment-7/stage-2/index.html',
-      key: 's7-2',
-      items: [
-        ['intro', 'Title and recap'],
-        ['teach', 'Three ways to ask'],
-        ...[['chemist', 'Chemist'], ['bus', 'City bus'], ['bank', 'Bank'], ['railway', 'Railway']].flatMap(([id, name]) => [
-          [`${id}:fast`, `${name}: fast`],
-          [`${id}:ask`, `${name}: ask`],
-          [`${id}:slow`, `${name}: slow`],
-          [`${id}:check`, `${name}: question`],
-        ]),
-        ['done', 'Great! (end)'],
-      ],
-    },
-    {
-      title: 'Segment 7 · Stage 3 · Speak in the Gap',
-      page: 'segment-7/stage-3/index.html',
-      key: 's7-3',
-      items: [
-        ['intro', 'Title'],
-        ['teach', 'Take turns'],
-        ...[['clinic', 'Clinic'], ['shop', 'Shop'], ['neighbour', 'Neighbour']].flatMap(([id, name]) => [
-          [`${id}:setup`, `${name}: start call`],
-          [`${id}:gap1`, `${name}: gap 1`],
-          [`${id}:gap2`, `${name}: gap 2`],
-          [`${id}:review`, `${name}: review`],
-          [`${id}:check`, `${name}: self-check`],
-        ]),
-        ['done', 'Well done (end)'],
-      ],
-    },
-    {
-      title: 'Segment 7 · Stage 4 · Words Around the Word',
-      page: 'segment-7/stage-4/index.html',
-      key: 's7-4',
-      items: [
-        ['teach', 'Teaching card'],
-        ...[['corridor', 'Corridor'], ['queue', 'Queue'], ['landmark', 'Landmark'], ['mild', 'Mild'], ['urgent', 'Urgent']].flatMap(([id, name]) => [
-          [`${id}:ask`, `${name}: sentence`],
-          [`${id}:hint`, `${name}: first wrong`],
-          [`${id}:done`, `${name}: correct`],
-          [`${id}:shown`, `${name}: meaning given`],
-        ]),
-        ['library', 'Word library'],
-        ['done', 'Well done (end)'],
-      ],
-    },
-    {
-      title: 'Segment 7 · Stage 5 · Say It Another Way',
-      page: 'segment-7/stage-5/index.html',
-      key: 's7-5',
-      items: [
-        ['teach', 'Checklist'],
-        ...[['A', 'Delivery'], ['B', 'Shop']].flatMap(([id, name]) => [
-          [`${id}:intro`, `${name}: situation`],
-          [`${id}:choose`, `${name}: three replies`],
-          [`${id}:a`, `${name}: reply a (annoyed)`],
-          [`${id}:c`, `${name}: reply c (confused)`],
-          [`${id}:b`, `${name}: reply b (success)`],
-        ]),
-        ['C:intro', 'Auto: situation'],
-        ['C:speak', 'Auto: speak'],
-        ['C:type', 'Auto: type'],
-        ['C:check', 'Auto: self-check'],
-        ['C:model', 'Auto: model'],
-        ['done', 'End'],
-      ],
-    },
-    {
-      title: 'Segment 7 · Stage 6 · Join Your Ideas',
-      page: 'segment-7/stage-6/index.html',
-      key: 's7-6',
-      items: [
-        ['teach', 'Three words'],
-        ['listen', 'Sana’s voice message'],
-        ['highlight', 'Find the four words'],
-        ['found', 'Four words found'],
-        ['classify', 'Classify: first word'],
-        ['classify:3', 'Classify: third word'],
-        ...[1, 2, 3, 4].flatMap((n) => [[`card:${n}`, `Speaking card ${n}`], [`card:${n}:model`, `Card ${n}: model and self-check`]]),
-        ['done', 'End'],
-      ],
-    },
-    {
-      title: 'Segment 7 · Stage 7 · Write It Joined',
-      page: 'segment-7/stage-7/index.html',
-      key: 's7-7',
-      items: [['turn:1', 'Reply 1 (but)'], ['turn:2', 'Reply 2 (and)'], ['turn:3', 'Reply 3 (because)'], ['turn:4', 'Reply 4 (and / but)'], ['sent', 'All four sent'], ['compare', 'Compare'], ['end', 'Room 12 end card']],
-    },
   ];
-  const GROUPS = ALL_GROUPS.filter((g) => SHOW_SEGMENT_7 || !g.page.startsWith('segment-7/'));
+  const GROUPS = ALL_GROUPS;
 
 
   // ---------- how each stage jumps, and says where it is ----------
@@ -199,13 +81,6 @@
         return s.phase === 'complete' ? 'done' : ['START', 'J1', 'J2', 'J3', 'J4', 'J5', 'ROOMS'][s.step];
       },
     },
-    's7-1': { ready: () => !!window.meetMeera?.jump, go: (id) => window.meetMeera.jump(id), at: () => window.meetMeera?.screen?.() },
-    's7-2': { ready: () => !!window.stage2?.jump, go: (id) => window.stage2.jump(id), at: () => window.stage2?.screen?.() },
-    's7-3': { ready: () => !!window.stage3?.jump, go: (id) => window.stage3.jump(id), at: () => window.stage3?.screen?.() },
-    's7-4': { ready: () => !!window.stage4?.jump, go: (id) => window.stage4.jump(id), at: () => window.stage4?.screen?.() },
-    's7-5': { ready: () => !!window.stage5?.jump, go: (id) => window.stage5.jump(id), at: () => window.stage5?.screen?.() },
-    's7-6': { ready: () => !!window.stage6?.jump, go: (id) => window.stage6.jump(id), at: () => window.stage6?.screen?.() },
-    's7-7': { ready: () => !!window.stage7?.jump, go: (id) => window.stage7.jump(id), at: () => window.stage7?.screen?.() },
   };
 
   const norm = (path) => path.replace(/index\.html$/, '').replace(/\/+$/, '/');
@@ -241,7 +116,7 @@
       if (g.key) sessionStorage.setItem('dev.jump', JSON.stringify({ key: g.key, id }));
       else sessionStorage.removeItem('dev.jump');
       // a launch cover left over from the real flow must not play on arrival
-      ['segment3.cover', 'segment7.cover'].forEach((k) => sessionStorage.removeItem(k));
+      sessionStorage.removeItem('segment3.cover');
     } catch {
       /* storage blocked: the page still opens, at its first screen */
     }

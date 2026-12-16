@@ -1,7 +1,8 @@
 # Lesson kit: the screen layout every stage shares
 
-Every stage in Segment 3 and Segment 7 uses this one layout, Segment 3's
-walking game (Stage 3, Find Room 12) included. It follows the
+Every stage in Segment 3 uses this one layout, its walking game (Stage 3,
+Find Room 12) included. (Segment 7 used it too; its folder was removed from
+the repository on 16 December 2026 and is in the git history.) It follows the
 "Segment 6 · Finding Information" design guide: navy frame, white cards, the
 instruction on top, the visual on the left and the answers on the right, a
 feedback bar at the bottom, and no Next buttons.
@@ -9,14 +10,14 @@ feedback bar at the bottom, and no Next buttons.
 **Segment 3 uses the kit's formats layout** (section 7), which follows the
 later, exact spec "Segment 6 · Layout Formats" (LAYOUT-FORMATS): 1280 × 720
 screens, the question card on the left and what the learner looks at on the
-right, a feedback toast at the top, no instruction strip. Segment 7 keeps the
-layout described in sections 1 to 6.
+right, a feedback toast at the top, no instruction strip. Sections 1 to 6
+describe the kit's usual layout, which a new segment gets without `format`.
 
 Files:
 
 | File | What it is |
 |---|---|
-| `lesson.css` | The layout, colours and parts. Loaded first by `segment-3/src/styles/design.css` and `segment-7/src/styles.css`. Every class starts with `lk-`. |
+| `lesson.css` | The layout, colours and parts. Loaded first by `segment-3/src/styles/design.css`. Every class starts with `lk-`. |
 | `lesson.js` | `createLesson(app, options)`: builds the header, instruction panel, body, feedback bar and pop-ups, runs the timer, and shows the opening scene. |
 
 ## 1. The screen
@@ -190,9 +191,9 @@ Stage 3 (a still of the corridor, the game card).
 `lesson.isPaused()` is true while the Pause or the "Time is up" pop-up is open; a frame loop or a step that would end the stage checks it and stands still. `lesson.destroy()`
 removes the listeners.
 
-Segment 7 Stage 4 (`segment-7/stage-4/src/ui.js` and `main.js`) is the worked
-example: the sentence card on the left, the three meanings on the right, the
-feedback in the bar, and the next sentence coming by itself.
+Segment 3 Stage 2 (`segment-3/src/stage2/stage2.js`) is the worked example: the
+story frame, the question card docked under it, the feedback toast, and each
+part moving on by itself.
 
 ## 5. The learning path
 
@@ -264,15 +265,14 @@ Segment 3's stage pictures are `segment-3/src/assets/art/path/ask-again.svg`,
 ## 6. The home page
 
 The orbit of segments sits in the same navy frame and light panel; the open
-segments are navy planets, and the numbers are in Outfit. Segment 7 is hidden
-for now (`SHOW_SEGMENT_7` in `home/registry.js` and `dev/dev-menu.js`): its
-planet shows as not open yet, and its pages stay in `segment-7/`.
+segments are navy planets, and the numbers are in Outfit. Only Segment 3 opens;
+the other planets show as not open yet (`home/registry.js` lists the open ones).
 
 ## 7. The formats layout (Segment 3)
 
 `createLesson(app, { format: 'formats', icon })` switches the kit to the
 screens of the "Segment 6 · Layout Formats" spec (LAYOUT-FORMATS). The class
-`lk--formats` on the root carries every difference, so Segment 7 is untouched.
+`lk--formats` on the root carries every difference, so the usual layout is untouched.
 Sizes below are at the spec's design size, 1280 × 720.
 
 ```

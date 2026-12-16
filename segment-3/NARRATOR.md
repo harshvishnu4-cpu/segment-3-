@@ -52,7 +52,7 @@ is also accepted when deploying at a server root.
   file (`[{ start, end, value }]`). The narrator never starts, pauses or stops
   the sound: her mouth follows `media.currentTime` and rests while it is paused
   or over. `follow(null)`, `stop()` or `speak()` lets go of it. Throws on a
-  malformed cue list. Segment 7 uses this (`segment-7/src/guide.js`).
+  malformed cue list.
 - Option `gestures: true`: the head and arm gestures are fitted to the guide's
   own artwork and were only switched on when `assetBase` was exactly
   `./assets/narrator/`. A page that shows the same artwork from another folder

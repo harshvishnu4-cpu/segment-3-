@@ -5,8 +5,8 @@
      instruction  white card with a blue left edge (only the instruction text)
      body         the stage's own content (visual card left, answers card right)
      feedback     green "That's it!" / amber "Not quite" bar; its space is always kept
-   Loaded first by segment-3/src/styles/design.css and segment-7/src/styles.css,
-   so the segment's own rules can follow it. Every class starts with "lk-".
+   Loaded first by segment-3/src/styles/design.css, so the segment's own rules
+   can follow it. Every class starts with "lk-".
    ========================================================================== */
 :root {
   --lk-navy: #0e1a40;
