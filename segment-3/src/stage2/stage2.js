@@ -1,19 +1,27 @@
 // Stage 2: "The Senior's Directions" — a short story with one decision.
 // Built to STAGE2-BUILD.md, in the shared lesson kit's formats layout
-// (shared/lesson/README.md, LAYOUT-FORMATS): the header holds the progress
-// dots, the stage icon, Hint, Pause, Listen and the stage timer; feedback is the
-// kit's toast at the top; the 16:9 story frame sits in the body. On the choice
-// and practice screens the body is grid G1: the question card on the left (the
-// question, then the two options or the mic) and the scene card on the right.
+// (shared/lesson/README.md, LAYOUT-FORMATS): the header holds Back, the
+// progress dots, the stage icon, Hint, Pause, Listen and the stage timer;
+// feedback is the kit's toast at the top; the 16:9 story frame fills the body.
+// On the choice and practice screens the characters keep the whole frame and
+// the question card is docked at its bottom (review, 16 December 2026).
 // Nothing inside the stage says Next or Continue: each part moves on by itself
 // once its line has ended and its words have had time to be read.
+//
+// Review of 16 December 2026: only the narrator is on screen while she speaks
+// (her opening is on her own background); the Senior's words are in a speech
+// bubble like every other dialogue; Ananya looks puzzled once the fast
+// directions have gone by; when she asks again the two of them are shown side
+// by side (a split screen); the closing line is shown once; the end is a
+// "Well done" screen, and Stage 3 opens from it behind the launch cover. Back
+// goes to the previous part of the story.
 //
 //   intro (S01) -> partA (S02) -> decision (S03)
 //                                   | Guess     -> guess (S04A, "Not quite") -> decision
 //                                   | Ask again -> ask (S04B, "That's it!") -> practise
 //   practise: Ananya says the phrase, then the learner says it (the mic is optional).
 //             Done, or a finished recording, -> partB (S06) -> closing (S07)
-//   closing: Continue -> host callback / URL, or the handoff screen `next` (S08)
+//   closing: Continue -> host callback / URL, or the "Well done" screen `next` (S08)
 //   Listen replays the current line; on Part B it restarts at Ananya's question.
 // Host integration (optional): window.lessonConfig = { nextActivityUrl: null, onComplete: null }
 // Development switches: ?limit=20 sets the stage timer in seconds; ?read=300
@@ -22,7 +30,8 @@ import '../offline.js';
 import { gsap } from '../../lib/gsap.min.js';
 import * as Motion from '../ui/motion.js';
 import { icons } from '../ui/icons.js';
-import { markDone, COVER_KEY } from '../path/stages.js';
+import { markDone, COVER_KEY, STAGES } from '../path/stages.js';
+import { WORD_TIMES } from '../data/word-times.js';
 import { MicManager } from '../core/micManager.js';
 import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
 import { TITLE, TIMING, LINES, NARRATOR_CLIPS, PHRASE, PROMPT, INSTRUCTION, FEEDBACK, HINT, SHOWN, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
@@ -56,7 +65,10 @@ const ARROWS = {
 const STEPS = ['partA', 'choose', 'practise', 'partB', 'closing'];
 const STEP_OF = { partA: 0, decision: 1, guess: 1, ask: 1, practise: 2, partB: 3, closing: 4 };
 const CHOICE = new Set(['decision', 'guess', 'ask']); // the choice screen and its two branches
-const COLS = new Set([...CHOICE, 'practise']); // question card on the left, scene card on the right (grid G1)
+const DOCKED = new Set([...CHOICE, 'practise']); // the question card docked at the bottom of the frame
+// Back: the part of the story before this one (the opening has none: Back leaves the stage)
+const BEFORE = { partA: 'intro', decision: 'partA', guess: 'partA', ask: 'partA', practise: 'decision', partB: 'practise', closing: 'partB', next: 'closing' };
+const NEXT_STAGE = STAGES.find((st) => st.id === 'stage3');
 
 // ---------- the lesson frame (shared kit) and the story inside it ----------
 const root = document.getElementById('app');
@@ -73,6 +85,7 @@ const lesson = createLesson(root, {
   onHint: hint,
   onTimeUp: restartStage,
   onRestart: restartStage,
+  onBack: back,
 });
 lesson.body.innerHTML = `
 <div class="s2" data-ref="wrap" data-scene="intro">
@@ -85,6 +98,10 @@ lesson.body.innerHTML = `
         <div class="s4-narrator" data-ref="narratorHost"></div>
         <span class="s4-sign" data-ref="sign" hidden>${icons.back}<span>Library</span></span>
         <span class="s4-arrow" data-ref="arrow" data-anim="pop" hidden></span>
+        <div class="s4-split" data-ref="split" hidden>
+          <div class="s4-split__half s4-split__half--senior"></div>
+          <div class="s4-split__half s4-split__half--ananya"></div>
+        </div>
       </div>
 
       <div class="hud hud--top-right">
@@ -92,6 +109,7 @@ lesson.body.innerHTML = `
       </div>
 
       <div class="bubble bubble--narrator s4-bubble-narrator" data-ref="narratorBubble" data-anim="bubble" hidden><p data-ref="narratorText"></p></div>
+      <div class="bubble s4-split__bubble" data-ref="splitBubble" data-anim="bubble" hidden><p>${PHRASE}</p></div>
       <div class="bubble s4-bubble" data-ref="bubble" data-anim="bubble" hidden><p data-ref="bubbleText"></p></div>
 
       <button type="button" class="hero-start s4-start" data-ref="start" data-anim="pop" hidden>
@@ -108,8 +126,9 @@ lesson.body.innerHTML = `
         <div>
           <p class="s4-next__title">${HANDOFF.title}</p><p>${HANDOFF.text}</p>
           <div class="s4-next__actions">
-            <a class="btn primary" href="./stage3.html" data-ref="toNext">Start the activity</a>
-            <button type="button" class="btn secondary" data-ref="replayAll">${icons.replay}<span>Replay the story</span></button>
+            <a class="lk-btn" href="${NEXT_STAGE?.href || './stage3.html'}" data-ref="toNext">${HANDOFF.next}</a>
+            <a class="lk-btn lk-btn--ghost" href="./path.html" data-ref="toPath">Learning path</a>
+            <button type="button" class="lk-btn lk-btn--ghost" data-ref="replayAll">${icons.replay}<span>Replay the story</span></button>
           </div>
         </div>
       </div>
@@ -134,8 +153,7 @@ lesson.body.innerHTML = `
       </div>
     </div>
     <div class="s2-practice" data-ref="rehearsal" hidden>
-      <p class="lk-help s2-label">Say it like Ananya</p>
-      <p class="s2-phrase" data-ref="phrase">“${PHRASE}”</p>
+      <p class="lk-help s2-label">Say it like Ananya: <b class="s2-phrase" data-ref="phrase">“${PHRASE}”</b></p>
       <div class="s2-mic-row">
         <button type="button" class="s2-mic" data-ref="mic" aria-label="Record yourself saying the phrase">${icons.mic}</button>
         <p class="s2-status" data-ref="micStatus" aria-live="polite"></p>
@@ -152,6 +170,7 @@ root.insertAdjacentHTML('beforeend', '<div class="cover" data-ref="cover" aria-h
 const r = {};
 root.querySelectorAll('[data-ref]').forEach((el) => (r[el.dataset.ref] = el));
 const stage = root.querySelector('.stage');
+r.split.style.setProperty('--split-pic', `url("${BG.asks}")`); // both halves come from the asking picture
 const RM = Motion.reducedMotion();
 // A hold between cues. It stands still while the lesson is paused, and a scene
 // change (lesson.cancelWaits) drops it.
@@ -206,13 +225,18 @@ function caption(id) {
   const line = LINES[id];
   captionText(line ? `${line.who}: ${line.text}` : '');
 }
-// Captions that follow the speech: [[cueKey, text], ...] against a table of times.
-function captionTrack(times, cues, prefix) {
+// The Senior's words as he says them: [[cueKey, text], ...] against a table of
+// times. They build up in his speech bubble (the same bubble as every other
+// dialogue), and the caption line under the picture (upright phones) follows.
+function seniorTrack(times, cues) {
   let i = -1;
+  const said = [];
   return (t) => {
     while (i + 1 < cues.length && t >= times[cues[i + 1][0]]) {
       i += 1;
-      captionText(`${prefix}${cues[i][1]}`);
+      said.push(cues[i][1]);
+      captionText(`Senior: ${cues[i][1]}`);
+      bubble('senior', said.join(' '));
     }
   };
 }
@@ -299,17 +323,55 @@ function setBg(key, duration = 0.5) {
   });
 }
 function bubble(kind, text) {
-  show(r.bubble, false);
-  if (!kind) return;
-  r.bubble.className = `bubble s4-bubble s4-bubble--${kind}`;
+  if (!kind) {
+    show(r.bubble, false);
+    return;
+  }
+  const cls = `bubble s4-bubble s4-bubble--${kind}`;
+  if (r.bubble.className !== cls) {
+    show(r.bubble, false);
+    r.bubble.className = cls;
+  }
   r.bubbleText.textContent = text;
-  show(r.bubble, true);
+  show(r.bubble, true); // (pops in only when it was hidden)
 }
-function narratorSays(text) {
+// The narrator's bubble. With times (the second each word starts), the words
+// appear as she says them, not all at once.
+let revealRaf = 0;
+function narratorSays(text, times = null) {
+  cancelAnimationFrame(revealRaf);
   show(r.narratorBubble, false);
   if (!text) return;
-  r.narratorText.textContent = text;
+  const words = text.split(/\s+/).filter(Boolean);
+  r.narratorText.replaceChildren(...words.flatMap((w, k) => {
+    const span = document.createElement('span');
+    span.className = 's2-w';
+    span.textContent = w;
+    return k ? [' ', span] : [span];
+  }));
   show(r.narratorBubble, true);
+  const spans = [...r.narratorText.querySelectorAll('.s2-w')];
+  if (!times || RM) return;
+  spans.forEach((sp) => sp.classList.add('is-ahead'));
+  const step = () => {
+    const a = current;
+    const t = a && !a.ended ? a.currentTime : null;
+    spans.forEach((sp, k) => {
+      if (t == null ? false : t + 0.04 >= times[k]) sp.classList.remove('is-ahead');
+    });
+    if (spans.some((sp) => sp.classList.contains('is-ahead'))) revealRaf = requestAnimationFrame(step);
+  };
+  step();
+}
+function showAllNarratorWords() {
+  cancelAnimationFrame(revealRaf);
+  r.narratorText.querySelectorAll('.is-ahead').forEach((sp) => sp.classList.remove('is-ahead'));
+}
+// The split screen: the Senior and Ananya side by side, her question in a bubble.
+function split(on, asking = false) {
+  r.split.hidden = !on;
+  if (!on || !asking) show(r.splitBubble, false);
+  if (on && asking) show(r.splitBubble, true);
 }
 function dock(visible) {
   show(r.dock, visible);
@@ -345,6 +407,7 @@ function gestureTrack(times) {
 function clearScene() {
   bubble(null);
   narratorSays(null);
+  split(false);
   show(r.arrow, false);
   show(r.sign, false);
   show(r.nextCard, false);
@@ -359,11 +422,10 @@ function clearScene() {
 
 // The frame around a scene: one or two cards, the dots, the instruction, Listen.
 function frameFor(name) {
-  const cols = COLS.has(name);
+  const docked = DOCKED.has(name);
   r.wrap.dataset.scene = name;
-  r.wrap.classList.toggle('lk-g1', cols);
-  r.visual.classList.toggle('s2-board', cols);
-  r.answers.hidden = !cols;
+  r.wrap.dataset.layout = docked ? 'question' : 'scene';
+  r.answers.hidden = !docked;
   // the options come in one by one when the choice first shows
   if (CHOICE.has(name) && r.qcard.hidden) {
     r.choices.classList.remove('is-entering');
@@ -442,18 +504,21 @@ function finishPractice() {
 }
 
 // ---------- the opening scene (the start of the stage, as in the guide) ----------
-// The narrator stands big on the left; the corridor picture sits on the right
-// in a white frame with her words under it. When she has finished, she goes and
-// the picture zooms into the stage, where Part A begins.
+// The narrator stands on her own background (only she is on screen while she
+// speaks), her words under it, appearing as she says them. When she has
+// finished, she goes, the picture turns into the corridor and zooms into the
+// stage, where Part A begins.
 let op = null;
 function openScene(withStart) {
   op?.close();
   r.narratorHost.hidden = !rig;
   op = lesson.opening({
-    picture: BG.corridor,
+    picture: BG.narrator,
     narrator: rig ? r.narratorHost : null,
     text: LINES.intro.text,
-    label: 'A school corridor: a senior stands near the library doors.',
+    times: WORD_TIMES['stage2/intro'],
+    reveal: true,
+    label: 'The narrator in a bright room.',
     start: withStart ? 'Start' : '',
     onStart: () => go('intro'), // in the tap itself, so her voice may play
   });
@@ -469,12 +534,13 @@ const SCENES = {
     setBg('corridor', 0); // the stage under the opening already shows the corridor
     if (!op?.open) openScene(false);
     op.el.querySelector('.lk-start')?.classList.add('is-going');
-    op.follow(() => (current && current.duration ? current.currentTime / current.duration : -1));
+    op.followTime(() => (current && !current.paused ? current.currentTime : -1));
     const [ok] = await Promise.all([play('intro', { captionId: null }), wait(readMs(LINES.intro.text))]);
+    op?.showAll();
     if (!ok || my !== run) return;
     await wait(450);
     if (my !== run || !op) return;
-    await op.zoom(stage);
+    await op.zoom(stage, { picture: BG.corridor });
     op = null;
     if (my !== run) return;
     go('partA');
@@ -487,17 +553,22 @@ const SCENES = {
     await wait(500);
     if (my !== run) return;
     const gestures = gestureTrack(fastGestures);
-    const words = captionTrack(fastGestures, PART_A_CAPTIONS, 'Senior: ');
+    const words = seniorTrack(fastGestures, PART_A_CAPTIONS);
     captionText('');
     const ok = await play('senior-fast', { captionId: null, onTime: (t) => (gestures(t), words(t)) });
     if (!ok || my !== run) return;
-    await wait(600);
+    // she did not catch it: she looks puzzled
+    await wait(350);
+    if (my !== run) return;
+    show(r.arrow, false);
+    setBg('asks', 0.35);
+    await wait(900);
     if (my !== run) return;
     go('decision');
   },
   // S03: the scene waits on the left, the two choices on the right; nothing moves on until one is chosen
   async decision() {
-    setBg('corridor');
+    setBg('asks'); // Ananya, puzzled: she did not catch the directions
     r.narratorHost.hidden = true;
     captionText('');
     show(r.note, true);
@@ -526,7 +597,7 @@ const SCENES = {
   },
   // S04B: "That's it!" in the feedback bar, then on to the practice by itself
   async ask(my) {
-    setBg('corridor');
+    setBg('asks');
     r.narratorHost.hidden = true;
     markChoices({ right: 'ask', locked: true });
     lesson.showHint(false);
@@ -542,12 +613,14 @@ const SCENES = {
   // optional: Done is always open, and a finished recording moves on by itself.
   async practise(my) {
     setBg('asks');
+    split(true);
     r.narratorHost.hidden = true;
     shownMic = '';
     renderMic();
     await wait(550);
     if (my !== run || mic.busy) return;
-    await play('ananya-ask');
+    split(true, true); // her question, in her bubble
+    await play('ananya-ask', { captionId: null });
   },
   // S05 + S06: Ananya asks; the senior repeats slowly with gestures and full captions.
   // Straight after the practice Ananya's question is not said a second time.
@@ -556,20 +629,22 @@ const SCENES = {
     afterPractice = false;
     r.narratorHost.hidden = true;
     if (!practised) {
+      // the two of them side by side while she asks
       setBg('asks');
+      split(true);
       await wait(550);
       if (my !== run) return;
-      bubble('asks', PHRASE);
+      split(true, true);
       if (!(await play('ananya-ask')) || my !== run) return;
       await wait(500);
       if (my !== run) return;
-      bubble(null);
     } else captionText(''); // her line from the practice screen must not linger
+    split(false);
     setBg('corridor');
     await wait(650);
     if (my !== run) return;
     const gestures = gestureTrack(clearGestures);
-    const words = captionTrack(clearGestures, PART_B_CAPTIONS, 'Senior: ');
+    const words = seniorTrack(clearGestures, PART_B_CAPTIONS);
     if (!(await play('senior-clear', { captionId: null, onTime: (t) => (gestures(t), words(t)) })) || my !== run) return;
     await wait(1100); // a beat to take it in
     if (my !== run) return;
@@ -579,17 +654,22 @@ const SCENES = {
   async closing(my) {
     setBg('narrator');
     r.narratorHost.hidden = !rig;
-    narratorSays(LINES.closing.text);
-    const [ok] = await Promise.all([play('closing'), wait(readMs(LINES.closing.text))]);
+    captionText(''); // her words are in her bubble only (they were shown twice)
+    const playing = play('closing', { captionId: null });
+    narratorSays(LINES.closing.text, WORD_TIMES['stage2/closing']);
+    const [ok] = await Promise.all([playing, wait(readMs(LINES.closing.text))]);
+    showAllNarratorWords();
     if (!ok || my !== run) return;
     dock(true);
     Motion.unlock(r.primary);
   },
-  // S08: handoff screen (shown when no host activity is configured)
+  // S08: the end of the stage: "Well done", then Stage 3 or the learning path
+  // (shown when no host activity is configured)
   async next() {
     setBg('narrator');
     r.narratorHost.hidden = true;
     show(r.nextCard, true);
+    if (!RM) Motion.confetti(r.nextCard);
     await play('next', { captionId: null });
   },
 };
@@ -636,6 +716,7 @@ function cover(from, kicker, title, name) {
     }
     captionText('');
     setBg(name === 'partA' ? 'corridor' : name === 'partB' || name === 'practise' ? 'asks' : 'narrator');
+    split(name === 'practise' || name === 'partB');
     r.narratorHost.hidden = true;
   });
   setTimeout(() => (coverBusy = false), total);
@@ -680,6 +761,24 @@ function hint() {
   lesson.feedback('fix', HINT, 'Hint');
   r.live.textContent = `Hint: ${HINT}`;
 }
+/** Back: the previous part of the story. On the opening, false: Back leaves the stage. */
+function back() {
+  const to = BEFORE[scene];
+  if (!to) return false;
+  if (coverBusy) return true;
+  lesson.clearFeedback();
+  lesson.showHint(false);
+  if (to === 'intro') {
+    timerDone = false;
+    lesson.timer.reset();
+  }
+  if (scene === 'next') {
+    handedOver = false;
+    completed = false;
+  }
+  go(to);
+  return true;
+}
 /** Time is up, or "Start again" in the pause pop-up: the whole story starts again. */
 function restartStage() {
   guessAttempts = 0;
@@ -703,6 +802,21 @@ r.primary.addEventListener('click', () => {
   else go('next');
 });
 r.replayB.addEventListener('click', () => go('partB'));
+// Stage 3 opens behind the launch cover, as from the learning path (its page lifts it)
+r.toNext.addEventListener('click', (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || !NEXT_STAGE) return;
+  e.preventDefault();
+  stopAudio();
+  const payload = { kicker: `Stage ${NEXT_STAGE.stage}`, title: NEXT_STAGE.name };
+  try {
+    sessionStorage.setItem(COVER_KEY, JSON.stringify(payload));
+  } catch {
+    /* no cover on the next page */
+  }
+  const leave = () => (window.location.href = r.toNext.href);
+  if (RM) leave();
+  else Motion.launchCover(r.cover, r.toNext, { ...payload, index: 0, total: 0 }, leave);
+});
 r.replayAll.addEventListener('click', () => {
   handedOver = false;
   go('intro');

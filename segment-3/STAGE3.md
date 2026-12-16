@@ -38,7 +38,7 @@ Page address: `segment-3/stage3.html`. Reference screenshots: [references/stage3
 | What it is | A listening game. The learner hears a senior student's directions once, then guides Ananya through a school building, seen from above, to Room 12. |
 | Learning goal | Listen to spoken directions, hold them in mind, and follow them step by step: "Go straight. Take the second left. Then take the first right. Look for Room 12." |
 | Where it sits | Third and last stage of Segment 3. Stage 2 (the story where Ananya asks the senior for directions) ends with a button that opens this game. |
-| Name on the learning path | "Find Room 12" · "A listening game: hear the Senior’s directions and guide Ananya through the corridors to Room 12." · "Game · about 3 minutes" |
+| Name on the learning path | "Find Room 12" · "Listen to the directions and guide Ananya to Room 12." · "Game · about 3 minutes" (the line changed in the review of 16 December 2026) |
 | Length | Played with no mistakes and no pauses, about 47 seconds from "Start" to "Continue" (timed on 9 December 2026; 44 before, as a right answer's words now get their reading time before the next choice). The learner's thinking time comes on top; the learning path allows "about 3 minutes" and the stage timer 4:30 from the first junction. |
 | Choices | Six junctions (two or three arrows each), then one of three room doors. Seven choices in all. |
 | Scoring | None. No lives, no marks. A wrong choice is explained and nothing else changes. Everyone finishes with three stars. Like every stage in the segment, a stage timer (4:30) runs in the header; if it runs out, the game starts again. |

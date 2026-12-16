@@ -101,6 +101,10 @@ const lesson = createLesson(document.getElementById('app'), {
   onHint: () => showHint(),
   onTimeUp: restartStage,
   onRestart: restartStage, // optional: "Start again" in the pause pop-up
+  onBack: () => goBack(),  // optional: Back goes to the previous screen; return
+                           // true when it did, false on the first screen (Back
+                           // then leaves for backUrl). The pause pop-up's
+                           // "Back to the learning path" always leaves.
 });
 lesson.body.innerHTML = '<div class="frame">…</div>';
 
@@ -156,9 +160,32 @@ await op.zoom(stagePicture, { onGrown });            // onGrown: the picture cov
 op.close();                                          // a jump past the opening
 ```
 
-Segment 3 uses it in all three stages: Stage 1 (the bus picture, zooming into
-the bus situation), Stage 2 (the corridor, zooming into Part A) and Stage 3 (a
-still of the corridor, zooming into the game card).
+**Words in step with her voice** (`reveal: true`). The words are not all shown
+at once: each appears as she says it, and the one being said is marked. Give
+each line the second each of its words starts (one number per word, words split
+at spaces), and follow the clip's clock:
+
+```js
+const op = lesson.opening({ …, text, times: [0.2, 0.66, …], reveal: true });
+op.followTime(() => (playing ? audio.currentTime : -1)); // -1: she is not speaking
+op.words('Her next line…', times);  // a new line: it keeps the height of the tallest so far
+op.showAll();                       // no voice (or the line is over): every word at once
+op.bubble('Sorry, could you say that again?'); // a dialogue box beside her; null hides it
+await op.zoom(stagePicture, { picture: stageScene }); // her background turns into the
+                                                       // stage's scene, then grows
+```
+
+Without times, `followTime(now, duration)` spreads the words over the clip's
+length. Segment 3 makes its times from the finished clips with
+`segment-3/scripts/make-word-times.mjs` (ElevenLabs speech-to-text) into
+`segment-3/src/data/word-times.js`.
+
+Segment 3 uses it in all three stages, with only the narrator on screen while
+she speaks (review of 16 December 2026): her own background is the picture,
+her words appear as she says them, and when she has finished the picture turns
+into the stage's scene and zooms in: Stage 1 (the bus situation; her four-part
+opening, the phrase in the dialogue box), Stage 2 (the corridor, Part A) and
+Stage 3 (a still of the corridor, the game card).
 
 `lesson.isPaused()` is true while the Pause or the "Time is up" pop-up is open; a frame loop or a step that would end the stage checks it and stands still. `lesson.destroy()`
 removes the listeners.
@@ -179,8 +206,8 @@ shared by both segments) has no frame and no header: a light grey page
       Ask Again                             │                                                    │
      ╭─ Your 3 stages                       │   Ask Again                     ╭ ─ ─ ─ ─ ╮        │
      ╰╮                                     │                                ╎  ╭────╮  ╎        │
-   1  ● ┌───────────────────────────────┐   │   One line that helps when you ╎  │icon│  ╎        │
-      │ │ Ask Again                     │   │   miss what someone says: …    ╎  ╰────╯  ╎        │
+   1  ● ┌───────────────────────────────┐   │   A simple phrase to use when  ╎  │icon│  ╎        │
+      │ │ Ask Again                     │   │   you miss what someone says.  ╎  ╰────╯  ╎        │
       │ │ Practise · 10±2 min · Up next │   │                                ╰ ─ ─ ─ ─ ╯        │
       │ └───────────────────────────────┘   │   ┌──────────┐ ┌──────────┐                        │
    2  ○   The Senior's Directions           │   │ 3        │ │ 15 min   │                        │
@@ -289,7 +316,7 @@ How Segment 3 uses it:
 
 | Stage | Layout |
 |---|---|
-| Stage 1 · Ask Again | Scene screens: the 16:9 scene alone. The question, "Not quite / That's it" and "Say it" screens: G1, the question card (the question, then options A Ask again / B Guess, or the mic, "Hear my try" and Done) and the scene card. |
-| Stage 2 · The Senior's Directions | The same: G1 on the choice and the practice screens (options A Guess / B Ask again, or the phrase and the mic). |
+| Stage 1 · Ask Again | Scene screens: the 16:9 scene alone. The question, "Not quite / That's it" and "Say it" screens: the scene keeps the whole body and the question card (`.lk-qcard`: the question, then options A Ask again / B Guess side by side, or the mic, "Hear my try" and Done) is docked 16 px above its bottom edge, at most 700 wide (review of 16 December 2026; this replaced G1). Upright phones: the card under the picture; phones on their side: beside it. |
+| Stage 2 · The Senior's Directions | The same docked card on the choice and the practice screens (options A Guess / B Ask again, or the phrase and the mic); the practice screen is a split screen (the Senior and Ananya side by side). |
 | Stage 3 · Find Room 12 | G3: the board line ("Your task" and the instruction, with Ask again on its right), the task line (how to move) and the plan (the game across the whole width). The four walking buttons float in the plan's bottom-right corner; on phones they sit under (upright) or beside (on its side) the game. |
 | Learning path | `body.path-page--formats` (in `segment-3/src/styles/path.css`): the stages screen (F1) in the navy frame: the list column 400 wide and the overview card (stage name 53.76 px, description 26 px, stat boxes on `#F7F8FA`, Start 68 high, the icon on a white tile tilted −8° inside the two rings). |

@@ -50,6 +50,7 @@ export class AudioManager {
   _teardown() {
     this.finish = null;
     this.pausedByHide = false;
+    this.pausedByUser = false;
     const cleanup = this.cleanup;
     this.cleanup = null;
     try {
@@ -88,8 +89,8 @@ export class AudioManager {
 
       if (this.hasFile(id)) {
         onMode?.('file');
-        const speaker = this.clips[id]?.speaker;
-        const character = this.characters[speaker];
+        const clip = this.clips[id];
+        const character = this.characters[clip?.rig || clip?.speaker];
         const onFail = () => {
           // The file is listed but will not load/decode: fall back.
           this.sources = { ...this.sources, [id]: null };
@@ -289,13 +290,40 @@ export class AudioManager {
     }
   }
 
+  // Pause: the clip stops where it is; resume() carries on from there. The
+  // play() promise stays open meanwhile.
+  pause() {
+    this.pausedByUser = true;
+    if (this.el && !this.el.paused) this.el.pause();
+    else if (this.finish && !this.el && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.pause();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  resume() {
+    if (!this.pausedByUser) return;
+    this.pausedByUser = false;
+    if (this.el && this.el.paused && !this.el.ended) this.el.play()?.catch?.(() => {});
+    else if (this.finish && !this.el && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
   // Hidden tab: pause file playback and resume it when the tab returns.
   setHidden(hidden) {
     if (!this.el) return;
     if (hidden && !this.el.paused) {
       this.el.pause();
       this.pausedByHide = true;
-    } else if (!hidden && this.pausedByHide) {
+    } else if (!hidden && this.pausedByHide && !this.pausedByUser) {
       this.pausedByHide = false;
       this.el.play()?.catch?.(() => {});
     }

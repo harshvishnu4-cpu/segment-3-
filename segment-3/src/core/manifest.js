@@ -27,6 +27,7 @@ export const FILES = {
     "shopkeeper.svg"
   ],
   "audio": [
+    "bus-ask-again.mp3",
     "bus-clear.mp3",
     "bus-context.mp3",
     "bus-unclear.mp3",
@@ -34,6 +35,9 @@ export const FILES = {
     "feedback-guess.mp3",
     "intro-1.mp3",
     "intro-2.mp3",
+    "intro-3.mp3",
+    "intro-4.mp3",
+    "market-ask-again.mp3",
     "market-clear.mp3",
     "market-context.mp3",
     "market-unclear.mp3",
@@ -51,6 +55,8 @@ export const FILES = {
     "feedback-guess.json",
     "intro-1.json",
     "intro-2.json",
+    "intro-3.json",
+    "intro-4.json",
     "market-clear.json",
     "market-context.json",
     "market-unclear.json",
@@ -85,6 +91,7 @@ export const FILES = {
     "wrong-way.webp"
   ],
   "stage3Audio": [
+    "controls.mp3",
     "directions.mp3",
     "done-ananya.mp3",
     "done-narrator.mp3",
@@ -112,12 +119,12 @@ export const FILES = {
 export const STAGE2_GESTURES = {
   "fast": {
     "registration": 0.9,
-    "room": 4.68,
-    "straight": 5.73,
-    "left": 6.29,
-    "leftWord": 6.69,
-    "right": 7.17,
-    "duration": 8.45
+    "room": 2.68,
+    "straight": 3.67,
+    "left": 4.23,
+    "leftWord": 4.64,
+    "right": 5.21,
+    "duration": 6.55
   },
   "clear": {
     "registration": 0.12,

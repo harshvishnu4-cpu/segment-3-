@@ -7,12 +7,17 @@
 
    Two layouts (data-layout on .s1, set by src/ui/activity.js):
      scene     the 16:9 scene alone, as large as the body allows
-     question  the kit's grid G1 (LAYOUT-FORMATS): the question card on the
-               left (the question, then the two options or the mic and Done),
-               the scene in a white card on the right
+     question  the same scene, with the question card docked at its bottom
+               (the question, then the two options side by side, or the mic
+               and Done). The characters keep the whole picture (review of
+               16 December 2026; this replaced grid G1's two cards). On an
+               upright phone the card sits under the picture instead.
+   While the narrator explains (a situation's introduction, the feedback), she
+   stands alone on her own background (--narrator-bg, set by activity.js).
    ========================================================================== */
 
 .s1 {
+  position: relative;
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -26,41 +31,66 @@
   display: grid;
   place-items: center;
 }
-.s1[data-layout='scene'] .s1-visual {
+.s1 .s1-visual {
   width: 100%;
   height: 100%;
 }
 
-/* ---------- question layout: grid G1 (kit .lk-g1) ---------- */
-.s1.lk-g1 {
-  place-items: stretch;
+/* ---------- only the narrator: her own background covers the scene and its people ---------- */
+.s1 .stage .scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1; /* over the picture and its face layers, under her (z-index 2) */
+  background: var(--narrator-bg, #efe9fb) center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
 }
-/* the scene card on the right */
-.s1-visual.s1-board {
-  padding: 12px;
-  border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 0 0 1px #e7e9ee, 0 18px 40px -30px rgba(16, 24, 40, 0.35);
+.s1 .stage.is-context-intro .scene::before {
+  opacity: 1;
 }
-/* the picture keeps its 16:9 frame inside the scene card (cq units are the kit body's) */
-.s1.lk-g1 .stage {
-  width: min(calc((100cqw - 24px) * 1.55 / 2.55 - 24px), calc((100cqh - 24px) * 16 / 9));
-  border-radius: 14px;
-  box-shadow: none;
+/* giving feedback she stands behind the docked card, as at a desk */
+.s1[data-layout='question'] .stage .actor--layered.actor--feedback {
+  bottom: 22%;
+  height: 74%;
 }
 
-/* the question card on the left (kit .lk-qcard): the question, then the options or the mic */
-.s1-answers.lk-qcard {
-  gap: 12px;
-  padding: 20px 20px 16px;
+/* ---------- question layout: the question card docked at the bottom of the scene ----------
+   The scene is 16:9 and as large as the body allows (design.css: min(100cqw,
+   100cqh * 16 / 9) wide, cq units being the kit body's), centred; the card
+   keeps 16px above the scene's own bottom edge and inside its width. */
+.s1[data-layout='question'] .s1-answers.lk-qcard {
+  position: absolute;
+  left: 50%;
+  bottom: calc((100cqh - min(100cqh, 100cqw * 9 / 16)) / 2 + 16px);
+  z-index: 6;
+  order: 0;
+  translate: -50% 0;
+  width: min(700px, min(100cqw, 100cqh * 16 / 9) - 32px);
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px rgb(16 24 40 / 0.06), 0 18px 40px -16px rgb(16 24 40 / 0.45);
+  text-align: center;
+}
+.s1-answers .s1-q {
+  margin: 0;
 }
 .s1-ask {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 .s1-answers__label {
   margin: 0;
+}
+/* the two options side by side */
+.s1-answers .s1-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  text-align: left;
 }
 .s1-answers .choice__text {
   min-width: 0;
@@ -76,27 +106,26 @@
   display: none;
 }
 
-/* "say it": the mic, its words, Hear my try and Done */
+/* "say it": the mic and its words, then Hear my try and Done, in one row */
 .s1-say {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin-top: 8px;
-  text-align: center;
+  justify-content: center;
+  gap: 12px 18px;
+  text-align: left;
 }
 .s1-mic-row {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .s1-mic {
   position: relative;
   flex: none;
-  width: 72px;
-  height: 72px;
-  padding: 20px;
+  width: 60px;
+  height: 60px;
+  padding: 16px;
   border: 0;
   border-radius: 50%;
   background: var(--lk-navy);
@@ -137,10 +166,10 @@
   }
 }
 .s1-status {
-  max-width: 34ch;
+  max-width: 30ch;
   margin: 0;
   color: var(--lk-muted);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.35;
 }
 .s1-say__actions {
@@ -177,18 +206,9 @@
 
 /* ---------- short screens (phones held sideways) ---------- */
 @media (max-height: 560px) {
-  .s1.lk-g1 {
-    gap: 10px;
-  }
-  .s1-visual.s1-board {
-    padding: 8px;
-  }
-  .s1.lk-g1 .stage {
-    width: min(calc((100cqw - 10px) * 1.55 / 2.55 - 16px), calc((100cqh - 16px) * 16 / 9));
-  }
-  .s1-answers.lk-qcard {
-    gap: 8px;
-    padding: 12px 14px;
+  .s1[data-layout='question'] .s1-answers.lk-qcard {
+    gap: 6px;
+    padding: 10px 14px;
   }
   .s1-answers__label {
     font-size: 13px;
@@ -202,17 +222,12 @@
     font-size: 12px;
   }
   .s1-say {
-    gap: 8px;
-    margin-top: 0;
-  }
-  .s1-mic-row {
-    flex-direction: row;
-    text-align: left;
+    gap: 8px 12px;
   }
   .s1-mic {
-    width: 52px;
-    height: 52px;
-    padding: 14px;
+    width: 48px;
+    height: 48px;
+    padding: 12px;
   }
   .s1-status {
     font-size: 14px;
@@ -220,6 +235,32 @@
   .s1-say__actions .lk-btn {
     min-width: 0;
     min-height: 44px;
+  }
+}
+
+/* ---------- short landscape (phones held sideways), question layout: the
+   card would cover too much of the scene, so it stands in a column to its right ---------- */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .s1[data-layout='question'] {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.5fr);
+    gap: 10px;
+  }
+  .s1[data-layout='question'] .stage {
+    width: min(100%, 100cqh * 16 / 9);
+  }
+  .s1[data-layout='question'] .s1-answers.lk-qcard {
+    position: static;
+    translate: none;
+    width: auto;
+    align-self: center;
+  }
+  .s1-answers .s1-choices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .s1[data-layout='question'] .stage .actor--layered.actor--feedback {
+    bottom: 0;
+    height: 92%;
   }
 }
 
@@ -359,8 +400,8 @@
     border-radius: 0;
     overflow: visible;
   }
-  /* question layout: the question card, then the scene card */
-  .s1.lk-g1 {
+  /* question layout: the picture, then the question card under it */
+  .s1[data-layout='question'] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     align-content: start;
@@ -368,27 +409,37 @@
     gap: 10px;
     overflow: auto;
   }
-  .s1-visual.s1-board {
-    padding: 8px;
+  .s1[data-layout='question'] .s1-visual {
+    height: auto;
   }
-  .s1.lk-g1 .stage {
+  .s1[data-layout='question'] .stage {
     width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .s1[data-layout='question'] .s1-answers.lk-qcard {
+    position: static;
+    order: 1; /* under the picture */
+    translate: none;
+    width: auto;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .s1[data-layout='question'] .stage .actor--layered.actor--feedback {
+    bottom: 0;
+    height: 92%;
   }
   /* the transcript and the notice open over the picture */
-  .s1.lk-g1 .stage .transcript {
+  .s1[data-layout='question'] .stage .transcript {
     top: 8px;
     bottom: 8px;
     left: 8px;
     right: 60px;
     max-height: none;
   }
-  .s1.lk-g1 .stage .notice {
+  .s1[data-layout='question'] .stage .notice {
     top: auto;
     bottom: 8px;
-  }
-  .s1-answers.lk-qcard {
-    gap: 10px;
-    padding: 14px 16px;
   }
 }
 

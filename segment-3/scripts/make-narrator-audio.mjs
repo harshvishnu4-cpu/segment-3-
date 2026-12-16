@@ -11,7 +11,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIPS } from '../src/data/content.js';
+import { CLIPS, INTRO_PARTS } from '../src/data/content.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = join(root, 'assets-source/audio');
@@ -65,22 +65,26 @@ const ff = (a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', 
 const meanVolume = (file) =>
   Number(/mean_volume: ([-0-9.]+) dB/.exec(spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString())[1]);
 
-// The intro is ONE spoken passage shown in two steps (the phrase bubble appears
-// when intro-2 starts). Record it as a single take and cut it at the pause, so
-// voice, pace and level do not change when the bubble appears.
-const JOINT = ['intro-1', 'intro-2'];
+// The opening is ONE spoken passage shown in four parts (INTRO_PARTS). Record
+// it as a single take and cut it in the pauses, so voice, pace and level do not
+// change from part to part. Inside the first part a short silence is added
+// after each sentence (review, 16 December 2026: "add a short pause"); the
+// pauses between the parts are the page's (INTRO_GAPS_MS).
+const JOINT = INTRO_PARTS;
+const SENTENCE_PAUSE_S = 0.45;
 const fixedGain = {};
 if (ids.some((id) => JOINT.includes(id))) {
-  const full = join(RAW, 'narrator-intro-full.mp3');
-  const timing = join(RAW, 'narrator-intro-full.json');
-  const first = CLIPS['intro-1'].text.replace(/[“”]/g, '"');
-  const second = CLIPS['intro-2'].text.replace(/[“”]/g, '"');
+  const full = join(RAW, 'narrator-intro4-full.mp3');
+  const timing = join(RAW, 'narrator-intro4-full.json');
+  const plain = (t) => t.replace(/[“”]/g, '"');
+  const parts = JOINT.map((id) => plain(CLIPS[id].text));
+  const text = parts.join(' ');
   if (!existsSync(full) || !existsSync(timing) || force) {
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE.id}/with-timestamps?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': KEY, 'content-type': 'application/json' },
       body: JSON.stringify({
-        text: `${first} ${second}`,
+        text,
         model_id: MODEL,
         voice_settings: { stability: 0.5, similarity_boost: 0.8, style: 0.15, speed: 0.95 },
       }),
@@ -91,23 +95,53 @@ if (ids.some((id) => JOINT.includes(id))) {
     writeFileSync(timing, JSON.stringify(data.alignment));
   }
   const a = JSON.parse(readFileSync(timing, 'utf8'));
-  // Cut in the middle of the pause between the end of part 1 and the first
-  // spoken letter of part 2.
-  let i = first.length - 1;
-  while (!/[a-z0-9]/i.test(a.characters[i])) i -= 1;
-  let j = first.length;
-  while (!/[a-z0-9]/i.test(a.characters[j])) j += 1;
-  const endFirst = a.character_end_times_seconds[i];
-  const startSecond = a.character_start_times_seconds[j];
-  const cut = ((endFirst + startSecond) / 2).toFixed(3);
-  ff(['-i', full, '-t', cut, join(RAW, 'narrator-intro-1.mp3')]);
-  ff(['-ss', cut, '-i', full, join(RAW, 'narrator-intro-2.mp3')]);
-  const wav = join(RAW, '_intro-full.wav');
-  ff(['-i', full, wav]);
-  const gain = (-18 - meanVolume(wav)).toFixed(1);
-  rmSync(wav, { force: true });
-  for (const id of JOINT) fixedGain[id] = gain; // one gain for both halves
-  console.log(`intro: single take, cut at ${cut}s (pause ${endFirst.toFixed(2)}-${startSecond.toFixed(2)}s), gain ${gain} dB`);
+  const spoken = (k) => /[a-z0-9]/i.test(a.characters[k] || '');
+  // The time halfway through the pause that follows the letter before `at`.
+  function cutBefore(at) {
+    let i = at - 1;
+    while (i > 0 && !spoken(i)) i -= 1;
+    let j = at;
+    while (j < a.characters.length && !spoken(j)) j += 1;
+    return (a.character_end_times_seconds[i] + a.character_start_times_seconds[j]) / 2;
+  }
+  // where each part starts in the take
+  const starts = [];
+  parts.reduce((at, p) => (starts.push(at), at + p.length + 1), 0);
+  const cuts = [0, ...starts.slice(1).map(cutBefore), Infinity];
+  const wavFull = join(RAW, '_intro-full.wav');
+  ff(['-i', full, wavFull]);
+  const gain = (-18 - meanVolume(wavFull)).toFixed(1);
+  JOINT.forEach((id, k) => {
+    const from = cuts[k];
+    const to = cuts[k + 1];
+    const piece = (a0, b0, file) => ff(['-i', wavFull, '-ss', a0.toFixed(3), ...(Number.isFinite(b0) ? ['-to', b0.toFixed(3)] : []), file]);
+    const dest = join(RAW, `narrator-${id}.wav`);
+    if (k === 0) {
+      // sentence by sentence, with a short silence between them
+      const local = [];
+      const re = /[^.!?]+[.!?]+/g;
+      let m;
+      while ((m = re.exec(parts[0]))) local.push(m.index + m[0].length - m[0].trimStart().length);
+      const inner = local.slice(1).map((at) => cutBefore(at));
+      const bounds = [from, ...inner, to];
+      const files = bounds.slice(0, -1).map((b, n) => {
+        const f = join(RAW, `_intro-s${n}.wav`);
+        piece(b, bounds[n + 1], f);
+        return f;
+      });
+      const silence = join(RAW, '_intro-gap.wav');
+      ff(['-f', 'lavfi', '-i', `anullsrc=r=44100:cl=mono`, '-t', String(SENTENCE_PAUSE_S), silence]);
+      const list = join(RAW, '_intro-list.txt');
+      writeFileSync(list, files.flatMap((f, n) => (n ? [silence, f] : [f])).map((f) => `file '${f}'`).join('\n'));
+      ff(['-f', 'concat', '-safe', '0', '-i', list, '-ac', '1', '-ar', '44100', dest]);
+      [...files, silence, list].forEach((f) => rmSync(f, { force: true }));
+    } else piece(from, to, dest);
+    ff(['-i', dest, join(RAW, `narrator-${id}.mp3`)]);
+    rmSync(dest, { force: true });
+    fixedGain[id] = gain; // one gain for every part
+  });
+  rmSync(wavFull, { force: true });
+  console.log(`intro: single take, ${JOINT.length} parts, cut at ${cuts.slice(1, -1).map((c) => c.toFixed(2)).join(', ')}s, gain ${gain} dB`);
 }
 
 for (const id of ids) {
@@ -134,9 +168,9 @@ for (const id of ids) {
   const tmp = join(RAW, `_narrator-${id}.wav`);
   ff(['-i', raw, tmp]);
   const gain = fixedGain[id] ?? (-18 - meanVolume(tmp)).toFixed(1);
-  // No padding at the joint, so the two halves play back to back.
-  const lead = id === 'intro-2' ? 0 : 120;
-  const tail = id === 'intro-1' ? 0.02 : 0.2;
+  // Short pads; the pauses between the opening's parts are the page's.
+  const lead = 120;
+  const tail = 0.2;
   const mp3 = join(OUT, `${id}.mp3`);
   ff(['-i', tmp, '-af', `volume=${gain}dB,alimiter=limit=0.89,adelay=${lead}:all=1,apad=pad_dur=${tail}`, '-ac', '1', '-ar', '44100', '-b:a', '128k', mp3]);
   rmSync(tmp, { force: true });

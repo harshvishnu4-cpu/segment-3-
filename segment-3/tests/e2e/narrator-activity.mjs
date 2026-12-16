@@ -24,10 +24,13 @@ try{
  assert.ok(await page.locator('.lk-body .s1 .stage').isVisible());
  assert.equal(await page.locator('.s1 [data-lk-instr]').isVisible(),false,'no question while the narrator speaks');
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false,'the timer waits for the first question');
- // The opening scene: the narrator on the left, the bus picture in a frame, her words under it, Start.
+ // The opening scene: only the narrator, on her own background; her words under
+ // it appear as she says them (none before she speaks); Start.
  assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'the narrator stands in the opening scene');
- assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene\.png$/);
+ assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bg-narrator\.webp$/,'only the narrator: her own background, no scene');
  assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('Every day, people give us information.'));
+ assert.ok(await page.evaluate(()=>document.querySelector('.lk-open__words').classList.contains('is-reveal')));
+ assert.equal(await page.locator('.lk-open__words .lk-w.is-shown').count(),0,'no word is shown before she says it');
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('[data-ref="gate"],[data-ref="start"]')].filter(e=>!e.hidden).length),0,'no Tap to listen or Start inside the stage');
 
  await page.evaluate(()=>{
@@ -59,16 +62,24 @@ try{
  await page.evaluate(()=>askAgain._debug.audio.setHidden(false));
  await page.waitForFunction(()=>!askAgain._debug.narrator.audio.paused);
 
- // Pause (header): the sound stops and the pop-up opens; Resume plays the line again.
+ // Her words appear in step with her voice: some are shown, the end of the line is not yet.
+ await page.waitForFunction(()=>document.querySelectorAll('.lk-open__words .lk-w.is-shown').length>=3);
+ assert.ok(await page.evaluate(()=>{const w=document.querySelectorAll('.lk-open__words .lk-w');return !w[w.length-1].classList.contains('is-shown');}),'the words are not all shown at once');
+
+ // Pause (header): the sound stops where it is and the pop-up opens; Resume
+ // carries on from there (the line does not start again).
  assert.ok(await page.locator('.lk-listen').isEnabled());
  await page.click('.lk-pause');
  assert.ok(await page.locator('.lk-modal').isVisible());
- await page.waitForFunction(()=>!askAgain._debug.audio.playing && askAgain._debug.narrator.element.dataset.mouth==='X');
+ await page.waitForFunction(()=>askAgain._debug.narrator.audio.paused && askAgain._debug.narrator.element.dataset.mouth==='X');
+ const pausedAt=await page.evaluate(()=>askAgain._debug.narrator.audio.currentTime);
  await page.waitForTimeout(400);
- assert.equal(await page.evaluate(()=>askAgain._debug.audio.playing),false,'nothing plays while paused');
+ assert.equal(await page.evaluate(()=>askAgain._debug.narrator.audio.paused),true,'nothing plays while paused');
+ assert.ok(Math.abs(await page.evaluate(()=>askAgain._debug.narrator.audio.currentTime)-pausedAt)<0.05,'the voice stands still while paused');
  await page.click('.lk-modal button:has-text("Resume")');
  assert.equal(await page.locator('.lk-modal').isVisible(),false);
  await page.waitForFunction(()=>askAgain._debug.ui.currentClip==='intro-1' && !askAgain._debug.narrator.audio.paused);
+ assert.ok(await page.evaluate(()=>askAgain._debug.narrator.audio.currentTime)>=pausedAt-0.05,'Resume carries on where it stopped');
 
  // Dev hooks for the dev menu: jump(id) and screen(), ids intro, 0, 1, 2, wrap.
  assert.equal(await page.evaluate(()=>askAgain.screen()),'intro');
@@ -76,6 +87,14 @@ try{
  assert.equal(await page.evaluate(()=>askAgain.screen()),'1');
  assert.equal(await page.evaluate(()=>askAgain.getState().phase),'context');
  assert.equal(await page.evaluate(()=>askAgain.jump('nowhere')),false);
+ // Back: the previous screen (the start of this situation, then the one before,
+ // then the opening); only on the opening does it leave for the learning path.
+ assert.equal(await page.locator('.lk-back').getAttribute('aria-label'),'Back');
+ await page.click('.lk-back');
+ assert.equal(await page.evaluate(()=>askAgain.screen()),'0','Back from a situation’s first screen: the situation before');
+ await page.click('.lk-back');
+ assert.equal(await page.evaluate(()=>askAgain.screen()),'intro','Back from the first situation: the opening');
+ assert.match(page.url(),/index\.html/,'still in the stage');
  await page.evaluate(()=>askAgain.jump('intro'));
  assert.equal(await page.evaluate(()=>askAgain.screen()),'intro');
 
@@ -109,5 +128,5 @@ try{
  await timed.waitForFunction(()=>askAgain._debug.ui.currentClip==='intro-1');
 
  assert.deepEqual(errors,[]);
- console.log('PASS: lesson layout, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume, dev hooks, offline reload/audio, destruction, stage timer and Time is up, no page errors');
+ console.log('PASS: lesson layout, narrator-only opening, words in step with her voice, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume carries on, Back to the previous screen, dev hooks, offline reload/audio, destruction, stage timer and Time is up, no page errors');
 }finally{await browser.close();}

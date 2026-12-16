@@ -567,6 +567,65 @@
   background: var(--lk-mark);
   box-shadow: 0 0 0 3px var(--lk-mark);
 }
+/* reveal: each word appears as she says it; the line keeps its place (and its
+   height, so the picture above does not jump when a shorter line comes) */
+.lk-open__words.is-reveal {
+  display: grid;
+  place-items: center;
+}
+.lk-open__words.is-reveal .lk-w {
+  opacity: 0;
+  transition: opacity 0.22s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+.lk-open__words.is-reveal .lk-w.is-shown {
+  opacity: 1;
+}
+/* a dialogue box over the picture, beside her (the tail points at her) */
+.lk-open__bubble {
+  position: absolute;
+  z-index: 2;
+  left: 52%;
+  top: 16%;
+  max-width: 40%;
+  padding: 14px 22px;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--lk-navy);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 10px 24px -10px rgb(16 24 40 / 0.3);
+}
+.lk-open__bubble[hidden] {
+  display: none;
+}
+.lk-open__bubble p {
+  margin: 0;
+}
+.lk-open__bubble::after {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+/* the stage's scene, fading in over her background once she has gone */
+.lk-open__next {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  opacity: 0;
+}
 /* Start: only where the sound needs a tap to begin */
 .lk-start {
   display: inline-flex;
@@ -1109,6 +1168,27 @@
   background: var(--lf-speak-bg);
   color: var(--lf-speak-fg);
   box-shadow: 0 0 0 2px var(--lf-speak-bg);
+}
+/* the dialogue box: beside her head, to her right */
+.lk--formats .lk-open__bubble {
+  left: calc(max(21cqw, min(33cqh, 31cqw) + 1cqw) + min(24cqh, 22cqw));
+  top: max(12%, 30cqh - 8cqh);
+  max-width: min(46cqw, 520px);
+  padding: clamp(10px, 2.2cqh, 18px) clamp(16px, 2.6cqw, 28px);
+  border-radius: clamp(18px, 4cqh, 30px);
+  font-size: clamp(18px, 2.6cqw + 0.6cqh, 34px);
+}
+.lk--formats .lk-open__next {
+  border-radius: 28px;
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .lk--formats .lk-open__bubble {
+    left: auto;
+    right: 4%;
+    top: 8%;
+    max-width: 52%;
+    font-size: 16px;
+  }
 }
 .lk--formats .lk-start {
   height: 56px;
