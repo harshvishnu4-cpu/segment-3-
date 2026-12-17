@@ -196,7 +196,7 @@ export function createActivity(root, config = {}) {
   const shopkeeperHost = document.createElement('div');
   shopkeeperHost.className = 'market-shopkeeper';
   const shopkeeper = new window.Narrator(shopkeeperHost, {
-    assetBase: './assets/market-shopkeeper/', label: 'Shopkeeper', fixedLayers: true,
+    assetBase: './assets/market-shopkeeper/', label: 'Stranger', fixedLayers: true,
   });
   const phoneActors = Object.fromEntries(['Learner', 'Friend'].map((label) => {
     const role = label.toLowerCase();
@@ -324,8 +324,12 @@ export function createActivity(root, config = {}) {
         playLine();
         break;
       case P.REHEARSAL:
-      case P.CLEAR:
         playLine();
+        break;
+      case P.CLEAR:
+        // the learner has asked: "Sorry, could you say that again?" on the whole scene, the
+        // learner puzzled (review, round 3), a moment before the clear reply comes
+        lesson.after(reducedMotion?.matches ? 60 : TIMING.askedBeatMs, playLine);
         break;
       case P.TRANSITION:
         lesson.after(reducedMotion?.matches ? 60 : 450, () => send({ type: 'TRANSITION_DONE' }));
@@ -383,7 +387,9 @@ export function createActivity(root, config = {}) {
     }
     const last = state.situation === SITUATIONS.length - 1;
     const nextKey = last ? 'wrap' : SITUATIONS[state.situation + 1].id;
-    if (Motion.reducedMotion() || lesson.seg5) send({ type: 'NEXT' });
+    // between the situations the launch cover ("Situation 2 of 3 · At the market"; review,
+    // round 3: a transition between the examples); straight on to the wrap-up
+    if (Motion.reducedMotion() || (lesson.seg5 && last)) send({ type: 'NEXT' });
     else {
       launch(stage, nextKey, last ? SITUATIONS.length : state.situation + 1, () => {
         // the cover replaces the plain fade between situations
@@ -516,6 +522,7 @@ export function createActivity(root, config = {}) {
         picture: illustratedScenes[sit.id]?.background || '',
         narrator: narratorFailed ? null : narratorHost,
         label: sit.description,
+        hold: true, // only her, in the middle, while she tells it; then the picture comes and grows
       });
     }
     opFor = state.situation;
@@ -549,8 +556,7 @@ export function createActivity(root, config = {}) {
     lesson.after(reducedMotion?.matches ? 60 : 450, async () => {
       if (state.phase !== P.INTRO || !op) return;
       if (lesson.seg5) {
-        await op.showPicture();
-        if (state.phase !== P.INTRO || !op?.open) return;
+        // she goes straight on to the bus (contextScene); its picture comes when she has told it
         opFor = 0;
         send({ type: 'START' });
         return;
@@ -584,7 +590,7 @@ export function createActivity(root, config = {}) {
     onClipStart: (id) => {
       if (!op) return;
       bubbleWait?.();
-      if (id === INTRO_PARTS[0]) op.bubble(null); // Listen: from the start again
+      if (id === INTRO_PARTS[0] || id === 'intro-4') op.bubble(null); // Listen: from the start again; and no box during "Let us practise…" (review, round 3)
       if (id === 'intro-3') {
         // the box comes as she starts to say the phrase
         bubbleWait = lesson.after((WORD_TIMES[id]?.[0] ?? 0.3) * 1000, () => op?.bubble(PHRASE));
@@ -1096,7 +1102,7 @@ export function createActivity(root, config = {}) {
     stage.classList.toggle('is-playing', ui.playing);
     stage.classList.toggle('is-veiled', ph === P.TRANSITION);
     setScene();
-    stage.classList.toggle('is-puzzled', Boolean(illustratedScenes[sceneKey]?.puzzled) && PUZZLED_PHASES.includes(ph));
+    stage.classList.toggle('is-puzzled', Boolean(illustratedScenes[sceneKey]?.puzzled) && (PUZZLED_PHASES.includes(ph) || (ph === P.CLEAR && !ui.replyShown)));
     syncContextNarrator();
 
     // narrator screens

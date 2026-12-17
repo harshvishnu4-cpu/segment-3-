@@ -751,9 +751,11 @@ export function createLesson(app, opts = {}) {
   let openNow = null;
   // sentence (seg5's default): one sentence at a time, the one being said
   // (Segment 5's openings); the word being said is marked.
-  // hold: only the narrator while she speaks (her words in the picture's place);
-  // the picture comes into its place when she has finished (showPicture(), or
-  // zoom() does it first), then grows into the stage.
+  // hold (Segment 5's look): only the narrator while she speaks, in the middle,
+  // her words in a caption at the foot and the dialogue box beside her (review,
+  // round 3: "only the narrator, in the centre of the screen"); when she has
+  // finished she goes and the picture comes in, small, in the middle
+  // (showPicture(), or zoom() does it first), then grows into the stage.
   function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '', reveal: revealOpt = false, times = null, sentence = seg5, hold = false } = {}) {
     const reveal = revealOpt && !sentence;
     openNow?.close();
@@ -782,6 +784,7 @@ export function createLesson(app, opts = {}) {
     let tallest = 0; // the words' tallest height so far: a shorter line does not make the picture jump
     let held = hold; // hold: the picture waits until she has finished (showPicture)
     let wordsGone = false; // her words have faded (showPicture); new words bring them back
+    let guideGone = false; // she has gone (showPicture)
 
     const setPicture = (src, r = ratio) => {
       if (src) img.src = src;
@@ -792,7 +795,8 @@ export function createLesson(app, opts = {}) {
     // formats: she stands on the picture; seg5: big on the left of the frame, beside it
     // (and the dialogue box goes under her words, clear of the picture's people)
     if (formats && !seg5) pic.append(guide);
-    if (seg5) wordsEl.after(bubbleEl);
+    if (seg5 && hold) box.append(bubbleEl); // beside her head
+    else if (seg5) wordsEl.after(bubbleEl);
     app.classList.add('lk--opening');
     if (narrator) {
       home = { parent: narrator.parentNode, next: narrator.nextSibling };
@@ -985,7 +989,10 @@ export function createLesson(app, opts = {}) {
       held = false;
       const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       const fading = [wordsEl, btn, bubbleEl].filter(Boolean).map((n) => n.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: still ? 0 : 260, fill: 'forwards' }));
+      // she goes too: the picture comes in where she stood
+      if (seg5) fading.push(guide.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(4%) scale(0.96)' }], { duration: still ? 0 : 420, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }));
       wordsGone = true;
+      guideGone = seg5;
       try {
         await Promise.all(fading.map((a) => a?.finished));
       } catch {
@@ -993,6 +1000,7 @@ export function createLesson(app, opts = {}) {
       }
       if (closed) return;
       box.classList.remove('is-held');
+      box.classList.toggle('is-picture', seg5); // the picture alone, small, in the middle
       if (still || !pic.animate) return;
       try {
         await img.decode?.().catch(() => {});
@@ -1023,7 +1031,7 @@ export function createLesson(app, opts = {}) {
       await showPicture();
       if (closed) return;
       const ease = 'cubic-bezier(.65,0,.35,1)';
-      const leave = guide.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-55%)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+      const leave = guideGone ? { finished: Promise.resolve() } : guide.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-55%)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
       if (!wordsGone) [wordsEl, btn, bubbleEl].filter(Boolean).forEach((n) => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
       if (next) {
         // she goes, then her background fades into the stage's scene

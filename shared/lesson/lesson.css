@@ -2352,18 +2352,55 @@ html.lk-has-jump .lk-mute {
   box-shadow: var(--s5-cap);
 }
 
-/* hold (opening({ hold: true })): only the narrator while she speaks; her words,
-   a little bigger, in the middle of the picture's place. When she has finished
-   the picture comes into its place (lesson.js showPicture) and grows into the stage. */
+/* hold (opening({ hold: true }); review, round 3): only the narrator while she
+   speaks, in the middle of the screen, standing on the frame's foot; her words in
+   a white caption at the foot (as the captions over the scenes); the dialogue box
+   beside her head. When she has finished she goes, the picture comes in small in
+   the middle (.is-picture, lesson.js showPicture) and grows into the stage. */
 .lk--seg5 .lk-open.is-held .lk-open__pic {
   display: none;
 }
+.lk--seg5 .lk-open.is-held .lk-open__guide {
+  left: 50%;
+  width: calc(var(--fw) * 0.6);
+  translate: -50% 0;
+}
 .lk--seg5 .lk-open.is-held .lk-open__main {
-  top: calc(var(--s5-headgap) + var(--oh) / 2);
-  translate: 0 -50%;
+  top: auto;
+  bottom: calc(var(--s5-foot, 92px) + 2cqh);
+  left: 50%;
+  width: min(860px, calc(100cqw - 80px));
+  translate: -50% 0;
+  z-index: 2;
 }
 .lk--seg5 .lk-open.is-held .lk-open__words {
-  font-size: clamp(20px, 2.2vw, 32px);
+  width: max-content;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0.55em 1.25em;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--s5-cap);
+  font-size: clamp(17px, 1.7vw, 26px);
+  line-height: 1.4;
+}
+.lk--seg5 .lk-open.is-held .lk-open__words:empty {
+  display: none;
+}
+.lk--seg5 .lk-open.is-held > .lk-open__bubble {
+  position: absolute;
+  top: calc(var(--s5-headgap) + var(--oh) * 0.2);
+  left: calc(50% + var(--fw) * 0.13);
+  z-index: 3;
+  max-width: min(420px, 34cqw);
+}
+.lk--seg5 .lk-open > .lk-open__bubble[hidden] {
+  display: none;
+}
+/* the picture alone, small, in the middle, before it grows */
+.lk--seg5 .lk-open.is-picture .lk-open__main {
+  top: calc(var(--s5-headgap) + (var(--oh) - var(--fh) * 0.6) / 2);
+  left: calc(20px + (var(--ow) - var(--fw) * 0.6) / 2);
 }
 
 /* ---------- a caption over the bottom of a scene (what the narrator says) ---------- */
@@ -2403,6 +2440,7 @@ html.lk-has-jump .lk-mute {
   .lk--seg5 {
     --s5-side: 12px;
     --s5-sw: 72px;
+    --s5-foot: 62px;
   }
   .lk--seg5 .lk-panel {
     padding: 6px 12px 62px;
@@ -2493,12 +2531,15 @@ html.lk-has-jump .lk-mute {
   .lk--seg5 .lk-open__words.is-long {
     min-height: 0;
   }
-  .lk--seg5 .lk-open.is-held .lk-open__main {
-    top: 10px;
-    translate: none;
-  }
   .lk--seg5 .lk-open.is-held .lk-open__words {
-    font-size: 17px;
+    font-size: 15px;
+  }
+  .lk--seg5 .lk-open.is-held .lk-open__guide {
+    width: 60%;
+  }
+  .lk--seg5 .lk-open.is-picture .lk-open__main {
+    top: 10px;
+    left: 42.7%;
   }
 }
 /* an upright phone: the picture and her words on top, the narrator under them */

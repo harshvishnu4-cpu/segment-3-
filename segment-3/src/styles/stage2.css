@@ -900,3 +900,24 @@
     max-width: 33%;
   }
 }
+
+/* Review, round 3: captions sit at the bottom of the picture, in Stage 1's white
+   caption (no "Senior:" label), and never repeat what a speech box already
+   shows (the Senior's directions, Ananya's question). */
+@media (min-aspect-ratio: 1/1) {
+  .lk--seg5 .s2 .s4-caption {
+    bottom: 3.5%;
+    max-width: 88%;
+    padding: 0.55em 1.25em;
+    border-radius: 22px;
+    background: #fff;
+    color: var(--lk-navy, #0e1a40);
+    font-size: clamp(15px, 1.6vw, 21px);
+    font-weight: 500;
+    line-height: 1.4;
+    box-shadow: 0 0 0 1px rgba(14, 26, 64, 0.06), 0 14px 30px -14px rgba(14, 26, 64, 0.55);
+  }
+}
+.lk--seg5 .s2 .stage:has(.bubble:not([hidden])) .s4-caption {
+  display: none;
+}

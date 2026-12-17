@@ -603,3 +603,18 @@
   height: 120px;
   margin: -78px auto -6px;
 }
+
+/* Review, round 3: at the end of the activity the narrator stands in the middle
+   of the screen; the "Well done" screen has only Swiftee and the words (and the
+   two ways on), not the narrator. */
+.lk--seg5 .s1 .stage[data-phase='wrap'] .actor--narrator {
+  left: 50%;
+  translate: -50% 0;
+}
+.lk--seg5 .s1 .stage[data-phase='complete'] .actor--narrator {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.lk--seg5 .s1 .done-card > p:not(.done-card__title) {
+  display: none;
+}

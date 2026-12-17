@@ -231,7 +231,7 @@ function captionText(text, announce = true) {
 }
 function caption(id) {
   const line = LINES[id];
-  captionText(line ? `${line.who}: ${line.text}` : '');
+  captionText(line ? line.text : ''); // the words only, no "Senior:" label (review, round 3)
 }
 // The Senior's words as he says them: [[cueKey, text], ...] against a table of
 // times. They build up in his speech bubble (the same bubble as every other
@@ -243,8 +243,8 @@ function seniorTrack(times, cues) {
     while (i + 1 < cues.length && t >= times[cues[i + 1][0]]) {
       i += 1;
       said.push(cues[i][1]);
-      captionText(`Senior: ${cues[i][1]}`);
-      bubble('senior', said.join(' '));
+      bubble('senior', said.join(' ')); // his box first: the caption line (upright phones) is hidden while it shows
+      captionText(said.join(' '));
     }
   };
 }
@@ -455,13 +455,18 @@ function clearScene() {
 }
 
 // The frame around a scene: one or two cards, the dots, the instruction, Listen.
+// the practice starts with Ananya's question on the whole picture, then the
+// speaking question once she has asked (practiseAsked)
+let practiseAsked = false;
 function frameFor(name) {
+  if (name !== 'practise') practiseAsked = false;
+  const full = name === 'practise' && !practiseAsked;
   const docked = DOCKED.has(name);
   r.wrap.dataset.scene = name;
   // the choice: the picture card left, the answer card right (grid G1); the
   // practice: Segment 5's speaking question (one wide picture with the answer
   // bar on its bottom edge, the row of buttons under it)
-  const layout = CHOICE.has(name) ? 'question' : name === 'practise' ? 'speak' : 'scene';
+  const layout = CHOICE.has(name) ? 'question' : name === 'practise' && !full ? 'speak' : 'scene';
   r.wrap.dataset.layout = layout;
   r.wrap.classList.toggle('lk-g1', layout === 'question');
   r.visual.classList.toggle('lk-speakpic', layout === 'speak');
@@ -478,11 +483,11 @@ function frameFor(name) {
   }
   r.qcard.hidden = !CHOICE.has(name);
   r.choices.classList.toggle('is-done', name === 'ask');
-  r.rehearsal.hidden = name !== 'practise';
+  r.rehearsal.hidden = name !== 'practise' || full;
   if (name === 'practise') r.micStatus.textContent = MIC_TEXT[mic.status] || MIC_TEXT.idle;
   if (name in STEP_OF) lesson.setStep(STEP_OF[name], STEP_OF[name]);
   else lesson.setStep(-1, name === 'next' ? STEPS.length : 0);
-  lesson.instruction(name === 'practise' ? INSTRUCTION.practise : CHOICE.has(name) ? INSTRUCTION.choose : null);
+  lesson.instruction(name === 'practise' && !full ? INSTRUCTION.practise : CHOICE.has(name) ? INSTRUCTION.choose : null);
   lesson.setListen(true);
 }
 
@@ -664,10 +669,21 @@ const SCENES = {
     r.narratorHost.hidden = true;
     shownMic = '';
     renderMic();
-    await wait(550);
-    if (my !== run || mic.busy) return;
-    split(true, true); // her question, in her bubble
-    await play('ananya-ask', { captionId: null });
+    // review, round 3: when Ananya says "Sorry, could you say that again?" it is shown
+    // on the whole picture; then the learner's turn (the speaking question)
+    if (!practiseAsked) {
+      await wait(550);
+      if (my !== run || mic.busy) return;
+      split(true, true); // her question, in her bubble
+      await play('ananya-ask', { captionId: null });
+      if (my !== run) return;
+      await wait(600);
+      if (my !== run) return;
+      practiseAsked = true;
+      frameFor('practise');
+      return;
+    }
+    split(true, true);
   },
   // S05 + S06: Ananya asks; the senior repeats slowly with gestures and full captions.
   // Straight after the practice Ananya's question is not said a second time.
@@ -727,6 +743,7 @@ function go(name, { again = false } = {}) {
   stopAudio();
   lesson.cancelWaits();
   clearScene();
+  captionText(''); // no caption carries over from the last part
   if (name !== 'intro') closeScene(); // a jump past the opening skips it
   scene = name;
   stage.dataset.scene = name;

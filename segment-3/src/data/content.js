@@ -15,6 +15,7 @@ export const TIMING = {
   // ?limit=<seconds> overrides it for testing.
   stageLimitS: 15 * 60,
   afterLineMs: 1200, // a screen moves on this long after its line has been heard
+  askedBeatMs: 1500, // after the learner has asked again: the question on the whole scene, then the clear reply
   afterRecordingMs: 4000, // after a recording: time to tap "Hear my try" before the reply comes
 };
 
@@ -58,12 +59,12 @@ export const SITUATIONS = [
     id: 'market',
     label: 'Market',
     background: 'bg-market',
-    description: 'A busy market lane. You are talking to a woman with a shopping bag, who is pointing the way.',
+    description: 'A busy market lane. You are asking a stranger, a woman with a shopping bag, who is pointing the way.',
     actors: [
       { art: 'learner-market', role: 'learner' },
       { art: 'shopkeeper', role: 'other' },
     ],
-    otherName: 'Shopkeeper',
+    otherName: 'Stranger', // review, round 3: not a shopkeeper (there is no shop counter), a stranger in the market
     reply: 'Go past the temple, turn right, third shop.',
   },
   {
@@ -126,18 +127,18 @@ export const CLIPS = {
   },
   'market-context': {
     speaker: 'Narrator',
-    text: 'You’re in a busy market looking for a chemist. You ask a shopkeeper.',
+    text: 'You are in a busy market looking for a chemist. You ask a stranger for directions.',
   },
   'market-question': { speaker: 'You', text: 'Excuse me, where is the chemist shop?' },
   'market-unclear': {
-    speaker: 'Shopkeeper',
+    speaker: 'Stranger',
     note: 'fast, crowd noise',
     unclear: true,
     text: 'Go past the temple, turn right, third shop.',
     tts: { rate: 1.9, noise: 'crowd' },
   },
   'market-clear': {
-    speaker: 'Shopkeeper',
+    speaker: 'Stranger',
     text: 'Go past the temple, turn right, third shop.',
     tts: { rate: 0.9 },
   },

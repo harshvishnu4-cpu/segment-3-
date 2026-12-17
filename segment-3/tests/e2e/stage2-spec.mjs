@@ -50,10 +50,10 @@ const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .
 check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
 if (await page.locator('.lk-start').isVisible().catch(() => false)) await page.locator('.lk-start').click();
 await page.waitForTimeout(1500); await shot('s01-intro');
-check('S01 is the opening scene (Segment 5\'s): the narrator big on the left, alone while she speaks (the corridor waits until she has finished), her words beside her', await page.evaluate(() => {
+check('S01 is the opening scene (review, round 3): only the narrator, in the middle, while she speaks (the corridor waits until she has finished), her words in the caption under her', await page.evaluate(() => {
   const o = document.querySelector('.lk-open');
-  const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect();
-  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && nar.left < words.left
+  const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect(), panel = document.querySelector('.lk-panel').getBoundingClientRect();
+  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && Math.abs((nar.left + nar.right) / 2 - (panel.left + panel.right) / 2) < 3 && words.top > nar.top
     && o.classList.contains('is-held') && !o.querySelector('.lk-open__pic').checkVisibility()
     && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
 }));
@@ -110,9 +110,16 @@ check('S04B: no Practise it / Continue button inside the stage', await page.eval
 await until('practise', 15000); check('the story moves on to the practice by itself', true);
 
 // ---------- practice ----------
+// review, round 3: Ananya's "Sorry, could you say that again?" on the whole picture first
+await page.waitForFunction(() => document.querySelector('.s2').dataset.scene === 'practise', null, { timeout: 15000 });
+for (let i = 0; i < 150 && (await onVideo()) !== 'ananya-ask.mp4'; i++) await page.waitForTimeout(80);
+const askedFull = await page.evaluate(() => ({ layout: document.querySelector('.s2').dataset.layout, bubble: !document.querySelector('[data-ref="splitBubble"]').hidden, turn: !document.querySelector('[data-ref="rehearsal"]').hidden }));
+const askedVideo = await onVideo();
+await shot('s05-asks-full');
+check('practice: Ananya asks in her video on the whole picture (review, round 3), her question in her bubble, before the learner\'s turn', askedFull.layout === 'scene' && askedVideo === 'ananya-ask.mp4' && askedFull.bubble && !askedFull.turn, JSON.stringify({ ...askedFull, askedVideo }));
 await page.waitForFunction(() => !document.querySelector('[data-ref="rehearsal"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(1500); await shot('s05-practise');
 check('practice: the instruction, Ananya\'s exact question, the mic and Done', (await instr()) === 'Your turn. Say Ananya’s question out loud.' && (await B('phrase').textContent()) === '“Sorry, could you say that again?”' && (await B('mic').isVisible()) && (await B('done').isVisible()) && (await B('done').isEnabled()) && (await dots()) === 'DDC..', await dots());
-check('practice: Ananya asks in her video (the two of them, in place of the split screen), her question in her bubble', (await onVideo()) === 'ananya-ask.mp4' && !(await B('split').isVisible()) && (await B('splitBubble').isVisible()), await onVideo());
+check('practice: the split screen stays away (her video showed the two of them); her question stays in her bubble', !(await B('split').isVisible()) && (await B('splitBubble').isVisible()));
 check('practice (Segment 5\'s speaking question): one wide picture, the answer bar with "Say it like Ananya", the phrase and the big mic on its bottom edge, Done in the row under it', await page.evaluate(() => {
   const w = document.querySelector('.s2'); const pic = document.querySelector('.s2-visual').getBoundingClientRect(); const bar = document.querySelector('[data-ref="saybox"]').getBoundingClientRect(); const mic = document.querySelector('[data-ref="mic"]').getBoundingClientRect(); const done = document.querySelector('[data-ref="done"]').getBoundingClientRect();
   const instr = document.querySelector('.lk-instr').getBoundingClientRect();
@@ -134,8 +141,9 @@ const capsB = [], videosB = new Set();
 for (let i = 0; i < 160 && (await st()).sceneId === 'partB'; i++) { const c = await B('caption').textContent(); if (c && capsB.at(-1) !== c) capsB.push(c); const v = await onVideo(); if (v) videosB.add(v); await page.waitForTimeout(80); if (c.includes('second left')) await shot('s06-clear'); }
 check('Part B: the Senior says it again clearly in his video', [...videosB].join() === 'senior-clear.mp4', [...videosB].join());
 console.log('     Part B captions:', capsB);
-check('Ananya\'s question is not said a second time after the practice', capsB.every(c => c.startsWith('Senior')), capsB.join(' | '));
-check('Part B captions are the four full phrases in order', ['Registration is in Room 12.', 'Go straight,', 'then take the second left', 'and first right.'].every((p, i) => capsB.filter(c => c.startsWith('Senior')).map(c => c.replace('Senior: ', ''))[i] === p));
+check('Ananya\'s question is not said a second time after the practice', capsB.every(c => !/Sorry/.test(c)), capsB.join(' | '));
+// his words build up phrase by phrase (in his box; the caption line follows on upright phones), with no "Senior:" label (review, round 3)
+check('Part B captions are the four full phrases in order, no speaker label', ['Registration is in Room 12.', 'Go straight,', 'then take the second left', 'and first right.'].every((p, i) => capsB[i] === ['Registration is in Room 12.', 'Go straight,', 'then take the second left', 'and first right.'].slice(0, i + 1).join(' ')) && capsB.every((c) => !/^Senior/.test(c)), capsB.join(' | '));
 
 // ---------- closing ----------
 await until('closing'); check('Part B advanced to the closing by itself', true);
