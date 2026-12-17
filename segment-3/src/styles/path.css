@@ -1003,3 +1003,28 @@ html.lk-uz .path-page--seg5 .road__start {
 html.lk-uz .path-page--seg5 .road__sound {
   zoom: calc(1 / var(--uz));
 }
+
+/* Start's label on one line, its play disc always round (18 December 2026: the
+   done stage's "Practise again" wrapped onto two lines and squeezed the disc) */
+.road__start {
+  white-space: nowrap;
+}
+.road__disc {
+  flex: none;
+}
+@media (min-width: 900px) {
+  /* a longer label: a little smaller, centred beside the disc, the button as wide as it needs */
+  .path-page--seg5 .road__start--long {
+    justify-content: center;
+    gap: 14px;
+    width: max-content;
+    padding: 0 28px 0 12px;
+    font-size: clamp(21px, 1.85vw, 26px);
+  }
+  .path-page--seg5 .road__start--long::after {
+    display: none;
+  }
+  html.lk-uz .path-page--seg5 .road__start--long {
+    font-size: 23.7px;
+  }
+}

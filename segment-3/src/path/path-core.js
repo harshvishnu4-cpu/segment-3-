@@ -107,7 +107,7 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     let actions = '';
     if (st === 'next' || st === 'open') actions = `<button type="button" class="road__start" data-act="open"><span class="road__disc">${PLAY}</span><span>Start</span></button>`;
     if (st === 'done')
-      actions = `<button type="button" class="road__start" data-act="open"><span class="road__disc">${PLAY}</span><span>Practise again</span></button><button type="button" class="road__link" data-act="reset">Start over</button>`;
+      actions = `<button type="button" class="road__start road__start--long" data-act="open"><span class="road__disc">${PLAY}</span><span>Practise again</span></button><button type="button" class="road__link" data-act="reset">Start over</button>`;
     const note = closed(st)
       ? `<p class="road__lock">${LOCK}<span>${st === 'soon' ? 'This stage is being built.' : i === firstOpen + 1 ? `Finish Stage ${stops[firstOpen].stage} to open this stage.` : 'Finish the stages before this one to open it.'}</span></p>`
       : '';
