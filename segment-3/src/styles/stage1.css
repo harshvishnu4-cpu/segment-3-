@@ -619,3 +619,60 @@
 .lk--seg5 .s1 .done-card > p:not(.done-card__title) {
   display: none;
 }
+
+/* The "Well done" screen (asked on 18 December 2026): no violet scene behind
+   it (the narrator's room, its frame and the captions button go), and the card
+   in the middle of the screen, bigger, Swiftee bigger above it. */
+.lk--seg5 .s1 .stage[data-phase='complete'] {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.lk--seg5 .s1 .stage[data-phase='complete'] > :not(.done-card) {
+  visibility: hidden;
+}
+.lk--seg5 .s1[data-layout] .stage[data-phase='complete'] .done-card {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  translate: -50% -45%;
+  gap: 20px;
+  padding: 44px 80px 48px;
+  border-radius: 32px;
+  font-size: 18px;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 30px 60px -28px rgba(14, 26, 64, 0.45);
+}
+.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__sw {
+  width: clamp(130px, 13cqw, 200px);
+  height: clamp(130px, 13cqw, 200px);
+  margin: calc(-0.62 * clamp(130px, 13cqw, 200px)) auto -4px;
+}
+.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__title {
+  font-size: clamp(36px, 4.6cqw, 68px);
+}
+.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__actions {
+  gap: 14px;
+}
+.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__actions .lk-btn {
+  min-width: 200px;
+  min-height: 54px;
+  font-size: 18px;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .lk--seg5 .s1[data-layout] .stage[data-phase='complete'] .done-card {
+    gap: 12px;
+    padding: 24px 28px 26px;
+    border-radius: 24px;
+  }
+  .lk--seg5 .s1 .stage[data-phase='complete'] .done-card__actions .lk-btn {
+    min-width: 140px;
+    min-height: 46px;
+    font-size: 16px;
+  }  .lk--seg5 .s1 .stage[data-phase='complete'] .done-card__sw {
+    width: 96px;
+    height: 96px;
+    margin: -60px auto -4px;
+  }
+}
