@@ -50,11 +50,11 @@ const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .
 check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
 if (await page.locator('.lk-start').isVisible().catch(() => false)) await page.locator('.lk-start').click();
 await page.waitForTimeout(1500); await shot('s01-intro');
-check('S01 is the opening scene (review, round 3): only the narrator, in the middle, while she speaks (the corridor waits until she has finished), her words in the caption under her', await page.evaluate(() => {
+check('S01 is the opening scene (as Stage 1\'s situations, 18 December 2026): the narrator on the left, the corridor on the right, her words under it in a see-through box', await page.evaluate(() => {
   const o = document.querySelector('.lk-open');
-  const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect(), panel = document.querySelector('.lk-panel').getBoundingClientRect();
-  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && Math.abs((nar.left + nar.right) / 2 - (panel.left + panel.right) / 2) < 3 && words.top > nar.top
-    && o.classList.contains('is-held') && !o.querySelector('.lk-open__pic').checkVisibility()
+  const nar = o?.querySelector('.lk-open__guide .narrator').getBoundingClientRect(), pic = o?.querySelector('.lk-open__pic').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect();
+  return !!o && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && pic.width > 0 && nar.left + nar.width / 2 < pic.left && words.top >= pic.bottom
+    && getComputedStyle(o.querySelector('.lk-open__words')).backdropFilter.includes('blur')
     && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
 }));
 check('S01: her words one sentence at a time (Segment 5\'s line)', await page.evaluate(() => document.querySelector('.lk-open__words').classList.contains('is-sentence')));

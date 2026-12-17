@@ -570,7 +570,8 @@ function openScene(withStart) {
     text: LINES.intro.text,
     times: WORD_TIMES['stage2/intro'],
     label: 'A school corridor: a senior and Ananya.',
-    hold: true, // only the narrator while she speaks; the corridor comes in beside her when she has finished, then grows
+    // as Stage 1's situations (18 December 2026): she tells the story on the left, the corridor on
+    // the right, her words under it in a see-through box; then the picture grows into Part A
     start: withStart ? 'Start' : '',
     onStart: () => go('intro'), // in the tap itself, so her voice may play
   });
