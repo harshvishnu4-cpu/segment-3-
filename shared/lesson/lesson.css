@@ -2367,7 +2367,7 @@ html.lk-has-jump .lk-mute {
 }
 .lk--seg5 .lk-open.is-held .lk-open__main {
   top: auto;
-  bottom: calc(var(--s5-foot, 92px) + 2cqh);
+  bottom: calc(var(--s5-foot, 92px) - 36px + 1cqh); /* a little lower (18 December 2026), clear of the corner buttons */
   left: 50%;
   width: min(860px, calc(100cqw - 80px));
   translate: -50% 0;
@@ -2407,7 +2407,7 @@ html.lk-has-jump .lk-mute {
 .lk-cap {
   position: absolute;
   left: 50%;
-  bottom: 3.5%;
+  bottom: 2%;
   z-index: 6;
   width: max-content;
   max-width: 88%;
@@ -2621,4 +2621,8 @@ html.lk-has-jump .lk-mute {
   .lk--seg5 .lk-open.is-held .lk-open__words {
     padding: 0.4em 0.9em;
   }
+}
+/* once Start has been tapped it leaves the layout, so her subtitle sits at the foot (not over the button's empty place) */
+.lk--seg5 .lk-open.is-held .lk-start.is-going {
+  display: none;
 }
