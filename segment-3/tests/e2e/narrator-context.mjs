@@ -54,17 +54,17 @@ try {
   };
   requestAnimationFrame(sample);
  });
- await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open.is-held'),null,{timeout:15000}); // after her intro she goes straight on to the bus situation, still alone in the middle
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open__pic')?.checkVisibility(),null,{timeout:15000}); // after her intro she moves to the left, the bus comes in on the right, and she tells the bus situation
  for(const [i,id] of ['bus','market','phone'].entries()) {
   await phase('context');
   await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
-  // Review, round 3: she tells the situation alone, in the middle of the screen (her lips with her
-  // voice), her words in the caption at the foot, the word being said marked; the scene is not shown yet
+  // she tells the situation on the left (her lips with her voice), its picture on the right (18 December
+  // 2026), her words under it in a see-through subtitle box, the word being said marked
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await page.evaluate(()=>askAgain._debug.ui.currentClip),`${id}-context`);
   assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'she is on screen while she tells it');
-  assert.equal(await page.locator('.lk-open__pic').isVisible(),false,'the scene and the narrator are not on screen together');
-  assert.ok(await page.evaluate(()=>{const g=document.querySelector('.lk-open__guide').getBoundingClientRect(),p=document.querySelector('.lk-panel').getBoundingClientRect();return Math.abs((g.left+g.right)/2-(p.left+p.right)/2)<3;}),'she stands in the middle');
+  assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide .narrator').getBoundingClientRect(),p=document.querySelector('.lk-open__pic').getBoundingClientRect();return p.width>0&&n.left+n.width/2<p.left;}),'she is on the left, the picture on the right');
+  assert.ok(await page.evaluate(()=>{const c=getComputedStyle(document.querySelector('.lk-open__words'));return /rgba\(255, 255, 255, 0\.5/.test(c.backgroundColor)&&c.backdropFilter.includes('blur');}),'the subtitle box is see-through');
   assert.equal(await page.locator('[data-ref="cap"]').isVisible(),false);
   await page.waitForFunction(()=>document.querySelectorAll('.lk-open__words .lk-w.is-said').length===1);
   assert.equal((await page.locator('.lk-open__words').textContent()).replace(/\s+/g,' '),CLIPS[`${id}-context`].text);
@@ -81,9 +81,7 @@ try {
    await page.emulateMedia({reducedMotion:'no-preference'});
   }
   await page.screenshot({path:`tests/e2e/screenshots/context-${id}.png`});
-  // when she has told it she goes, the picture comes in small in the middle, then grows into the stage and the dialogue begins
-  await page.waitForFunction(()=>document.querySelector('.lk-open.is-picture .lk-open__pic')?.checkVisibility(),null,{timeout:20000,polling:50});
-  assert.ok(await page.evaluate(()=>{const p=document.querySelector('.lk-open__pic').getBoundingClientRect(),s=document.querySelector('.lk-panel').getBoundingClientRect();return Math.abs((p.left+p.right)/2-(s.left+s.right)/2)<3 && p.width<s.width*0.6;}),'the picture comes in small, in the middle');
+  // when she has told it, the picture grows into the stage and the dialogue begins
   await page.waitForFunction(()=>askAgain.getState().phase!=='context' && !document.querySelector('.lk-open'),null,{timeout:20000});
   assert.ok(await page.locator('.s1 .stage').isVisible());
   // the scene video: playing in the video layer, as the line's sound, over the picture
@@ -242,9 +240,9 @@ try {
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await context.setOffline(true);await page.reload();
- await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open.is-held'),null,{timeout:15000}); // after her intro she goes straight on to the bus situation, still alone in the middle
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open__pic')?.checkVisibility(),null,{timeout:15000}); // after her intro she moves to the left, the bus comes in on the right, and she tells the bus situation
  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
  assert.ok(await page.locator('.lk-open__words .lk-w').first().isVisible());
  assert.deepEqual(errors,[]);
- console.log('PASS: Segment 5\'s look, all three situations told by her alone in the middle (her words in the caption), then the picture comes in small and grows into the stage, the question on the whole scene before the clear reply, the phrase said once before the clear reply, cue lip sync, character hand-off, question screen with the picture card and the answer card, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
+ console.log('PASS: Segment 5\'s look, all three situations told by her on the left with the picture on the right (her words in a see-through subtitle box), then the picture grows into the stage, the question on the whole scene before the clear reply, the phrase said once before the clear reply, cue lip sync, character hand-off, question screen with the picture card and the answer card, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
 } finally {await browser.close();}

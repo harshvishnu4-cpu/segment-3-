@@ -921,3 +921,13 @@
 .lk--seg5 .s2 .stage:has(.bubble:not([hidden])) .s4-caption {
   display: none;
 }
+/* the caption line in the same see-through box as every subtitle (18 December 2026) */
+@media (min-aspect-ratio: 1/1) {
+  .lk--seg5 .s2 .s4-caption {
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.58);
+    box-shadow: 0 12px 28px -18px rgba(14, 26, 64, 0.45);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
+  }
+}

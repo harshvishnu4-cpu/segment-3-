@@ -522,7 +522,7 @@ export function createActivity(root, config = {}) {
         picture: illustratedScenes[sit.id]?.background || '',
         narrator: narratorFailed ? null : narratorHost,
         label: sit.description,
-        hold: true, // only her, in the middle, while she tells it; then the picture comes and grows
+        // she tells it on the left, its picture on the right (asked on 18 December 2026); then the picture grows
       });
     }
     opFor = state.situation;
@@ -556,7 +556,9 @@ export function createActivity(root, config = {}) {
     lesson.after(reducedMotion?.matches ? 60 : 450, async () => {
       if (state.phase !== P.INTRO || !op) return;
       if (lesson.seg5) {
-        // she goes straight on to the bus (contextScene); its picture comes when she has told it
+        // she moves to the left and the bus picture comes in on the right; she tells the bus situation beside it (contextScene)
+        await op.release();
+        if (state.phase !== P.INTRO || !op?.open) return;
         opFor = 0;
         send({ type: 'START' });
         return;

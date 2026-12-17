@@ -2594,3 +2594,31 @@ html.lk-has-jump .lk-mute {
     box-shadow: 0 0 0 5px rgba(245, 184, 46, 0.55);
   }
 }
+
+/* Subtitles in see-through boxes (asked on 18 December 2026): the narrator's
+   words on her own screen, under a situation's picture, and the captions over
+   the scenes are one box: frosted white, so what is behind shows through. */
+.lk-cap,
+.lk--seg5 .lk-open__words,
+.lk--seg5 .lk-open__words.is-long,
+.lk--seg5 .lk-open.is-held .lk-open__words {
+  width: max-content;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0.55em 1.25em;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.58);
+  box-shadow: 0 12px 28px -18px rgba(14, 26, 64, 0.45);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+}
+.lk--seg5 .lk-open__words:empty {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .lk--seg5 .lk-open__words,
+  .lk--seg5 .lk-open.is-held .lk-open__words {
+    padding: 0.4em 0.9em;
+  }
+}

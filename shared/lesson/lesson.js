@@ -1012,6 +1012,46 @@ export function createLesson(app, opts = {}) {
     }
 
     /**
+     * hold, Segment 5's look: she stays and moves from the middle to the left, and
+     * the picture comes in on the right (where she tells the situation it shows;
+     * the stage then gives her the words with words()). Her words and the box fade.
+     */
+    async function release() {
+      if (closed || !held) return;
+      held = false;
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const fading = [wordsEl, btn, bubbleEl].filter(Boolean).map((n) => n.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: still ? 0 : 240, fill: 'forwards' }));
+      wordsGone = true;
+      try {
+        await Promise.all(fading.map((a) => a?.finished));
+      } catch {
+        /* cancelled by close() */
+      }
+      if (closed) return;
+      bubbleEl.hidden = true;
+      // where she stands now, then where she will stand: she moves across
+      const her = guide.firstElementChild;
+      const was = her?.getBoundingClientRect();
+      box.classList.remove('is-held');
+      if (still || !pic.animate || !her) return;
+      const now = her.getBoundingClientRect();
+      const g = guide.getBoundingClientRect();
+      const dx = was.left + was.width / 2 - (now.left + now.width / 2);
+      const k = now.height ? was.height / now.height : 1;
+      try {
+        await Promise.all([
+          guide.animate([{ transform: `translateX(${dx}px) scale(${k})`, transformOrigin: `${now.left + now.width / 2 - g.left}px 100%` }, { transform: 'none', transformOrigin: `${now.left + now.width / 2 - g.left}px 100%` }], { duration: 560, easing: 'cubic-bezier(.65,0,.35,1)' }).finished,
+          (async () => {
+            await img.decode?.().catch(() => {});
+            await pic.animate([{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 200, easing: 'cubic-bezier(.2,1.25,.4,1)', fill: 'backwards' }).finished;
+          })(),
+        ]);
+      } catch {
+        /* cancelled by close() */
+      }
+    }
+
+    /**
      * She slides away, the words fade, the picture grows into `target`; then the scene goes.
      * (hold: the picture comes into its place first, see showPicture.)
      * onGrown: called once the picture covers the target, before the scene fades
@@ -1074,7 +1114,7 @@ export function createLesson(app, opts = {}) {
       close();
     }
 
-    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, followTime, showAll, bubble, showPicture, zoom, close, setPicture, get open() { return !closed; } };
+    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, followTime, showAll, bubble, showPicture, release, zoom, close, setPicture, get open() { return !closed; } };
     openNow = api;
     return api;
   }
