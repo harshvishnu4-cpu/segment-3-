@@ -676,6 +676,7 @@ function openScene() {
     picture: snapshot(), // Segment 5's opening: the scene beside her
     ratio: r.width && r.height ? r.width / r.height : 16 / 9,
     label: 'The school corridor where Ananya starts.',
+    hold: true, // only the narrator while she speaks; the corridor comes in beside her when she has finished, then grows
     narrator: narrator ? narratorHost : null,
     text: LINES.intro[1],
     times: WORD_TIMES['stage3/intro'],

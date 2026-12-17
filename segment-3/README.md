@@ -1,5 +1,7 @@
 # Ask Again — interactive activity
 
+> **Changed on 17 December 2026: narrator-first openings in Stages 2 and 3.** As in Stage 1, the opening of Stage 2 and of Stage 3 shows only the narrator while she speaks (her words on the right where the picture will be); when she has finished, the corridor picture comes into its place beside her, then grows into the stage. No words changed.
+
 > **Changed on 17 December 2026: the narrator tells each situation on screen.** Stage 1: before each situation (bus, market, phone) the narrator tells it herself, big on the left with her lips moving to her voice, the situation's picture on the right and her words under it; when she has finished, the picture grows into the middle and the dialogue begins (before, her voice played over the scene once it had already grown). After her opening, the bus picture comes in beside her for this. The learner in the scene says "Sorry, could you say that again?" once, before the learner's turn (it was said again before the clear reply). Stage 2: the Senior's and Ananya's speech boxes are the same box as Stage 1's (Outfit 600 at 1.5% of the picture, as wide as the words). No words changed.
 
 > **Changed on 17 December 2026: Stage 1's opening, narrator first.** In Stage 1's opening the narrator now sets the scene alone (as in the earlier narrator-only opening): her words are on the right where the picture will be. When she has finished, the bus picture comes into that place, she goes, and it grows into the bus scene as before. No words changed.

@@ -98,10 +98,11 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   const page = await open();
   let s = await st(page);
   check('starts before "Start"', s.phase === 'boot');
-  check('the opening scene is shown (Segment 5\'s): the narrator big on the left, a still of the corridor beside her, her words under it, Start', await page.evaluate(() => {
+  check('the opening scene is shown (Segment 5\'s): the narrator big on the left, alone while she speaks (a still of the corridor waits until she has finished), her words beside her, Start', await page.evaluate(() => {
     const o = document.querySelector('.lk-open');
-    const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), pic = o?.querySelector('.lk-open__pic').getBoundingClientRect();
-    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image') && nar.left < pic.left
+    const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect();
+    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image') && nar.left < words.left
+      && o.classList.contains('is-held') && !o.querySelector('.lk-open__pic').checkVisibility()
       && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start');
   }));
   check('the header: Back, seven dots, the title, Pause, the timer', await page.evaluate(() => !!document.querySelector('.lk-back') && document.querySelectorAll('.lk-dots li').length === 7
@@ -385,7 +386,7 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
     return document.documentElement.scrollHeight <= innerHeight && s.right <= innerWidth && s.bottom <= innerHeight && s.width > 200;
   });
   check('the page does not scroll and the stage fits', fits);
-  check('the opening scene fits: narrator, picture and Start on screen', await page.evaluate(() => ['.lk-open__guide .narrator', '.lk-open__pic', '.lk-start'].every((q) => {
+  check('the opening scene fits: narrator, her words and Start on screen (the picture comes when she has finished)', await page.evaluate(() => ['.lk-open__guide .narrator', '.lk-open__words', '.lk-start'].every((q) => {
     const r = document.querySelector(q).getBoundingClientRect();
     return r.width > 40 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1;
   })));

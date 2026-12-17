@@ -50,10 +50,11 @@ const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .
 check('the shared lesson header replaces the old top bar: title, back to the path, five dots', await page.evaluate(() => document.querySelector('.lk-title')?.textContent === 'The Senior’s Directions' && document.querySelector('.lk-back')?.getAttribute('href') === './path.html' && document.querySelectorAll('.lk-dots li').length === 5 && !document.querySelector('.topbar')));
 if (await page.locator('.lk-start').isVisible().catch(() => false)) await page.locator('.lk-start').click();
 await page.waitForTimeout(1500); await shot('s01-intro');
-check('S01 is the opening scene (Segment 5\'s): the narrator big on the left, the corridor beside her, her words under it', await page.evaluate(() => {
+check('S01 is the opening scene (Segment 5\'s): the narrator big on the left, alone while she speaks (the corridor waits until she has finished), her words beside her', await page.evaluate(() => {
   const o = document.querySelector('.lk-open');
-  const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), pic = o?.querySelector('.lk-open__pic').getBoundingClientRect();
-  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && nar.left < pic.left
+  const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect();
+  return !!o && !!o.querySelector('.lk-open__guide .narrator') && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && nar.left < words.left
+    && o.classList.contains('is-held') && !o.querySelector('.lk-open__pic').checkVisibility()
     && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
 }));
 check('S01: her words one sentence at a time (Segment 5\'s line)', await page.evaluate(() => document.querySelector('.lk-open__words').classList.contains('is-sentence')));
@@ -78,6 +79,7 @@ check('S03: the instruction panel asks the question', (await instr()) === 'Do yo
 check('S03 (Segment 5\'s layout): the story frame in a picture card on the left, the answer card on the right with both options', await page.evaluate(() => { const w = document.querySelector('.s2'); const st = document.querySelector('.s2 .stage').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); const k = document.querySelector('[data-ref="ask"]').getBoundingClientRect(); return w.dataset.layout === 'question' && w.classList.contains('lk-g1') && document.querySelector('.s2-answers').classList.contains('lk-qcard') && st.right <= a.left && Math.abs(st.top - a.top) < 2 && g.left >= a.left && g.right <= a.right && k.top > g.top && g.width > 0; }));
 check('S03: Ananya looks puzzled (she did not catch the directions)', await page.evaluate(() => /asks\.webp/.test(document.querySelector('[data-ref="bg"]').src)));
 await page.waitForTimeout(1600); // the options' entrance sweep is over
+await page.mouse.move(2, 2); // no hover on either card (the mouse may rest where Start was)
 const sizes = await page.evaluate(() => ['guess','ask'].map(r => { const e = document.querySelector(`[data-ref="${r}"]`).getBoundingClientRect(); const c = getComputedStyle(document.querySelector(`[data-ref="${r}"]`)); return [Math.round(e.width), Math.round(e.height), c.backgroundColor, c.borderColor].join('|'); }));
 check('choices have equal prominence', sizes[0] === sizes[1], sizes.join(' vs '));
 check('S03: no Hint before a wrong try; the feedback bar is empty', !(await st()).hintShown && (await fb()).kind === '');

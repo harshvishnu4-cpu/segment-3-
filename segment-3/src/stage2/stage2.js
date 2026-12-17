@@ -565,6 +565,7 @@ function openScene(withStart) {
     text: LINES.intro.text,
     times: WORD_TIMES['stage2/intro'],
     label: 'A school corridor: a senior and Ananya.',
+    hold: true, // only the narrator while she speaks; the corridor comes in beside her when she has finished, then grows
     start: withStart ? 'Start' : '',
     onStart: () => go('intro'), // in the tap itself, so her voice may play
   });
