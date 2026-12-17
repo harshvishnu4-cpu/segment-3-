@@ -210,6 +210,56 @@ export function readTime(text) {
   return Math.min(9000, Math.max(2600, 1400 + n * 55));
 }
 
+// The speaking question (Segment 5's "Your Turn", question 2): while the big mic
+// records it shows a moving sound wave, and the time runs in the answer bar.
+export const LK_WAVE = `<span class="lk-wave" aria-hidden="true">${'<i></i>'.repeat(9)}</span>`;
+/** The recording time (mm:ss) in `el`: start() shows it and counts, stop() hides it. */
+export function micClock(el) {
+  let t0 = 0;
+  let id = 0;
+  const paint = () => {
+    const s = Math.floor((performance.now() - t0) / 1000);
+    el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
+  return {
+    start() {
+      if (id) return;
+      t0 = performance.now();
+      paint();
+      el.hidden = false;
+      id = setInterval(paint, 250);
+    },
+    stop() {
+      clearInterval(id);
+      id = 0;
+      el.hidden = true;
+    },
+  };
+}
+
+/**
+ * Big screens, as Segment 5: its screens are drawn for 1280 × 720 and grow
+ * with the window, by the smaller of width / 1280 and height / 720 (none below
+ * 1.08, at most 1.6). Sets --uz on <html> (1 on smaller windows) and the class
+ * lk-uz while it is above 1; the CSS zooms the header, the question bar and
+ * the cards by it.
+ */
+export function screenZoom() {
+  const z = Math.min(innerWidth / 1280, innerHeight / 720);
+  return z < 1.08 ? 1 : Math.min(1.6, Math.round(z * 100) / 100);
+}
+let followingZoom = false;
+export function followScreenZoom() {
+  const set = () => {
+    const z = screenZoom();
+    document.documentElement.style.setProperty('--uz', String(z));
+    document.documentElement.classList.toggle('lk-uz', z > 1);
+  };
+  set();
+  if (!followingZoom) addEventListener('resize', set);
+  followingZoom = true;
+}
+
 export function createLesson(app, opts = {}) {
   const {
     title = '',
@@ -221,7 +271,7 @@ export function createLesson(app, opts = {}) {
   } = opts;
   const cb = (name, ...a) => (typeof opts[name] === 'function' ? opts[name](...a) : undefined);
   // look 'seg5': Segment 5's screens (segment-5-reading.vercel.app) on top of the
-  // formats layout: the question bar under the header, the content 1020 wide,
+  // formats layout: the question bar under the header, Segment 5's margins (the content 1020 wide at 1280, growing with big windows),
   // feedback as a sheet across the bottom with Swiftee, the sound button and the
   // previous / next part buttons in the bottom corners, and a full-screen button.
   const seg5 = opts.look === 'seg5';
@@ -235,6 +285,7 @@ export function createLesson(app, opts = {}) {
   app.classList.add('lk');
   app.classList.toggle('lk--formats', formats);
   app.classList.toggle('lk--seg5', seg5);
+  if (seg5) followScreenZoom();
   // instructionBar false: the stage shows the words in its own bar ([data-lk-instr])
   const ownBar = opts.instructionBar === false;
   app.classList.toggle('lk--ownbar', ownBar);

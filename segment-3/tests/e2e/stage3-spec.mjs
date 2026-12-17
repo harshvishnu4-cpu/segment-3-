@@ -106,13 +106,14 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   }));
   check('the header: Back, seven dots, the title, Pause, the timer', await page.evaluate(() => !!document.querySelector('.lk-back') && document.querySelectorAll('.lk-dots li').length === 7
     && document.querySelector('.lk-title').textContent === 'Find Room 12' && !!document.querySelector('.lk-pause') && !document.querySelector('.lk-timer').hidden));
-  check('Segment 5\'s look: no stage icon, content 1020 wide, the task bar white with a blue left edge, then the task line and the game', await page.evaluate(() => {
+  check('Segment 5\'s look: no stage icon, content as wide as Segment 5\'s (the frame less 120 px a side; 1020 at 1280 wide), the task bar white with a blue left edge, then the task line and the game', await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const body = r('.lk-body'), line = r('.g3-board'), task = r('.g3-task'), plan = r('.g3-plan');
     const cs = getComputedStyle(document.querySelector('.g3-board'));
     return document.querySelector('#app').classList.contains('lk--seg5') && getComputedStyle(document.querySelector('.lk-icon')).display === 'none'
-      && Math.round(body.width) === 1020 && line.top >= body.top - 1 && line.bottom <= task.top && task.bottom <= plan.top && Math.abs(plan.bottom - body.bottom) < 2
-      && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.borderLeftWidth === '6px' && !!document.querySelector('.g3-board [data-lk-instr]')
+      && Math.abs(body.width - (innerWidth - 20 - 2 * Math.min(120, innerWidth * 0.09375))) < 1 && line.top >= body.top - 1 && line.bottom <= task.top && task.bottom <= plan.top && Math.abs(plan.bottom - body.bottom) < 2
+      // on big screens the bar is zoomed (Segment 5's --uz): its 6 px edge is reported in the bar's own pixels
+      && cs.backgroundColor === 'rgb(255, 255, 255)' && Math.round(parseFloat(cs.borderLeftWidth) * (document.querySelector('.g3-board').currentCSSZoom || 1)) === 6 && !!document.querySelector('.g3-board [data-lk-instr]')
       && !!document.querySelector('.lk-mute') && !!document.querySelector('.lk-fs');
   }));
   check('no Hint before a wrong try, and Listen is off',!s.hintShown && await page.evaluate(() => document.querySelector('.lk-listen').disabled));

@@ -1,0 +1,45 @@
+{
+ "heard": "Go past the temple, turn right, third shop.",
+ "words": [
+  {
+   "text": "Go",
+   "start": 0.68,
+   "end": 0.8
+  },
+  {
+   "text": "past",
+   "start": 0.9,
+   "end": 1.14
+  },
+  {
+   "text": "the",
+   "start": 1.2,
+   "end": 1.28
+  },
+  {
+   "text": "temple,",
+   "start": 1.34,
+   "end": 1.68
+  },
+  {
+   "text": "turn",
+   "start": 2.18,
+   "end": 2.42
+  },
+  {
+   "text": "right,",
+   "start": 2.5,
+   "end": 2.8
+  },
+  {
+   "text": "third",
+   "start": 3.18,
+   "end": 3.46
+  },
+  {
+   "text": "shop.",
+   "start": 3.52,
+   "end": 3.82
+  }
+ ]
+}

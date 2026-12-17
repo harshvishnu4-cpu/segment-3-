@@ -29,10 +29,13 @@ const manifest = {
   stage2Cues: ls('src/assets/audio/stage2', /\.json$/).filter((f) => !f.includes('.gestures.')),
   stage2Art: ls('src/assets/art/stage2', /\.webp$/),
   stage3Audio: ls('src/assets/audio/stage3', /\.mp3$/),
+  // the talking scene videos (scripts/make-scene-videos.mjs)
+  video: ls('src/assets/video', /\.mp4$/),
+  stage2Video: ls('src/assets/video/stage2', /\.mp4$/),
 };
 const gestures = {
-  fast: json('src/assets/audio/stage2/senior-fast.gestures.json'),
-  clear: json('src/assets/audio/stage2/senior-clear.gestures.json'),
+  fast: json('src/assets/video/stage2/senior-fast.gestures.json'),
+  clear: json('src/assets/video/stage2/senior-clear.gestures.json'),
 };
 writeFileSync(
   join(root, 'src/core/manifest.js'),
@@ -40,7 +43,7 @@ writeFileSync(
 // Lists of media files, so pages can find them by name without a build tool.
 export const FILES = ${JSON.stringify(manifest, null, 2)};
 
-// When the senior's gestures happen in Stage 2 (seconds into each clip).
+// When the senior's words come in Stage 2 (seconds into each video), for his captions and arrows.
 export const STAGE2_GESTURES = ${JSON.stringify(gestures, null, 2)};
 
 const base = new URL('../assets/', import.meta.url);

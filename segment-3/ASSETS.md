@@ -148,7 +148,8 @@ look, add a licensed `Fredoka` WOFF2 under `src/assets/fonts/` with an
 
 ## 4. Video
 
-The storyboard needs no video and none is used.
+The storyboard needed no video. Since 17 December 2026 the talking scenes of
+Stages 1 and 2 are videos: see "Scene videos" below.
 
 ## Integrated layered narrator
 
@@ -262,6 +263,61 @@ pixels of the scene, so **a new scene picture needs new layers**:
 | Woman at the market (folder and class are still named `market-shopkeeper`) | 960, 250, 110 × 110 | Her open smile in the picture is closed by different amounts | Lids drawn over both eyes |
 | Learner (phone) | 518, 177, 180 × 180 | Mouth shapes painted over the smile | Lids drawn over both eyes |
 | Friend (phone) | 1350, 125, 145 × 120 | A small opening inside her lips | Lids drawn over both eyes |
+
+## Scene videos (17 December 2026)
+
+Folder: https://drive.google.com/drive/folders/1OtL7x-maXCc9Px14boK2PrsPwwHRT05g —
+nine clips made from the scene pictures (1280 × 720, 24 fps, 4–6 s, each one
+character saying one line with sound). The seven that fit the story are in
+`assets-source/video/` under the names below, each with the words and times heard
+in it (`<name>.words.json`, from ElevenLabs speech-to-text).
+
+| Drive file | Who speaks, what | Kept as | Made into | Plays |
+| --- | --- | --- | --- | --- |
+| `hf_20261215_080014_29acdeca-….mp4` | Bus: the learner, "Which is the next station?" | `bus-question.mp4` | `src/assets/video/bus-question.mp4` | Stage 1, bus: after the narrator, before the reply |
+| `hf_20261215_070906_c71a23e7-… (1).mp4` | Bus: the conductor, "Next stop Gandhi Chowk. Get down from the back door." | `bus-reply.mp4` | `bus-unclear.mp4` (1.2 × speed, engine noise), `bus-clear.mp4` | Stage 1, bus |
+| `hf_20261215_103404_f47650b5-….mp4` | Market: the learner, "Excuse me, where is the chemist shop?" | `market-question.mp4` | `src/assets/video/market-question.mp4` | Stage 1, market |
+| `hf_20261215_080744_fc9f3cec-….mp4` | Market: the woman, "Go past the temple, turn right, third shop." | `market-reply.mp4` | `market-unclear.mp4` (1.2 × speed, crowd noise), `market-clear.mp4` | Stage 1, market |
+| `hf_20261215_073931_0eda5296-….mp4` | Corridor: the Senior, Part A's directions | `senior-fast.mp4` | `src/assets/video/stage2/senior-fast.mp4` (corridor noise and the bell first) | Stage 2, Part A and Listen on the choice |
+| `hf_20261215_090841_13345d7e-….mp4` | Corridor: the Senior, Part B's directions | `senior-clear.mp4` | `src/assets/video/stage2/senior-clear.mp4` | Stage 2, Part B |
+| `hf_20261215_082111_911b1665-….mp4` | Corridor: Ananya, "Sorry, could you say that again?" (starts close, ends on the asking picture) | `ananya-ask.mp4` | `src/assets/video/stage2/ananya-ask.mp4` | Stage 2, practice and Part B |
+| `hf_20261215_072938_84a047d0-….mp4` | Phone: the learner (big picture) says "House 42B, Lane 6, near the water tank." | not used | — | — |
+| `hf_20261215_104033_89685934-….mp4` | Phone: the friend (circle) says "Hi. Can you tell me your home address?" | not used | — | — |
+
+**The phone clips are not used** because the speakers are the other way round
+from the story: in Segment 3 the friend (in the circle) tells the learner her
+address and the learner looks puzzled; in the clips the learner gives the
+address and the friend asks for it. The phone scene keeps its picture, its
+talking-face layers and its recorded voices. To use phone videos, the clips are
+needed with the friend saying the address (and, if wanted, the learner asking
+for it); the address in them would then replace "12 Lake View Road, near the
+post office." in `src/data/content.js`.
+
+**How the files are made:** `node scripts/make-scene-videos.mjs`, then
+`node tools/refresh-file-lists.mjs`. The script lines each clip up with its scene
+picture (the clips show the picture at about 75.5 % size, a few pixels off; the
+script's `FIT` table says where the picture's corners are in each clip), so the
+video lies exactly over the picture; it sets every voice to the loudness of the
+other lines, makes the fast noisy versions from the clear clip (as the earlier
+recorded ones were made) and writes the times of the Senior's words
+(`src/assets/video/stage2/senior-*.gestures.json`) for his captions and arrows.
+It needs ffmpeg only.
+
+**On screen:** a video shows from its first frame while its line plays, then fades
+back to the scene picture. In Stage 1 the talking-face layers step aside while a
+video shows. In Stage 2 the Senior points in his videos, so only the arrows
+follow his words (the pointing pictures `left`, `right` are used only if his
+videos are missing), and Ananya's video takes the place of the split screen.
+
+**Replaced:** the recorded `bus-unclear`, `bus-clear`, `market-unclear`,
+`market-clear` (with their lip-sync cues) and Stage 2's `senior-fast`,
+`senior-clear` and `ananya-ask` were removed from `src/assets/audio`; their
+sources stay in `assets-source/audio`. `scripts/make-character-audio.mjs` and
+`scripts/make-stage2-audio.mjs` no longer make them.
+
+**Voices:** the videos bring their own voices. The learner's "Sorry, could you
+say that again?" on the bus and at the market is still the ElevenLabs recording,
+so the learner's two lines there are in different voices.
 
 ## 6. Stage 3 (Help Ananya Find Room 12)
 

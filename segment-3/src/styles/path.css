@@ -873,8 +873,133 @@
 .path-page--seg5 .road__green {
   display: none;
 }
+/* Segment 5's later home (16 December 2026, 11:05): the stage's title and its
+   description run across the whole panel; the numbers and Start sit beside
+   the picture; the whole block is in the middle of the panel. */
 @media (min-width: 900px) {
   .path-page--seg5 .road__card {
-    align-items: start;
+    align-items: center;
   }
+  .path-page--seg5 .road__hero {
+    grid-template-areas: 'chip chip' 'name name' 'desc desc' 'facts art' 'actions art' 'note note';
+    align-items: center;
+    padding: 0 0 0 51px;
+  }
+  .path-page--seg5 .road__words {
+    display: contents;
+  }
+  .path-page--seg5 .road__chip {
+    grid-area: chip;
+  }
+  .path-page--seg5 .road__name {
+    grid-area: name;
+  }
+  .path-page--seg5 .road__desc {
+    grid-area: desc;
+    max-width: 30em;
+  }
+  .path-page--seg5 .road__facts {
+    grid-area: facts;
+  }
+  .path-page--seg5 .road__actions {
+    grid-area: actions;
+  }
+  .path-page--seg5 .road__lock {
+    grid-area: note;
+  }
+  .path-page--seg5 .road__art {
+    grid-area: art;
+    align-self: center;
+  }
+  .path-page--seg5 .road__start {
+    justify-content: space-between;
+    min-width: 232px; /* as wide as the two numbers */
+    height: 68px;
+    padding: 0 12px;
+    font-size: 29.44px;
+  }
+  .path-page--seg5 .road__start::after {
+    content: ''; /* as wide as the disc: the word sits in the middle of the rest */
+    width: 44px;
+  }
+}
+/* with the "Jump to" list button (the dev menu) in the corner, sound sits above it */
+html.lk-has-jump .road__sound {
+  bottom: 66px;
+}
+
+/* Segment 5's margins at every window size (17 December 2026). Its home is
+   laid out in proportion, not in a 1020 column: the sides are 9.375% of the
+   window (120 px at 1280 wide, 40 to 140 px), the list and the chosen stage
+   share the rest 1 : 1.2, the gaps either side of the divider are 4% of the
+   window (51 px at 1280), and the titles and Start grow with the width. On big
+   screens (html.lk-uz, Segment 5's --uz) the whole panel is zoomed instead,
+   with the 1280 × 720 sizes, as Segment 5's home is. */
+@media (min-width: 900px) {
+  .path-page--seg5 .road {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    padding-right: clamp(40px, 9.375vw, 140px);
+    padding-left: clamp(40px, 9.375vw, 140px);
+  }
+  .path-page--seg5 .road__side {
+    padding-right: clamp(28px, 4vw, 56px);
+  }
+  .path-page--seg5 .road__hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    column-gap: clamp(20px, 3vw, 40px);
+    padding-left: clamp(28px, 4vw, 56px);
+  }
+  .path-page--seg5 .road__seg {
+    font-size: clamp(36px, 3.6vw, 54px);
+    line-height: 1.05;
+  }
+  .path-page--seg5 .road__name {
+    font-size: min(clamp(40px, 4.6vw, 64px), var(--t, 72px));
+  }
+  .path-page--seg5 .road__start {
+    font-size: clamp(26px, 2.3vw, 32px);
+  }
+  .path-page--seg5 .road__art {
+    max-width: 400px;
+    justify-self: end;
+  }
+  .path-page--seg5 .road__fs {
+    top: clamp(16px, 3vh, 28px);
+    right: clamp(16px, 2.4vw, 32px);
+  }
+}
+/* narrower than 1180: no picture, the numbers over Start (Segment 5) */
+@media (min-width: 900px) and (max-width: 1180px) {
+  .path-page--seg5 .road__hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'chip' 'name' 'desc' 'facts' 'actions' 'note';
+  }
+  .path-page--seg5 .road__art {
+    display: none;
+  }
+}
+html.lk-uz .path-page--seg5 .road {
+  zoom: var(--uz);
+  padding-right: 120px;
+  padding-left: 120px;
+}
+html.lk-uz .path-page--seg5 .road__side {
+  padding-right: 51px;
+}
+html.lk-uz .path-page--seg5 .road__hero {
+  column-gap: 38px;
+  padding-left: 51px;
+}
+html.lk-uz .path-page--seg5 .road__seg {
+  font-size: 46px;
+}
+html.lk-uz .path-page--seg5 .road__name {
+  font-size: min(58.88px, var(--t, 72px));
+}
+html.lk-uz .path-page--seg5 .road__start {
+  font-size: 29.44px;
+}
+/* the sound button keeps its size (Segment 5's does not grow) */
+html.lk-uz .path-page--seg5 .road__sound {
+  zoom: calc(1 / var(--uz));
 }

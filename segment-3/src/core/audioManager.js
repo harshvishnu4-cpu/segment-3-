@@ -2,17 +2,23 @@
 // whatever was playing, so replays can never overlap.
 //
 // Source order for a clip:
-//   1. 'file'  – a local production audio file (see ASSETS.md)
+//   1. 'file'  – a scene video (the character saying the line; its sound is the
+//                line), else a local production audio file (see ASSETS.md)
 //   2. 'tts'   – DEVELOPMENT FALLBACK: the browser's on-device speech voice,
 //                with synthetic noise for the "unclear" lines
 //   3. 'none'  – nothing can play; resolves 'unavailable' so the UI can offer
 //                a manual way forward
 //
 // play() resolves with 'ended' | 'stopped' | 'unavailable' and never rejects.
+//
+// Videos play in one <video> element over the scene (`video.el`); `video.show`
+// is told when it should be seen (from its first frame until the line is over).
 
 export class AudioManager {
-  constructor({ sources = {}, clips = {}, allowTts = true, narrator = null, conductor = null, shopkeeper = null, friend = null, learner = null, narratorCues = {} } = {}) {
+  constructor({ sources = {}, videos = {}, video = null, clips = {}, allowTts = true, narrator = null, conductor = null, shopkeeper = null, friend = null, learner = null, narratorCues = {} } = {}) {
     this.sources = sources;
+    this.videos = video?.el ? videos : {};
+    this.video = video;
     this.characters = { Narrator: narrator, Conductor: conductor, Shopkeeper: shopkeeper, Friend: friend, Learner: learner };
     this.narratorCues = narratorCues;
     this.clips = clips;
@@ -27,7 +33,11 @@ export class AudioManager {
   }
 
   hasFile(id) {
-    return Boolean(this.sources[id]);
+    return Boolean(this.sources[id] || this.videos[id]);
+  }
+
+  hasVideo(id) {
+    return Boolean(this.videos[id]);
   }
 
   expectedMode(id) {
@@ -87,7 +97,9 @@ export class AudioManager {
         }
       };
 
-      if (this.hasFile(id)) {
+      const playFile = () => {
+        if (this.token !== token) return;
+        if (!this.sources[id]) return tryTts();
         onMode?.('file');
         const clip = this.clips[id];
         const character = this.characters[clip?.rig || clip?.speaker];
@@ -98,10 +110,58 @@ export class AudioManager {
         };
         if (character?.loaded) this._playCharacter(character, id, this.sources[id], token, finish, onFail);
         else this._playUrl(this.sources[id], token, finish, onFail);
+      };
+
+      if (this.videos[id]) {
+        onMode?.('file');
+        this._playVideo(this.videos[id], token, finish, () => {
+          // The video will not load/decode: the audio file, else the fallback voice.
+          this.videos = { ...this.videos, [id]: null };
+          playFile();
+        });
       } else {
-        tryTts();
+        playFile();
       }
     });
+  }
+
+  // A scene video: the character says the line on screen. It is seen from its
+  // first frame (not before, so no old frame flashes) until the line is over.
+  _playVideo(url, token, finish, onFail) {
+    const { el, show } = this.video;
+    let failed = false;
+    const onPlaying = () => {
+      if (this.token === token) show?.(true);
+    };
+    const onEnded = () => finish('ended');
+    const fail = () => {
+      if (failed || this.token !== token) return;
+      failed = true;
+      detach();
+      onFail();
+    };
+    const detach = () => {
+      el.removeEventListener('playing', onPlaying);
+      el.removeEventListener('ended', onEnded);
+      el.removeEventListener('error', fail);
+      el.pause();
+      show?.(false); // (the last frame stays while it fades out)
+      if (this.el === el) this.el = null;
+    };
+    el.addEventListener('playing', onPlaying);
+    el.addEventListener('ended', onEnded);
+    el.addEventListener('error', fail);
+    this.el = el;
+    this.cleanup = detach;
+    if (el.getAttribute('src') !== url) el.src = url;
+    else el.currentTime = 0;
+    const p = el.play();
+    if (p?.catch) {
+      p.catch((err) => {
+        // stopped by a newer line: nothing to do; anything else: fall back
+        if (err?.name !== 'AbortError') fail();
+      });
+    }
   }
 
   // Used for the learner's own local recording (object URL).

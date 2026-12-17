@@ -1,0 +1,30 @@
+{
+ "heard": "Which is the next station?",
+ "words": [
+  {
+   "text": "Which",
+   "start": 1.5,
+   "end": 1.64
+  },
+  {
+   "text": "is",
+   "start": 1.68,
+   "end": 1.8
+  },
+  {
+   "text": "the",
+   "start": 1.84,
+   "end": 1.9
+  },
+  {
+   "text": "next",
+   "start": 1.96,
+   "end": 2.1
+  },
+  {
+   "text": "station?",
+   "start": 2.18,
+   "end": 2.56
+  }
+ ]
+}

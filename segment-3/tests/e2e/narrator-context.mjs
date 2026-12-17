@@ -8,6 +8,8 @@ import { CLIPS, FEEDBACK, INTRO_PARTS, QUESTION, SAY_IT } from '../../src/data/c
 // the right), feedback in the sheet at the bottom, the Hint after a guess, the
 // learner's own "Sorry, could you say that again?" in each dialogue, and
 // screens that move on by themselves (no Next or Continue inside the stage).
+// On the bus and at the market the dialogue is video (the learner asks, the
+// reply comes) over the scene picture; on the phone the faces in the picture talk.
 // Needs Google Chrome and a static server in the repository root:
 //   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/narrator-context.mjs
 // BASE_URL overrides the address of this folder (default http://localhost:5173/segment-3/).
@@ -80,7 +82,25 @@ try {
   await page.screenshot({path:`tests/e2e/screenshots/context-${id}-small.png`});
   await page.setViewportSize({width:1280,height:720});
   await page.evaluate(()=>askAgain._debug.audio.setHidden(false));
-  if (character) {
+  // the scene video: playing in the video layer, as the line's sound, over the picture
+  const videoPlays = clip => page.waitForFunction(clip => {
+   const el = askAgain._debug.audio.el;
+   return askAgain._debug.ui.currentClip === clip && el?.tagName === 'VIDEO' && el.currentSrc.endsWith(`/video/${clip}.mp4`)
+     && !el.paused && el.currentTime > 0.2 && document.querySelector('.stage').classList.contains('has-video');
+  }, clip);
+  if (id !== 'phone') {
+   await phase('listening');
+   // the learner in the scene asks (the question in the learner's bubble), then the reply comes
+   await videoPlays(`${id}-question`);
+   assert.equal(await page.locator('[data-ref="learnerBubble"]').textContent(), CLIPS[`${id}-question`].text);
+   assert.equal(await page.locator('[data-ref="listenChip"]').isVisible(), false);
+   await page.screenshot({path:`tests/e2e/screenshots/${id}-question-video.png`});
+   await videoPlays(`${id}-unclear`);
+   assert.equal(await page.locator('[data-ref="learnerBubble"]').isVisible(), false);
+   assert.equal(await page.locator(actorSelector).evaluate(e => getComputedStyle(e).opacity), '0', 'the talking face waits under the video');
+   assert.equal(await page.evaluate(name => askAgain._debug[name].mode, character), 'idle');
+   await page.screenshot({path:`tests/e2e/screenshots/${id}-${character}-speaking.png`});
+  } else {
    await phase('listening');
    await page.waitForFunction(name => {
     const actor = askAgain._debug[name];
@@ -144,7 +164,13 @@ try {
   await phase('rehearsal');
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await instruction(),SAY_IT);
-  assert.equal(await page.locator('.s1[data-layout="question"] > .lk-qcard [data-ref="mic"]').count(),1,'"say it": the mic is in the answer card');
+  // "say it" (Segment 5's speaking question): one wide picture, the answer bar (the phrase and the big mic) on its bottom edge, the row of buttons under it
+  assert.equal(await page.locator('.s1[data-layout="speak"] > .s1-visual.lk-speakpic > .lk-ansbar [data-ref="mic"]').count(),1,'"say it": the mic is in the answer bar on the picture');
+  // (once the bar has risen into place)
+  assert.ok(await page.waitForFunction(()=>{
+   const pic=document.querySelector('.s1-visual').getBoundingClientRect(),bar=document.querySelector('[data-ref="saybox"]').getBoundingClientRect(),row=document.querySelector('.s1-answers').getBoundingClientRect(),done=document.querySelector('[data-ref="primary"]').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
+   return Math.abs(pic.width-instr.width)<2 && Math.abs(pic.bottom-bar.bottom-24)<2 && Math.abs((bar.left+bar.right)/2-(pic.left+pic.right)/2)<2 && row.top>=pic.bottom && done.right<=row.right+1 && document.querySelector('.lk-ansbar__text').textContent==='“Sorry, could you say that again?”';
+  },null,{timeout:3000}).then(()=>true,()=>false),'the picture as wide as the question bar; the bar 24px above its bottom edge, in the middle; Done in the row under the picture');
   // the learner in the scene says the line first (a model), then it is the learner's turn
   await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-ask-again`,id);
   if (id === 'market') {
@@ -178,10 +204,11 @@ try {
   assert.equal(await page.locator('[data-ref="replyBubble"]').isVisible(),false,'the reply bubble waits for the reply');
   await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-clear`,id);
   assert.ok(await page.locator('[data-ref="replyBubble"]').isVisible());
-  if (character) {
-   await page.waitForFunction(name => askAgain._debug[name].mode === 'cues', character);
-  }
+  if (id !== 'phone') await videoPlays(`${id}-clear`);
+  else await page.waitForFunction(name => askAgain._debug[name].mode === 'cues', character);
   await page.waitForFunction(()=>askAgain.getState().clearDone);
+  // after the line the video fades back to the picture
+  await page.waitForFunction(()=>!document.querySelector('.stage').classList.contains('has-video'));
   assert.equal(await page.locator('.lk-dots li.is-done').count(),i,'the current dot stays current until the next situation');
   if (character) {
    assert.equal(await page.locator(`${actorSelector} .narrator`).getAttribute('data-mouth'), 'X');
@@ -189,10 +216,13 @@ try {
   }
   assert.equal(await page.locator('[data-ref="primary"]').isVisible(),false,'no Next button');
  }
+ // (the conductor and the market woman speak in their videos now; their face layers only blink)
  assert.deepEqual(await page.evaluate(() => [...blendedSpeakers].sort()),
-  ['conductor', 'friend', 'learner', 'narrator', 'shopkeeper']);
+  ['friend', 'learner', 'narrator']);
  // The wrap-up comes by itself, the timer stops, and the stage ends on its own.
- await phase('wrap');assert.equal(await page.locator('.actor--narrator').count(),1);
+ // (the test's clips are 0.2 s, so the wrap-up lasts about 1.4 s: after the wait for a blink above it may
+ // already have ended, and the stage gone on to its end by itself)
+ await page.waitForFunction(()=>['wrap','complete'].includes(askAgain.getState().phase),null,{timeout:45000});assert.equal(await page.locator('.actor--narrator').count(),1);
  assert.equal(await page.locator('.actor--context').count(),0);
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false);
  assert.equal(await page.locator('.lk-dots li.is-done').count(),3);

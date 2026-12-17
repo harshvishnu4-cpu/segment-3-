@@ -1,0 +1,55 @@
+{
+ "heard": "Next stop गांधी चौक। Get down from the back door.",
+ "words": [
+  {
+   "text": "Next",
+   "start": 0.64,
+   "end": 0.86
+  },
+  {
+   "text": "stop",
+   "start": 0.88,
+   "end": 1.16
+  },
+  {
+   "text": "गांधी",
+   "start": 1.26,
+   "end": 1.54
+  },
+  {
+   "text": "चौक।",
+   "start": 1.62,
+   "end": 2.1
+  },
+  {
+   "text": "Get",
+   "start": 2.12,
+   "end": 2.24
+  },
+  {
+   "text": "down",
+   "start": 2.3,
+   "end": 2.5
+  },
+  {
+   "text": "from",
+   "start": 2.54,
+   "end": 2.66
+  },
+  {
+   "text": "the",
+   "start": 2.7,
+   "end": 2.78
+  },
+  {
+   "text": "back",
+   "start": 2.82,
+   "end": 3.02
+  },
+  {
+   "text": "door.",
+   "start": 3.08,
+   "end": 3.34
+  }
+ ]
+}

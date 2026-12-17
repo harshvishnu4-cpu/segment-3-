@@ -1,0 +1,35 @@
+{
+ "heard": "Sorry, could you say that again?",
+ "words": [
+  {
+   "text": "Sorry,",
+   "start": 1.02,
+   "end": 1.4
+  },
+  {
+   "text": "could",
+   "start": 1.92,
+   "end": 2.08
+  },
+  {
+   "text": "you",
+   "start": 2.14,
+   "end": 2.24
+  },
+  {
+   "text": "say",
+   "start": 2.48,
+   "end": 2.64
+  },
+  {
+   "text": "that",
+   "start": 2.7,
+   "end": 2.8
+  },
+  {
+   "text": "again?",
+   "start": 2.86,
+   "end": 3.12
+  }
+ ]
+}

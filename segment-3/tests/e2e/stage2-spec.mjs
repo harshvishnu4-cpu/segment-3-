@@ -6,7 +6,9 @@ import { chromium } from 'playwright-core';
 // step with her voice, the Senior's words in a speech bubble, Ananya puzzled at
 // the choice, the question card docked under the whole frame, the split screen
 // when Ananya asks, the closing line shown once, the "Well done" end with the
-// way on to Stage 3, and Back to the previous part.
+// way on to Stage 3, and Back to the previous part. Since 17 December 2026 the
+// Senior's two lines and Ananya's question are videos over the corridor picture
+// (Ananya's video shows the two of them, in place of the split screen).
 // Needs Google Chrome and a server started in the repository root, e.g.
 //   python3 -m http.server 5173   (in another terminal), then, in segment-3/:
 //   node tests/e2e/stage2-spec.mjs [base-url] [screenshot-folder]
@@ -40,6 +42,8 @@ const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
 const fb = (p = page) => p.evaluate(() => { const f = document.querySelector('.lk-fb'); return { kind: f.dataset.kind || '', title: f.querySelector('b')?.textContent || '', text: f.querySelector('.lk-fb__text').textContent }; });
 const instr = (p = page) => p.evaluate(() => { const i = document.querySelector('.lk-instr'); return !i || i.hidden || !i.offsetParent ? null : i.textContent.trim(); }); // Segment 5's question bar under the header
 const dots = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk-dots li')].map(d => d.className.includes('is-current') ? 'C' : d.className.includes('is-done') ? 'D' : '.').join(''));
+// which video is on screen now ('' when none): the file's name
+const onVideo = (p = page) => p.evaluate(() => { const v = document.querySelector('[data-ref="video"]'); return document.querySelector('.stage').classList.contains('has-video') && !v.paused && getComputedStyle(v).opacity !== '0' ? v.currentSrc.split('/').pop() : ''; });
 const lips = (p = page) => p.evaluate(() => [...document.querySelectorAll('.lk .lk-qcard, .lk .s2-board, .lk .stage, .lk .lk-opt')].filter(e => e.offsetParent).map(e => [e.dataset.ref || e.className, getComputedStyle(e).boxShadow]).filter(([, s]) => /\) 0px [1-9][\d.]*px 0px/.test(s)));
 
 // ---------- the lesson frame ----------
@@ -61,8 +65,9 @@ await until('partA'); check('intro advanced to Part A by itself', true);
 check('the opening scene has gone, and the narrator is back in the stage', await page.evaluate(() => !document.querySelector('.lk-open') && !!document.querySelector('.s4-scene [data-ref="narratorHost"]')));
 await page.waitForTimeout(400);
 check('Part A: the timer is running and the first dot is current', (await st()).timerRunning && (await dots()) === 'C....', await dots());
-const caps = new Set();
-for (let i = 0; i < 120 && (await st()).sceneId === 'partA'; i++) { const c = await B('caption').textContent(); if (c) caps.add(c); await page.waitForTimeout(90); if (i === 75) await shot('s02-partA'); }
+const caps = new Set(), videosA = new Set();
+for (let i = 0; i < 120 && (await st()).sceneId === 'partA'; i++) { const c = await B('caption').textContent(); if (c) caps.add(c); const v = await onVideo(); if (v) videosA.add(v); await page.waitForTimeout(90); if (i === 75) await shot('s02-partA'); }
+check('Part A: the Senior says the directions in his video, over the corridor picture', [...videosA].join() === 'senior-fast.mp4', [...videosA].join());
 console.log('     Part A captions seen:', [...caps]);
 check('Part A captions are fragments only', caps.size >= 3 && [...caps].every(c => !/12|second|first|right/i.test(c)), [...caps].join(' | '));
 check('Part A: the Senior\'s words are in his speech bubble, like every other dialogue', await page.evaluate(() => { const bb = document.querySelector('[data-ref="bubble"]'); return bb.classList.contains('s4-bubble--senior') && /Registration…/.test(bb.textContent); }));
@@ -105,20 +110,27 @@ await until('practise', 15000); check('the story moves on to the practice by its
 // ---------- practice ----------
 await page.waitForFunction(() => !document.querySelector('[data-ref="rehearsal"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(1500); await shot('s05-practise');
 check('practice: the instruction, Ananya\'s exact question, the mic and Done', (await instr()) === 'Your turn. Say Ananya’s question out loud.' && (await B('phrase').textContent()) === '“Sorry, could you say that again?”' && (await B('mic').isVisible()) && (await B('done').isVisible()) && (await B('done').isEnabled()) && (await dots()) === 'DDC..', await dots());
-check('practice: the split screen, the Senior and Ananya side by side, her question in her bubble', (await B('split').isVisible()) && (await B('splitBubble').isVisible()) && await page.evaluate(() => { const h = [...document.querySelectorAll('.s4-split__half')].map((e) => e.getBoundingClientRect()); return h.length === 2 && h[0].right <= h[1].left && Math.abs(h[0].width - h[1].width) < 2; }));
+check('practice: Ananya asks in her video (the two of them, in place of the split screen), her question in her bubble', (await onVideo()) === 'ananya-ask.mp4' && !(await B('split').isVisible()) && (await B('splitBubble').isVisible()), await onVideo());
+check('practice (Segment 5\'s speaking question): one wide picture, the answer bar with "Say it like Ananya", the phrase and the big mic on its bottom edge, Done in the row under it', await page.evaluate(() => {
+  const w = document.querySelector('.s2'); const pic = document.querySelector('.s2-visual').getBoundingClientRect(); const bar = document.querySelector('[data-ref="saybox"]').getBoundingClientRect(); const mic = document.querySelector('[data-ref="mic"]').getBoundingClientRect(); const done = document.querySelector('[data-ref="done"]').getBoundingClientRect();
+  const instr = document.querySelector('.lk-instr').getBoundingClientRect();
+  const uz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uz')) || 1; // big screens: Segment 5's sizes grow with the window
+  return w.dataset.layout === 'speak' && !w.classList.contains('lk-g1') && Math.abs(pic.width - instr.width) < 2 && Math.abs(pic.bottom - bar.bottom - 24 * uz) < 2 && mic.width >= 70 && mic.right > bar.right - 10 && done.top >= pic.bottom && document.querySelector('.lk-ansbar__label').textContent === 'Say it like Ananya';
+}));
 check('practice hint tells the learner what to do', (await B('micStatus').textContent()).startsWith('Tap the mic and say it.'));
 await page.waitForTimeout(3500);
 check('practice without a recording does not move on by itself', (await st()).sceneId === 'practise');
 await B('mic').click(); await page.waitForFunction(() => window.stage2.getState().mic === 'recording', null, { timeout: 8000 });
-check('recording: the hint says so and nothing else plays', (await B('micStatus').textContent()).startsWith('Recording') && await page.evaluate(() => [...document.querySelectorAll('audio')].every(a => a.paused)));
+check('recording: the hint says so and nothing else plays', (await B('micStatus').textContent()).startsWith('Recording') && await page.evaluate(() => [...document.querySelectorAll('audio, video')].every(a => a.paused)));
 await page.waitForTimeout(700); await B('mic').click(); await page.waitForFunction(() => window.stage2.getState().mic === 'recorded', null, { timeout: 8000 }); await page.waitForTimeout(300); await shot('s05-recorded');
 check('after recording "Hear my try" appears', await B('playback').isVisible());
 await page.locator('.lk-listen').click(); await page.waitForTimeout(500);
 check('Listen on the practice screen keeps the take and stays there', (await st()).sceneId === 'practise' && (await st()).mic === 'recorded');
 await until('partB', 20000);
 check('after a recording the story moves on by itself; the recording is discarded', (await st()).mic === 'idle' && !(await B('rehearsal').isVisible()));
-const capsB = [];
-for (let i = 0; i < 160 && (await st()).sceneId === 'partB'; i++) { const c = await B('caption').textContent(); if (c && capsB.at(-1) !== c) capsB.push(c); await page.waitForTimeout(80); if (c.includes('second left')) await shot('s06-clear'); }
+const capsB = [], videosB = new Set();
+for (let i = 0; i < 160 && (await st()).sceneId === 'partB'; i++) { const c = await B('caption').textContent(); if (c && capsB.at(-1) !== c) capsB.push(c); const v = await onVideo(); if (v) videosB.add(v); await page.waitForTimeout(80); if (c.includes('second left')) await shot('s06-clear'); }
+check('Part B: the Senior says it again clearly in his video', [...videosB].join() === 'senior-clear.mp4', [...videosB].join());
 console.log('     Part B captions:', capsB);
 check('Ananya\'s question is not said a second time after the practice', capsB.every(c => c.startsWith('Senior')), capsB.join(' | '));
 check('Part B captions are the four full phrases in order', ['Registration is in Room 12.', 'Go straight,', 'then take the second left', 'and first right.'].every((p, i) => capsB.filter(c => c.startsWith('Senior')).map(c => c.replace('Senior: ', ''))[i] === p));
@@ -131,7 +143,8 @@ check('closing: her line is shown once (in the caption over the scene; no bubble
 await page.waitForFunction(() => !document.querySelector('[data-ref="dock"]').hidden, null, { timeout: 15000 }); await page.waitForTimeout(500); await shot('s07-closing');
 check('Continue appears only after the closing line; not completed yet', (await B('primary').isEnabled()) && (await st()).completed === false);
 await B('replayB').click(); await until('partB'); await page.waitForFunction(() => !document.querySelector('[data-ref="splitBubble"]').hidden, null, { timeout: 15000 });
-check('Replay Part B restarts at Ananya\'s question, on the split screen', (await B('splitBubble').textContent()) === 'Sorry, could you say that again?' && (await B('split').isVisible()) && (await B('caption').textContent()).includes('Sorry, could you say that again?'));
+await page.waitForTimeout(400);
+check('Replay Part B restarts at Ananya\'s question, in her video', (await B('splitBubble').textContent()) === 'Sorry, could you say that again?' && (await onVideo()) === 'ananya-ask.mp4' && (await B('caption').textContent()).includes('Sorry, could you say that again?'), await onVideo());
 // the header's Pause holds the story, the timer and every wait
 await page.waitForTimeout(600); await page.locator('.lk-pause').click(); await page.waitForTimeout(250);
 const t1 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width); await page.waitForTimeout(1500); const t2 = await page.evaluate(() => document.querySelector('[data-ref="bar"]').style.width);

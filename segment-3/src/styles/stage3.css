@@ -478,3 +478,14 @@ button:disabled { cursor: default; }
     height: 48px;
   }
 }
+
+/* ── Big screens (Segment 5's --uz, 17 December 2026) ──────────────────
+   The header grows with the window; so do the task bar, the hint under it
+   and the moves card, as the question bar does in the other stages. The game
+   picture already fills the space, so it is not zoomed (its pointer maths
+   stays in screen pixels). */
+.lk--seg5 .g3-board,
+.lk--seg5 .g3-task,
+.lk--seg5 .g3-moves {
+  zoom: var(--uz, 1);
+}

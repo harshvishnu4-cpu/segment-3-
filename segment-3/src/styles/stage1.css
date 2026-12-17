@@ -506,70 +506,69 @@
 .lk--seg5 .s1-answers .choice__tag {
   display: none;
 }
-/* "say it": Segment 5's answer box: the phrase in a box, the mic in its corner, Done under it */
-.lk--seg5 .s1-say {
-  flex: 1;
-  min-height: 0;
+/* "say it": Segment 5's speaking question (its later look, 16 December 2026, 11:05):
+   one wide picture with the answer bar on its bottom edge (the phrase, the
+   recording time, the big mic), and under it the row: what to do on the left,
+   Optional, Hear my try and Done on the right. The scene fills the picture's
+   width; the picture shows its top part (the faces), the bar covers its foot. */
+.lk--seg5 .s1[data-layout='speak'] {
+  display: flex;
   flex-direction: column;
-  flex-wrap: nowrap;
   align-items: stretch;
-  justify-content: flex-start;
-  gap: 12px;
-  text-align: left;
+  gap: 16px;
 }
-.lk--seg5 .s1-status {
-  max-width: none;
-  color: #6a7080;
-  font-size: 14px;
+.lk--seg5 .s1[data-layout='speak'] .s1-visual {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 240px;
+  display: block;
+  container-type: size;
 }
-.s1-saybox {
-  position: relative;
-  flex: 1;
-  min-height: 110px;
-  display: grid;
-  place-items: center;
-  padding: 14px 64px 14px 16px;
-  border: 1px solid #e7e9ee;
-  border-radius: 16px;
-  background: #fff;
-}
-.s1-saybox__phrase {
-  margin: 0;
-  color: var(--lk-navy);
-  font-size: calc(var(--lf-rem, 16.876px) * 1.3);
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  text-wrap: balance;
-}
-.lk--seg5 .s1-mic {
+.lk--seg5 .s1[data-layout='speak'] .stage {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 44px;
-  height: 44px;
-  padding: 11px;
-  background: var(--s5-ink);
-  box-shadow: 0 0 0 3px #fff, 0 6px 14px -6px rgba(14, 26, 64, 0.5);
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: max(100cqw, 100cqh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  box-shadow: none;
 }
-.lk--seg5 .s1-mic.is-recording,
-.lk--seg5 .s1-mic.is-recording:hover {
-  background: #e2262d;
-  box-shadow: 0 0 0 3px #fff, 0 6px 14px -6px rgba(226, 38, 45, 0.6);
+.lk--seg5 .s1[data-layout='speak'] .s1-answers.lk-qcard {
+  position: static;
+  flex: none;
+  width: auto;
+  min-height: 42px;
+  padding: 0;
+  translate: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
 }
-.lk--seg5 .s1-say__actions {
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
+.lk--seg5 .s1[data-layout='speak'] .s1-say {
+  flex: 1;
 }
-.s1-say__note {
-  margin-right: auto;
-  color: #a4a9b4;
-  font-size: 13px;
-  font-weight: 500;
-}
-.lk--seg5 .s1-say__actions .lk-btn {
+.lk--seg5 .s1-say .lk-btn {
   min-width: 0;
+}
+@media (max-width: 700px) {
+  .lk--seg5 .s1[data-layout='speak'] .s1-visual {
+    flex: none;
+    min-height: 0;
+    aspect-ratio: 1116 / 600;
+  }
+}
+/* a phone held sideways: the picture takes what is left above the row */
+@media (max-height: 560px) {
+  .lk--seg5 .s1[data-layout='speak'] {
+    gap: 8px;
+  }
+  .lk--seg5 .s1[data-layout='speak'] .s1-visual {
+    min-height: 0;
+  }
 }
 /* the narrator's caption sits over the scene's bottom edge */
 .lk--seg5 .s1 .stage .s1-cap {
@@ -588,21 +587,7 @@
   }
 }
 @media (max-width: 760px), (max-height: 560px) {
-  .s1-saybox {
-    min-height: 70px;
-    padding: 8px 54px 8px 10px;
-  }
-  .s1-saybox__phrase {
-    font-size: 16px;
-  }
-  .lk--seg5 .s1-mic {
-    width: 38px;
-    height: 38px;
-    padding: 9px;
-    right: 8px;
-    bottom: 8px;
-  }
-  .lk--seg5 .s1-say__actions .lk-btn {
+  .lk--seg5 .s1-say .lk-btn {
     min-height: 40px;
     padding: 8px 16px;
     font-size: 15px;

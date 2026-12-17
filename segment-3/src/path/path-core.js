@@ -133,8 +133,11 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     const head = $('road-title').getBoundingClientRect();
     const dots = items.map((li) => li.querySelector('.road__dot').getBoundingClientRect());
     if (!dots.length) return;
-    const cx = (r) => r.left + r.width / 2 - box.left;
-    const cy = (r) => r.top + r.height / 2 - box.top;
+    // on big screens the page is zoomed (Segment 5's --uz): the boxes are on-screen
+    // pixels, the styles set here are the page's own, so divide by the zoom
+    const z = track.currentCSSZoom || 1;
+    const cx = (r) => (r.left + r.width / 2 - box.left) / z;
+    const cy = (r) => (r.top + r.height / 2 - box.top) / z;
     const x = cx(dots[0]);
     const top = cy(dots[0]);
     line.style.left = `${x - 1.5}px`;
@@ -142,11 +145,11 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     line.style.height = `${Math.max(0, cy(dots[dots.length - 1]) - top)}px`;
     // green: from the heading, round a bend to the left, into the first dot, then down to the chosen one
     const to = dots[Math.max(0, chosen)];
-    const hy = head.top + head.height * 0.62 - box.top;
-    const hx = head.left - box.left - 8;
+    const hy = (head.top + head.height * 0.62 - box.top) / z;
+    const hx = (head.left - box.left) / z - 8;
     const bx = x - Math.min(40, Math.max(22, x - 6)); // how far the bend reaches to the left
-    green.setAttribute('width', box.width);
-    green.setAttribute('height', box.height);
+    green.setAttribute('width', box.width / z);
+    green.setAttribute('height', box.height / z);
     green.firstElementChild.setAttribute(
       'd',
       // it comes into the dot from above, so it never crosses the stage's number

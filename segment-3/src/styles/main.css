@@ -749,6 +749,30 @@ p {
    the same as in scripts/pack-bus-conductor.mjs: change both together.
    Conductor: pixels 1110,150 through 1260,290 of the 1670 x 942 bus picture. */
 .stage:is([data-scene="bus"], [data-scene="market"], [data-scene="phone"]) .scene__bg { object-fit: fill; }
+
+/* The scene videos (bus and market): the learner asking, the reply. Each video is
+   lined up with its scene picture (scripts/make-scene-videos.mjs), so it lies
+   over it like the picture coming alive. It shows from its first frame until the
+   line is over, then fades back to the picture; meanwhile the talking-face
+   layers, which belong to the still picture, step aside. */
+.scene__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.stage.has-video .scene__video {
+  opacity: 1;
+  transition-duration: 0.15s;
+}
+.stage.has-video .scene__actors > :not(.actor--layered) {
+  opacity: 0;
+  transition-duration: 0.15s;
+}
 .bus-conductor {
   position: absolute;
   left: calc(1110 / 1670 * 100%);

@@ -28,9 +28,7 @@ export const FILES = {
   ],
   "audio": [
     "bus-ask-again.mp3",
-    "bus-clear.mp3",
     "bus-context.mp3",
-    "bus-unclear.mp3",
     "feedback-ask.mp3",
     "feedback-guess.mp3",
     "intro-1.mp3",
@@ -38,9 +36,7 @@ export const FILES = {
     "intro-3.mp3",
     "intro-4.mp3",
     "market-ask-again.mp3",
-    "market-clear.mp3",
     "market-context.mp3",
-    "market-unclear.mp3",
     "phone-ask-again.mp3",
     "phone-clear.mp3",
     "phone-context.mp3",
@@ -48,18 +44,14 @@ export const FILES = {
     "wrap.mp3"
   ],
   "cues": [
-    "bus-clear.json",
     "bus-context.json",
-    "bus-unclear.json",
     "feedback-ask.json",
     "feedback-guess.json",
     "intro-1.json",
     "intro-2.json",
     "intro-3.json",
     "intro-4.json",
-    "market-clear.json",
     "market-context.json",
-    "market-unclear.json",
     "phone-ask-again.json",
     "phone-clear.json",
     "phone-context.json",
@@ -67,14 +59,11 @@ export const FILES = {
     "wrap.json"
   ],
   "stage2Audio": [
-    "ananya-ask.mp3",
     "ask.mp3",
     "closing.mp3",
     "guess.mp3",
     "intro.mp3",
-    "next.mp3",
-    "senior-clear.mp3",
-    "senior-fast.mp3"
+    "next.mp3"
   ],
   "stage2Cues": [
     "ask.json",
@@ -112,25 +101,38 @@ export const FILES = {
     "ok-j5.mp3",
     "ok-rooms.mp3",
     "ok-start.mp3"
+  ],
+  "video": [
+    "bus-clear.mp4",
+    "bus-question.mp4",
+    "bus-unclear.mp4",
+    "market-clear.mp4",
+    "market-question.mp4",
+    "market-unclear.mp4"
+  ],
+  "stage2Video": [
+    "ananya-ask.mp4",
+    "senior-clear.mp4",
+    "senior-fast.mp4"
   ]
 };
 
-// When the senior's gestures happen in Stage 2 (seconds into each clip).
+// When the senior's words come in Stage 2 (seconds into each video), for his captions and arrows.
 export const STAGE2_GESTURES = {
   "fast": {
-    "registration": 0.9,
-    "room": 2.68,
-    "straight": 3.67,
-    "left": 4.23,
-    "leftWord": 4.64,
-    "right": 5.21,
-    "duration": 6.55
+    "registration": 1.02,
+    "room": 2.9,
+    "straight": 3.7,
+    "left": 4.34,
+    "leftWord": 4.76,
+    "right": 5.26,
+    "duration": 6.242
   },
   "clear": {
-    "registration": 0.12,
-    "straight": 2.77,
-    "left": 3.67,
-    "right": 5.04
+    "registration": 0.48,
+    "straight": 2.84,
+    "left": 3.78,
+    "right": 5.06
   }
 };
 

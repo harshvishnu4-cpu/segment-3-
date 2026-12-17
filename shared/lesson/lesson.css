@@ -1499,6 +1499,7 @@
    Segment 5's look (createLesson({ look: 'seg5' }), class .lk--seg5, on top of
    .lk--formats): the screens of segment-5-reading.vercel.app, at 1280 × 720.
      content 1020 wide, centred (x 130); header 64 (y 24), no stage icon
+     (other windows: Segment 5's margins and big-screen zoom, see --s5-side and --uz)
      the question bar under it (y 95, 55 high): white, a 6 px blue left edge
      content from y 170 (y 95 when there is no question bar) down to y 618
      what you look at on the left, where you answer on the right (.lk-g1: 1.2 : 1, gap 18)
@@ -1519,12 +1520,63 @@
   --s5-fab: 0 1px 2px rgba(16, 24, 40, 0.06), 0 6px 16px -4px rgba(16, 24, 40, 0.22);
   --s5-pic: 0 18px 36px -22px rgba(14, 26, 64, 0.55);
   --s5-cap: 0 0 0 1px rgba(14, 26, 64, 0.06), 0 14px 30px -14px rgba(14, 26, 64, 0.55);
+  /* Segment 5's side margins: 120 px, 9.375% of the window on narrower ones (96 px at 1024) */
+  --s5-side: min(120px, 9.375vw);
+  /* how far a story picture may reach into them: to 20 px from the frame's edge */
+  --s5-wide: max(0px, var(--s5-side) - 20px);
+  /* from the header's bottom edge to the content (20 px under the header's buttons) */
+  --s5-headgap: calc(7px * var(--uz, 1));
+  /* Swiftee on the feedback sheet: 102 px at 1280 wide */
+  --s5-sw: max(86px, 8vw);
   overflow: hidden;
 }
-/* the content column: 1020 wide; 92 px under it for the corner buttons and the feedback sheet */
+/* big screens: Swiftee and the feedback words grow with the window too */
+html.lk-uz .lk--seg5 {
+  --s5-sw: calc(100px * var(--uz));
+}
+html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
+  font-size: calc(19.8px * var(--uz));
+}
+/* the content column: the frame less the side margins (1020 wide at 1280);
+   92 px under it for the corner buttons and the feedback sheet */
 .lk--seg5 .lk-panel {
-  gap: 7px;
-  padding: 14px max(20px, calc((100% - 1020px) / 2)) 92px;
+  gap: calc(7px * var(--uz, 1));
+  padding: 14px var(--s5-side) 92px;
+}
+/* Big screens (Segment 5's --uz, set by lesson.js): the header, the question
+   bar and the cards grow with the window, as Segment 5's do; the side margins
+   stay 120 px. The story pictures size themselves to the space instead. */
+.lk--seg5 .lk-bar,
+.lk--seg5 .lk-instr {
+  zoom: var(--uz, 1);
+}
+.lk--seg5 .lk-body > [data-layout='question'],
+.lk--seg5 .lk-body > [data-layout='speak'] {
+  zoom: var(--uz, 1);
+  container-type: size; /* the cards' cq units: this box, in its own (zoomed) pixels */
+}
+/* a story picture (the scene alone) may reach into the side margins */
+.lk--seg5 .lk-body:has(> [data-layout='scene']) {
+  margin-inline: calc(-1 * var(--s5-wide));
+}
+/* windows taller than 820 (Segment 5's buttons are 38 only on shorter ones):
+   42 px header buttons and a bigger title; still 20 px from the buttons to what is under them */
+@media (min-height: 821px) and (min-width: 761px) {
+  .lk--seg5 {
+    --s5-headgap: calc(9px * var(--uz, 1));
+  }
+  .lk--seg5 .lk-bar .lk-iconbtn {
+    width: 42px;
+    height: 42px;
+  }
+  .lk--seg5 .lk-title {
+    font-size: clamp(calc(var(--lf-rem) * 1.5), calc(var(--lf-rem) * 1.1 + 1vw), calc(var(--lf-rem) * 2));
+    line-height: 1.15;
+  }
+  /* 20 px under the buttons, or under the title once it is the taller (very wide windows) */
+  .lk--seg5 .lk-bar {
+    margin-bottom: max(2px, calc(clamp(calc(var(--lf-rem) * 1.5), calc(var(--lf-rem) * 1.1 + 1vw), calc(var(--lf-rem) * 2)) * 0.575 - 19px));
+  }
 }
 
 /* ---------- header ---------- */
@@ -1814,7 +1866,7 @@
   width: auto;
   min-height: 66px;
   gap: 12px;
-  padding: 16px max(20px, calc((100% - 20px - 1020px) / 2));
+  padding: 16px var(--s5-side); /* Segment 5's: the side margins, at every size */
   border-radius: 18px;
   background: var(--s5-good-bg);
   box-shadow: 0 2px 6px rgba(16, 24, 40, 0.08), 0 18px 40px -12px rgba(16, 24, 40, 0.25);
@@ -1874,20 +1926,20 @@
   position: absolute;
   left: 16px;
   bottom: 0;
-  width: 102px;
-  height: 102px;
+  width: var(--s5-sw, 102px);
+  height: var(--s5-sw, 102px);
   display: none;
   pointer-events: none;
 }
 .lk.lk--seg5 > .lk-fb.has-sw {
-  padding-left: max(122px, calc((100% - 20px - 1020px) / 2 + 12px));
+  padding-left: calc(var(--s5-sw, 102px) + 30px);
 }
 .lk.lk--seg5 > .lk-fb.has-sw .lk-fb__sw {
   display: block;
 }
 .lk.lk--seg5 > .lk-fb .lk-fb__text {
   color: var(--s5-text);
-  font-size: calc(var(--lf-rem) * 1.176);
+  font-size: clamp(18px, 1.55vw, 22px); /* Segment 5's: 19.8 px at 1280 wide */
   font-weight: 500;
   line-height: 1.35;
 }
@@ -1960,31 +2012,281 @@
 .lk--seg5.lk--toast .lk-partnav {
   translate: 0 -76px;
 }
+/* big screens: the sheet's words are bigger, so the sheet is taller (one line: 26.7 px × --uz high) */
+html.lk-uz .lk--seg5.lk--toast .lk-mute,
+html.lk-uz .lk--seg5.lk--toast .lk-partnav {
+  translate: 0 calc(-10px - max(66px, 26.73px * var(--uz) + 32px));
+}
+/* With a "Jump to" list button in the bottom-left corner (Segment 5's; here the
+   dev menu's, html.lk-has-jump), the sound button sits above it. */
+html.lk-has-jump .lk-mute {
+  bottom: 76px;
+}
+
+/* ---------- Segment 5's later changes (live site of 16 December 2026, 11:05) ---------- */
+/* the caption under a picture card: small and grey, so the question and the options lead */
+.lk--seg5 .lk-pic__cap {
+  color: #6a7080;
+  font-size: clamp(14px, 1.1vw, 16px);
+  font-weight: 500;
+}
+/* the header's Listen stays white while a line plays (Segment 5 marks the words instead) */
+.lk--seg5 .lk-iconbtn.lk-listen.is-on {
+  background: #fff;
+  color: inherit;
+}
+.lk--seg5 .lk-iconbtn.lk-listen.is-on:hover:not(:disabled) {
+  background: #e9edf8;
+}
+
+/* ---------- the speaking question (Segment 5's "Your Turn", question 2) ----------
+   One wide picture (.lk-speakpic) with the answer bar on its bottom edge: the
+   line to say, the recording time, the big mic. Under it a row (.lk-speakrow):
+   what to do on the left, Optional and the buttons on the right. */
+.lk--seg5 .lk-speakpic {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 18px 36px -22px rgb(14 26 64 / 0.55);
+}
+.lk--seg5 .lk-speakpic::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 7; /* over the picture, under the bar */
+  height: 38%;
+  background: linear-gradient(to top, rgb(14 26 64 / 0.45), rgb(14 26 64 / 0));
+  pointer-events: none;
+}
+.lk--seg5 .lk-ansbar {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  width: min(720px, calc(100% - 48px));
+  height: 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 84px 0 24px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 10px 28px -12px rgb(14 26 64 / 0.5);
+  text-align: left;
+  transition: box-shadow 0.15s ease;
+}
+.lk--seg5 .lk-ansbar[hidden] {
+  display: none;
+}
+.lk--seg5 .lk-ansbar.is-rec {
+  box-shadow: 0 0 0 3px var(--s5-accent), 0 10px 28px -12px rgb(14 26 64 / 0.5);
+}
+.lk-ansbar__words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.lk-ansbar__label {
+  margin: 0;
+  color: #6a7080;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.lk-ansbar__text {
+  margin: 0;
+  overflow: hidden;
+  color: var(--s5-ink, #0e1a40);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lk-ansbar__time {
+  flex: none;
+  color: var(--s5-ink, #0e1a40);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lk-ansbar__time[hidden] {
+  display: none;
+}
+.lk--seg5 .lk-ansmic {
+  position: absolute;
+  top: 50%;
+  right: -2px;
+  translate: 0 -50%;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--s5-ink, #0e1a40);
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgb(14 26 64 / 0.6);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.lk--seg5 .lk-ansmic:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+.lk--seg5 .lk-ansmic:focus-visible {
+  outline: 3px solid var(--s5-accent);
+  outline-offset: 2px;
+}
+.lk--seg5 .lk-ansmic:disabled {
+  background: #c9ced8;
+  cursor: default;
+}
+.lk--seg5 .lk-ansmic svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.lk--seg5 .lk-ansmic.is-recording {
+  background: linear-gradient(135deg, #4c8df0, #6b4bd3 55%, #d33f7d);
+}
+.lk-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+}
+.lk-wave i {
+  display: block;
+  width: 3px;
+  height: 30%;
+  border-radius: 2px;
+  background: #fff;
+  animation: lk-wave 1s ease-in-out infinite;
+}
+.lk-wave i:nth-child(2n) {
+  animation-delay: -0.3s;
+}
+.lk-wave i:nth-child(3n) {
+  animation-delay: -0.6s;
+}
+.lk-wave i:nth-child(4n) {
+  animation-delay: -0.15s;
+}
+@keyframes lk-wave {
+  0%,
+  100% {
+    height: 25%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+.lk--seg5 .lk-speakrow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.lk--seg5 .lk-speakrow__note {
+  max-width: none;
+  margin: 0 auto 0 0;
+  color: #6a7080;
+  font-size: clamp(14px, 1.1vw, 16px);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.lk--seg5 .lk-optnote {
+  margin: 0 4px 0 0;
+  color: #a4a9b4;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 700px), (max-height: 560px) {
+  .lk--seg5 .lk-ansbar {
+    bottom: 14px;
+    width: calc(100% - 28px);
+    height: 52px;
+    padding: 0 64px 0 18px;
+  }
+  .lk-ansbar__text {
+    font-size: 16px;
+  }
+  .lk--seg5 .lk-ansmic {
+    width: 58px;
+    height: 58px;
+  }
+  .lk--seg5 .lk-speakrow {
+    flex-wrap: wrap;
+  }
+  .lk--seg5 .lk-speakrow__note {
+    flex: 1 0 100%;
+  }
+}
+/* a phone held sideways: one row, the words beside the buttons */
+@media (max-height: 560px) and (min-width: 701px) {
+  .lk--seg5 .lk-speakrow {
+    flex-wrap: nowrap;
+  }
+  .lk--seg5 .lk-speakrow__note {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk-wave i {
+    animation: none;
+    height: 60%;
+  }
+}
 
 /* ---------- the opening: the narrator big on the left, the picture on the right ---------- */
 .lk--seg5 .lk-open {
-  top: calc(14px + 64px); /* from the header's bottom edge: nothing of the stage shows above */
+  top: calc(14px + 64px * var(--uz, 1)); /* from the header's bottom edge: nothing of the stage shows above */
   right: 0;
   bottom: 0;
   left: 0;
   box-shadow: none;
+  container-type: size; /* the frame below is measured from this box */
+}
+/* Segment 5's opening frame: the box a story picture takes (16:9, as large as
+   the space under the header allows, 20 px from the frame's sides, 92 px from
+   its foot). The picture is the frame's right 60%, 5% under its top; her words
+   5% under the picture. The narrator stands on the frame's foot in the middle
+   of the room left of the picture. So all of it moves and grows with the window
+   as Segment 5's does. (cq: the .lk-open box) */
+.lk--seg5 .lk-open > * {
+  --ow: calc(100cqw - 40px);
+  --oh: calc(100cqh - var(--s5-headgap) - 92px);
+  --fw: min(var(--ow), (var(--oh) - 5px * var(--uz, 1)) * 16 / 9);
+  --fh: calc(var(--fw) * 9 / 16);
+  --pic-x: calc(20px + (var(--ow) - var(--fw)) / 2 + var(--fw) * 0.4);
 }
 .lk--seg5 .lk-open__guide {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 2.4%;
-  width: 32.2%;
+  left: 0;
+  width: var(--pic-x);
   height: auto;
   aspect-ratio: auto;
   translate: none;
   container-type: size;
   animation: lk5-nar-in 0.6s cubic-bezier(0.2, 1.1, 0.4, 1) both;
 }
+/* as tall as the room left of the picture is wide (a little more), at most 86% of the height */
 .lk--seg5 .lk-open .lk-open__guide > * {
   left: 50%;
   bottom: 0;
-  height: min(86cqh, 128cqw);
+  height: min(86cqh, 109cqw);
   transform: translateX(-50%);
 }
 @keyframes lk5-nar-in {
@@ -1995,16 +2297,16 @@
 }
 .lk--seg5 .lk-open__main {
   position: absolute;
-  top: 35px;
-  bottom: 0;
-  left: 42.7%;
+  top: calc(var(--s5-headgap) + (var(--oh) - var(--fh)) / 2 + var(--fh) * 0.05);
+  bottom: auto;
+  left: var(--pic-x);
   right: auto;
-  width: 44%;
+  width: calc(var(--fw) * 0.6);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 22px;
+  gap: calc(var(--fh) * 0.05);
   padding: 0;
   container-type: normal;
 }
@@ -2024,7 +2326,7 @@
   max-width: 100%;
   min-height: 2.8em;
   color: var(--lk-navy);
-  font-size: calc(var(--lf-rem) * 1.403);
+  font-size: clamp(18px, 1.85vw, 28px); /* Segment 5's: 23.7 px at 1280 wide */
   font-weight: 500;
   line-height: 1.45;
 }
@@ -2078,6 +2380,10 @@
 
 /* ---------- small screens ---------- */
 @media (max-width: 760px), (max-height: 560px) {
+  .lk--seg5 {
+    --s5-side: 12px;
+    --s5-sw: 72px;
+  }
   .lk--seg5 .lk-panel {
     padding: 6px 12px 62px;
   }
@@ -2124,6 +2430,10 @@
   .lk--seg5.lk--toast .lk-partnav {
     translate: 0 -62px;
   }
+  html.lk-has-jump .lk-mute {
+    bottom: 12px;
+    left: 60px; /* beside the list button: above it, it would cover the page */
+  }
   .lk--seg5 .lk-opt {
     padding: 8px 12px;
     font-size: 16px;
@@ -2141,7 +2451,16 @@
   /* little height: the picture is only as tall as leaves room for her words and Start */
   .lk--seg5 .lk-open__main {
     top: 10px;
+    left: 42.7%;
+    width: 44%;
     gap: 10px;
+  }
+  .lk--seg5 .lk-open__guide {
+    left: 2.4%;
+    width: 32.2%;
+  }
+  .lk--seg5 .lk-open .lk-open__guide > * {
+    height: min(86cqh, 128cqw);
   }
   .lk--seg5 .lk-open__main > * {
     flex-shrink: 0;
@@ -2169,6 +2488,9 @@
     width: 70%;
     height: 45%;
     translate: -50% 0;
+  }
+  .lk--seg5 .lk-open .lk-open__guide > * {
+    height: min(86cqh, 128cqw);
   }
 }
 @media (prefers-reduced-motion: reduce) {

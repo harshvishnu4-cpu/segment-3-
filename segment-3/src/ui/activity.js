@@ -14,6 +14,12 @@
 // one sentence at a time. Back (and the previous part button) goes to the
 // previous screen; on the opening, Back leaves for the learning path.
 //
+// On the bus and at the market the dialogue is video (17 December 2026): after
+// the narrator, the learner in the scene asks, then the reply comes (fast in the
+// noise; clearly after the learner has asked again). Each video plays over the
+// scene picture it was made from, lined up with it, and fades back to it when
+// the line is over. The phone scene's faces in the picture still talk.
+//
 // Screens move on by themselves once their line has been heard (or, without
 // sound, read). The only buttons inside the stage are Tap to listen / Start on
 // the first screen, the rehearsal's mic, "Hear my try" and Done, and the way out
@@ -44,7 +50,7 @@ import * as Motion from './motion.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { WORD_TIMES } from '../data/word-times.js';
 import { swiftee } from '../../../shared/lesson/swiftee.js';
-import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
+import { createLesson, readTime, LK_WAVE, micClock } from '../../../shared/lesson/lesson.js';
 
 const COVER_TITLES = { bus: 'On the bus', market: 'At the market', phone: 'On the phone', wrap: 'Wrap-up' };
 const CONTEXT_EXIT_MS = 650; // keep in step with context-guide-leave in main.css
@@ -63,6 +69,7 @@ const BODY = `
   <div class="scene" data-ref="scene" aria-hidden="true">
     <img class="scene__bg" data-ref="bg" alt="" draggable="false">
     <img class="scene__bg scene__bg--puzzled" data-ref="bgPuzzled" alt="" draggable="false">
+    <video class="scene__video" data-ref="video" playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
     <div class="scene__actors" data-ref="actors"></div>
   </div>
 
@@ -76,7 +83,7 @@ const BODY = `
     <span class="hero-start__disc"><span class="hero-start__ring" data-ref="startRing"></span>${icons.play}</span><span>Start</span>
   </button>
 
-  <div class="bubble bubble--learner" data-ref="learnerBubble" data-anim="bubble" hidden><p>${PHRASE}</p></div>
+  <div class="bubble bubble--learner" data-ref="learnerBubble" data-anim="bubble" hidden><p data-ref="learnerText">${PHRASE}</p></div>
   <div class="bubble bubble--reply" data-ref="replyBubble" data-anim="bubble" hidden><p data-ref="replyText"></p></div>
 
   <div class="listen-chip" data-ref="listenChip" data-anim="rise" hidden>
@@ -104,6 +111,11 @@ const BODY = `
   <div class="sr-only" aria-live="polite" data-ref="live"></div>
 </div>
     <p class="lk-pic__cap" data-ref="picCap"></p>
+    <div class="lk-ansbar s1-ansbar" data-ref="saybox" data-anim="rise" hidden>
+      <div class="lk-ansbar__words"><p class="lk-ansbar__text">“${PHRASE}”</p></div>
+      <span class="lk-ansbar__time" data-ref="micTime" hidden>00:00</span>
+      <button type="button" class="lk-ansmic" data-ref="mic">${icons.mic}</button>
+    </div>
   </div>
   <div class="lk-qcard s1-answers" data-ref="answers" data-anim="card" hidden>
     <p class="lk-q s1-q" data-lk-instr hidden></p>
@@ -115,17 +127,11 @@ const BODY = `
       </div>
       <p class="sr-only" id="s1-question">${QUESTION}</p>
     </div>
-    <div class="s1-say" data-ref="rehearsal" hidden>
-      <p class="lk-help s1-status" data-ref="micStatus" aria-live="polite"></p>
-      <div class="s1-saybox">
-        <p class="s1-saybox__phrase">“${PHRASE}”</p>
-        <button type="button" class="s1-mic" data-ref="mic">${icons.mic}</button>
-      </div>
-      <div class="s1-say__actions">
-        <small class="s1-say__note">Optional</small>
-        <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
-        <button type="button" class="lk-btn" data-ref="primary" hidden><span>Done</span></button>
-      </div>
+    <div class="s1-say lk-speakrow" data-ref="rehearsal" hidden>
+      <p class="lk-speakrow__note s1-status" data-ref="micStatus" aria-live="polite"></p>
+      <small class="lk-optnote">Optional</small>
+      <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
+      <button type="button" class="lk-btn" data-ref="primary" hidden><span>Done</span></button>
     </div>
   </div>
 </div>`;
@@ -210,9 +216,16 @@ export function createActivity(root, config = {}) {
   };
   let narratorFailed = false;
   let narratorReady = false;
+  // A line with a video (the bus and the market: the learner asking, the reply)
+  // plays in the video layer over the scene picture. The videos are lined up
+  // with the picture, so it comes alive in place; the talking-face layers wait
+  // under it meanwhile (CSS: .has-video).
   const audio = new AudioManager({ narrator, conductor, shopkeeper,
-    learner: phoneActors.learner.rig, friend: phoneActors.friend.rig, narratorCues: config.narratorCues, sources: config.audioSources || {}, clips: CLIPS, allowTts: config.tts !== false });
+    learner: phoneActors.learner.rig, friend: phoneActors.friend.rig, narratorCues: config.narratorCues, sources: config.audioSources || {},
+    videos: config.videoSources || {}, video: { el: r.video, show: (on) => stage.classList.toggle('has-video', on) },
+    clips: CLIPS, allowTts: config.tts !== false });
   const mic = new MicManager({ onChange: onMicChange });
+  const recClock = micClock(r.micTime); // the recording time in the answer bar
 
   let state = initialState();
   let run = 0; // identifies the current playback sequence
@@ -548,7 +561,12 @@ export function createActivity(root, config = {}) {
       case P.CONTEXT:
         return { ids: [`${id}-context`], onDone: () => send({ type: 'CONTEXT_DONE' }) };
       case P.LISTENING:
-        return { ids: [`${id}-unclear`], onDone: () => send({ type: 'LISTEN_DONE' }) };
+        // the learner asks (bus, market), then the reply the learner cannot catch
+        return {
+          ids: audio.hasFile(`${id}-question`) ? [`${id}-question`, `${id}-unclear`] : [`${id}-unclear`],
+          gaps: { [`${id}-question`]: 450 },
+          onDone: () => send({ type: 'LISTEN_DONE' }),
+        };
       case P.DECISION:
         return { ids: [`${id}-unclear`] }; // Listen only; the question waits for a choice
       case P.FEEDBACK:
@@ -814,6 +832,7 @@ export function createActivity(root, config = {}) {
       r.bgPuzzled.src = illustration.puzzled;
       r.actors.replaceChildren(...illustration.characters);
       r.sceneDesc.textContent = scene.description;
+      prefetchVideos(key);
       return;
     }
     r.bg.src = resolveArt(scene.background).url;
@@ -839,6 +858,18 @@ export function createActivity(root, config = {}) {
       }),
     );
     r.sceneDesc.textContent = scene.description;
+  }
+
+  // The scene's videos are fetched while the narrator sets the scene, so the
+  // first one starts at once.
+  const prefetched = new Set();
+  function prefetchVideos(key) {
+    for (const kind of ['question', 'unclear', 'clear']) {
+      const url = config.videoSources?.[`${key}-${kind}`];
+      if (!url || prefetched.has(url)) continue;
+      prefetched.add(url);
+      fetch(url).catch(() => prefetched.delete(url));
+    }
   }
 
   // Reuse the same rig/audio element for each introduction, including context replays.
@@ -905,7 +936,7 @@ export function createActivity(root, config = {}) {
         return [`${id}-context`];
       case P.LISTENING:
       case P.DECISION:
-        return [`${id}-context`, `${id}-unclear`];
+        return [`${id}-context`, ...(CLIPS[`${id}-question`] ? [`${id}-question`] : []), `${id}-unclear`];
       case P.FEEDBACK:
         return [`feedback-${state.choice}`];
       case P.REHEARSAL:
@@ -981,12 +1012,15 @@ export function createActivity(root, config = {}) {
     lesson.setListen(Boolean(listenLine()));
     lesson.setListening(ui.playing || ui.playbackActive);
 
-    // ---- layout: the scene alone, or the scene with the question card docked at its bottom ----
+    // ---- layout: the scene alone; the question (the picture card left, the answer
+    // card right); or "say it" (Segment 5's speaking question: one wide picture
+    // with the answer bar on its bottom edge, the row of buttons under it) ----
     const saying = ph === P.REHEARSAL;
-    const layout = asking || saying ? 'question' : 'scene';
+    const layout = asking ? 'question' : saying ? 'speak' : 'scene';
     if (wrap.dataset.layout !== layout) {
       wrap.dataset.layout = layout;
-      wrap.classList.toggle('lk-g1', layout === 'question'); // Segment 5: the picture card left, the answer card right
+      wrap.classList.toggle('lk-g1', layout === 'question');
+      r.visual.classList.toggle('lk-speakpic', layout === 'speak');
     }
     const picCap = inSit ? COVER_TITLES[sit.id] : '';
     if (r.picCap.textContent !== picCap) r.picCap.textContent = picCap;
@@ -1014,7 +1048,9 @@ export function createActivity(root, config = {}) {
     show(r.doneCard, ph === P.COMPLETE);
 
     // situation screens: a small caption says who is speaking
-    show(r.listenChip, (ph === P.CONTEXT && !lesson.seg5) || ph === P.LISTENING);
+    // (while the learner in the scene asks, the question is in the learner's bubble instead)
+    const askingNow = ph === P.LISTENING && ui.playing && ui.currentClip === `${sit.id}-question`;
+    show(r.listenChip, (ph === P.CONTEXT && !lesson.seg5) || (ph === P.LISTENING && !askingNow));
     r.listenText.textContent = ph === P.CONTEXT ? 'Listen to the situation…' : `Listen to the ${sit.otherName.toLowerCase()}…`;
 
     // the choices card keeps the result up while the feedback is in the bar
@@ -1023,21 +1059,27 @@ export function createActivity(root, config = {}) {
     markChoice(r.guess, r.guessTag, picked === 'guess' ? 'wrong' : '');
     r.ask.disabled = r.guess.disabled = ph !== P.DECISION;
 
-    show(r.learnerBubble, ph === P.REHEARSAL || ph === P.CLEAR);
+    const learnerSays = askingNow ? CLIPS[ui.currentClip].text : PHRASE;
+    if (r.learnerText.textContent !== learnerSays) r.learnerText.textContent = learnerSays;
+    show(r.learnerBubble, ph === P.REHEARSAL || ph === P.CLEAR || askingNow);
     show(r.replyBubble, ph === P.CLEAR && ui.replyShown);
     r.replyText.textContent = sit.reply;
 
     // rehearsal: the speaking task keeps its mic, "Hear my try" and Done
     show(r.rehearsal, ph === P.REHEARSAL);
+    show(r.saybox, ph === P.REHEARSAL);
     show(r.primary, ph === P.REHEARSAL);
+    const recording = ph === P.REHEARSAL && mic.status === 'recording';
+    if (recording) recClock.start();
+    else recClock.stop();
+    r.saybox.classList.toggle('is-rec', recording);
     if (ph === P.REHEARSAL) {
-      const recording = mic.status === 'recording';
       r.mic.classList.toggle('is-recording', recording);
       r.mic.disabled = mic.status === 'requesting' || mic.status === 'unsupported';
       const micLabel = recording ? 'Stop recording' : 'Record yourself saying the phrase';
       if (r.mic.getAttribute('aria-label') !== micLabel) {
         r.mic.setAttribute('aria-label', micLabel);
-        r.mic.innerHTML = recording ? icons.stop : icons.mic;
+        r.mic.innerHTML = recording ? LK_WAVE : icons.mic; // recording: a moving sound wave (Segment 5's)
       }
       r.micStatus.textContent = MIC_TEXT[mic.status] || MIC_TEXT.idle;
       show(r.playback, mic.status === 'recorded' && Boolean(mic.url));
@@ -1155,6 +1197,7 @@ export function createActivity(root, config = {}) {
     stopPlayback();
     cancelRehearsalWait();
     mic.discard();
+    recClock.stop();
     audio.destroy();
     narrator.destroy();
     conductor.destroy();

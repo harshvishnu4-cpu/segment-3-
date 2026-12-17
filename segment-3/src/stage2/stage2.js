@@ -23,6 +23,9 @@
 //             Done, or a finished recording, -> partB (S06) -> closing (S07)
 //   closing: Continue -> host callback / URL, or the "Well done" screen `next` (S08)
 //   Listen replays the current line; on Part B it restarts at Ananya's question.
+// The Senior's two lines and Ananya's question are videos (17 December 2026):
+// they play over the corridor picture (lined up with it) and fade back to the
+// picture when the line is over. The arrows and the captions follow his words.
 // Host integration (optional): window.lessonConfig = { nextActivityUrl: null, onComplete: null }
 // Development switches: ?limit=20 sets the stage timer in seconds; ?read=300
 // shortens how long feedback stays before the story moves on.
@@ -34,7 +37,7 @@ import { markDone, COVER_KEY, STAGES } from '../path/stages.js';
 import { WORD_TIMES } from '../data/word-times.js';
 import { swiftee } from '../../../shared/lesson/swiftee.js';
 import { MicManager } from '../core/micManager.js';
-import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
+import { createLesson, readTime, LK_WAVE, micClock } from '../../../shared/lesson/lesson.js';
 import { TITLE, TIMING, LINES, NARRATOR_CLIPS, PHRASE, PROMPT, INSTRUCTION, FEEDBACK, HINT, SHOWN, HANDOFF, PART_A_CAPTIONS, PART_B_CAPTIONS, MIC_TEXT } from './content.js';
 import { urls, STAGE2_GESTURES } from '../core/manifest.js';
 
@@ -48,6 +51,7 @@ const clearGestures = STAGE2_GESTURES.clear;
 const AUDIO = urls('stage2Audio', 'audio/stage2/');
 const CUES = urls('stage2Cues', 'audio/stage2/');
 const ART = urls('stage2Art', 'art/stage2/');
+const VIDEO = urls('stage2Video', 'video/stage2/'); // senior-fast, senior-clear, ananya-ask
 const bgNarrator = urls('art', 'art/')['bg-narrator'];
 // Corridor pictures: the senior talking, pointing left, gesturing right, and Ananya asking again.
 const BG = { narrator: bgNarrator, corridor: ART.talk, left: ART.left, right: ART.right, asks: ART.asks, wrong: ART['wrong-way'] };
@@ -105,6 +109,7 @@ lesson.body.innerHTML = `
           <div class="s4-split__half s4-split__half--senior"></div>
           <div class="s4-split__half s4-split__half--ananya"></div>
         </div>
+        <video class="s4-video" data-ref="video" playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
       </div>
 
       <div class="hud hud--top-right">
@@ -141,6 +146,11 @@ lesson.body.innerHTML = `
       <div class="s4-progress" aria-hidden="true"><i data-ref="bar"></i></div>
     </div>
     <p class="lk-pic__cap" data-ref="picCap"></p>
+    <div class="lk-ansbar s2-ansbar" data-ref="saybox" data-anim="rise" hidden>
+      <div class="lk-ansbar__words"><p class="lk-ansbar__label">Say it like Ananya</p><p class="lk-ansbar__text" data-ref="phrase">“${PHRASE}”</p></div>
+      <span class="lk-ansbar__time" data-ref="micTime" hidden>00:00</span>
+      <button type="button" class="lk-ansmic" data-ref="mic" aria-label="Record yourself saying the phrase">${icons.mic}</button>
+    </div>
   </div>
 
   <div class="s2-answers lk-qcard" data-ref="answers" hidden>
@@ -152,18 +162,11 @@ lesson.body.innerHTML = `
         <button type="button" class="lk-opt s2-choice" data-ref="ask" data-choice="ask"><span class="lk-opt__key" aria-hidden="true">B</span><span class="s2-choice__word">Ask again</span></button>
       </div>
     </div>
-    <div class="s2-practice" data-ref="rehearsal" hidden>
-      <p class="lk-help s2-status" data-ref="micStatus" aria-live="polite"></p>
-      <div class="s2-saybox">
-        <p class="s2-saybox__label">Say it like Ananya</p>
-        <p class="s2-phrase" data-ref="phrase">“${PHRASE}”</p>
-        <button type="button" class="s2-mic" data-ref="mic" aria-label="Record yourself saying the phrase">${icons.mic}</button>
-      </div>
-      <div class="s2-practice__actions">
-        <small class="s2-practice__note">Optional</small>
-        <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
-        <button type="button" class="lk-btn" data-ref="done"><span>Done</span></button>
-      </div>
+    <div class="s2-practice lk-speakrow" data-ref="rehearsal" hidden>
+      <p class="lk-speakrow__note s2-status" data-ref="micStatus" aria-live="polite"></p>
+      <small class="lk-optnote">Optional</small>
+      <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
+      <button type="button" class="lk-btn" data-ref="done"><span>Done</span></button>
     </div>
   </div>
 </div>`;
@@ -207,6 +210,9 @@ let captionsOn = true;
 function stopAudio() {
   own.pause();
   own.onended = own.onerror = own.ontimeupdate = null;
+  r.video.pause();
+  r.video.onended = r.video.onerror = r.video.ontimeupdate = r.video.onplaying = null;
+  stage.classList.remove('has-video'); // (fades back to the picture)
   try {
     rig?.stop();
   } catch {
@@ -259,6 +265,28 @@ function play(id, { onTime, captionId = id } = {}) {
       }
       resolve(ok && my === run);
     };
+    if (VIDEO[id]) {
+      // the character says the line on screen; seen from its first frame until the line is over
+      const v = r.video;
+      current = v;
+      v.onplaying = () => {
+        if (my === run && current === v) stage.classList.add('has-video');
+      };
+      const end = (ok) => {
+        if (my === run) stage.classList.remove('has-video');
+        done(ok);
+      };
+      v.onended = () => end(true);
+      v.onerror = () => end(true); // a missing file never blocks the story
+      v.ontimeupdate = () => onTime?.(v.currentTime);
+      if (v.getAttribute('src') !== VIDEO[id]) v.src = VIDEO[id];
+      else v.currentTime = 0;
+      v.play().catch((err) => {
+        if (err?.name === 'NotAllowedError') needGesture();
+        end(false);
+      });
+      return;
+    }
     const useRig = rig?.loaded && NARRATOR_CLIPS.includes(id);
     if (useRig) {
       current = rig.audio;
@@ -370,8 +398,11 @@ function showAllNarratorWords() {
   r.narratorText.querySelectorAll('.is-ahead').forEach((sp) => sp.classList.remove('is-ahead'));
 }
 // The split screen: the Senior and Ananya side by side, her question in a bubble.
+// With Ananya's video the video shows the two of them instead (it starts close
+// on them and ends on the asking picture), so the split screen stays away and
+// only her bubble comes.
 function split(on, asking = false) {
-  r.split.hidden = !on;
+  r.split.hidden = !on || Boolean(VIDEO['ananya-ask']);
   if (!on || !asking) show(r.splitBubble, false);
   if (on && asking) show(r.splitBubble, true);
 }
@@ -389,15 +420,15 @@ function markChoices({ wrong = null, right = null, locked = false } = {}) {
   // after a second guess the answer is shown: "Ask again" gets a dashed green edge
   r.ask.classList.toggle('is-answer', guessAttempts >= 2 && right !== 'ask');
 }
-// The senior's gestures follow his words: at each time the picture changes
-// to that pose and the matching arrow pops in beside him.
+// The senior's gestures follow his words: at each time the matching arrow pops
+// in beside him (and, without his videos, the picture changes to that pose).
 function gestureTrack(times) {
   let step = -1;
   return (t) => {
     while (step + 1 < GESTURES.length && t >= times[GESTURES[step + 1][0]]) {
       step += 1;
       const [dir, bg] = GESTURES[step];
-      setBg(bg, 0.18);
+      if (!VIDEO['senior-fast']) setBg(bg, 0.18);
       r.arrow.innerHTML = ARROWS[dir];
       r.arrow.dataset.dir = dir;
       r.arrow.hidden = true;
@@ -427,8 +458,15 @@ function clearScene() {
 function frameFor(name) {
   const docked = DOCKED.has(name);
   r.wrap.dataset.scene = name;
-  r.wrap.dataset.layout = docked ? 'question' : 'scene';
-  r.wrap.classList.toggle('lk-g1', docked); // the picture card left, the answer card right
+  // the choice: the picture card left, the answer card right (grid G1); the
+  // practice: Segment 5's speaking question (one wide picture with the answer
+  // bar on its bottom edge, the row of buttons under it)
+  const layout = CHOICE.has(name) ? 'question' : name === 'practise' ? 'speak' : 'scene';
+  r.wrap.dataset.layout = layout;
+  r.wrap.classList.toggle('lk-g1', layout === 'question');
+  r.visual.classList.toggle('lk-speakpic', layout === 'speak');
+  show(r.saybox, layout === 'speak');
+  if (layout !== 'speak') recClock.stop();
   r.picCap.textContent = name === 'practise' ? 'Ananya asks again' : docked ? 'In the corridor at 10:00' : '';
   r.answers.hidden = !docked;
   lesson.setNav({ prev: name !== 'intro', next: Boolean(AFTER[name]) });
@@ -470,6 +508,7 @@ let timerDone = false; // the timer stops for good at the closing
 
 // ---------- practice: say the phrase (local only, same as Stage 1) ----------
 const mic = new MicManager({ onChange: renderMic });
+const recClock = micClock(r.micTime); // the recording time in the answer bar
 let moveOn = null; // after a recording the story moves on by itself
 function cancelMoveOn() {
   moveOn?.();
@@ -490,10 +529,13 @@ function renderMic() {
   const recording = status === 'recording';
   r.mic.classList.toggle('is-recording', recording);
   r.mic.disabled = status === 'requesting' || status === 'unsupported';
+  r.saybox.classList.toggle('is-rec', recording);
+  if (recording) recClock.start();
+  else recClock.stop();
   const label = recording ? 'Stop recording' : 'Record yourself saying the phrase';
   if (r.mic.getAttribute('aria-label') !== label) {
     r.mic.setAttribute('aria-label', label);
-    r.mic.innerHTML = recording ? icons.stop : icons.mic;
+    r.mic.innerHTML = recording ? LK_WAVE : icons.mic; // recording: a moving sound wave (Segment 5's)
   }
   r.micStatus.textContent = MIC_TEXT[status] || MIC_TEXT.idle;
   show(r.playback, status === 'recorded' && Boolean(mic.url));
@@ -754,7 +796,7 @@ async function replayFast() {
   await wait(400);
   if (my !== run || scene !== 'decision') return;
   show(r.arrow, false);
-  setBg('corridor');
+  setBg('asks'); // she is still puzzled: the choice is still open
 }
 /** Hint (after a first guess): "Ask again" glows and the brief's longer feedback goes in the bar. */
 function hint() {

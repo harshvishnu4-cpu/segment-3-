@@ -5,6 +5,11 @@
 //   RHUBARB=/path/to/rhubarb node scripts/make-stage2-audio.mjs [--force] [--mix]
 //
 // Needs ELEVENLABS_API_KEY in .env and ffmpeg. Output: src/assets/audio/stage2.
+//
+// Since 17 December 2026 the Senior's two lines and Ananya's question are videos
+// (scripts/make-scene-videos.mjs, which also writes the times of the Senior's
+// words), so this script makes only the narrator's lines now. Their earlier
+// voices and the corridor sounds stay in assets-source/audio/stage2.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -103,52 +108,10 @@ function level(id, target = -18, lead = 120, tail = 0.2) {
   ff(['-i', tmp, '-af', `volume=${gain}dB,alimiter=limit=0.89,adelay=${lead}:all=1,apad=pad_dur=${tail}`, ...MP3, join(OUT, `${id}.mp3`)]);
   rmSync(tmp, { force: true });
 }
-for (const id of Object.keys(LINES)) if (id !== 'senior-fast') level(id);
+const VIDEO_LINES = ['senior-fast', 'senior-clear', 'ananya-ask']; // now in the scene videos
+for (const id of Object.keys(LINES)) if (!VIDEO_LINES.includes(id)) level(id);
 
-// ---- Part A: fast speech over QUIET hallway ambience and a bell. The speech
-// stays audible: sound effects are kept well below the dialogue. ----
-const TEMPO = 1.12;
-const LEAD = 0.9; // the bell rings first
-const timesOf = (id, scale, lead, phrases) => {
-  const a = JSON.parse(readFileSync(join(RAW, `${id}.timing.json`), 'utf8'));
-  const text = a.characters.join('');
-  const out = {};
-  for (const [key, phrase, nth = 0] of phrases) {
-    let i = -1;
-    for (let k = 0; k <= nth; k += 1) i = text.indexOf(phrase, i + 1);
-    if (i < 0) throw new Error(`${id}: "${phrase}" not found in the spoken text`);
-    out[key] = +(a.character_start_times_seconds[i] / scale + lead).toFixed(2);
-  }
-  return out;
-};
-{
-  const tmp = join(RAW, '_fast.wav');
-  ff(['-i', raw('senior-fast'), '-af', `atempo=${TEMPO}`, tmp]);
-  const gain = (-18 - meanVolume(tmp)).toFixed(1);
-  const total = (probe(tmp) + LEAD + 0.5).toFixed(2);
-  const amb = existsSync(raw('amb-corridor')) ? ['-stream_loop', '-1', '-i', raw('amb-corridor')] : ['-f', 'lavfi', '-i', 'anoisesrc=color=pink:amplitude=0.4,bandpass=f=1100:w=1600'];
-  const bell = existsSync(raw('sfx-bell')) ? ['-i', raw('sfx-bell')] : ['-f', 'lavfi', '-t', '0.1', '-i', 'anullsrc=r=44100:cl=mono'];
-  ff([
-    '-i', tmp, ...amb, ...bell, '-filter_complex',
-    `[0]volume=${gain}dB,adelay=${LEAD * 1000}:all=1[s];` +
-      `[1]atrim=0:${total},loudnorm=I=-30:TP=-6,afade=t=in:d=0.3,afade=t=out:st=${(total - 0.3).toFixed(2)}:d=0.3[n];` +
-      `[2]loudnorm=I=-27:TP=-6,afade=t=out:st=1.2:d=0.6[b];` +
-      `[s][n][b]amix=inputs=3:duration=longest:normalize=0,alimiter=limit=0.9`,
-    '-t', total, ...MP3, join(OUT, 'senior-fast.mp3'),
-  ]);
-  rmSync(tmp, { force: true });
-  const t = timesOf('senior-fast', TEMPO, LEAD, [
-    ['registration', 'Registration'], ['room', 'Room 12'], ['straight', 'Go straight'], ['left', 'then take'], ['leftWord', 'second left'], ['right', 'and first'],
-  ]);
-  writeFileSync(join(OUT, 'senior-fast.gestures.json'), `${JSON.stringify({ ...t, duration: +total }, null, 2)}\n`);
-  console.log('Part A mixed; cue times', t);
-}
-// ---- Part B: the clear version; times for its gestures and caption phrases ----
-{
-  const t = timesOf('senior-clear', 1, 0.12, [['registration', 'Registration'], ['straight', 'Go straight'], ['left', 'then take'], ['right', 'and first']]);
-  writeFileSync(join(OUT, 'senior-clear.gestures.json'), `${JSON.stringify(t, null, 2)}\n`);
-  console.log('Part B cue times', t);
-}
+// (Part A's fast mix and the times of the Senior's words: make-scene-videos.mjs.)
 
 // ---- narrator lip-sync cues, timed against the final files ----
 for (const [id, line] of Object.entries(LINES)) {
@@ -168,4 +131,4 @@ for (const [id, line] of Object.entries(LINES)) {
   rmSync(dialog, { force: true });
 }
 console.log(haveRhubarb ? 'narrator cues written' : 'Rhubarb not found: narrator mouth will follow volume');
-for (const id of Object.keys(LINES)) console.log(`  ${id}.mp3  ${probe(join(OUT, `${id}.mp3`)).toFixed(2)} s`);
+for (const id of Object.keys(LINES)) if (!VIDEO_LINES.includes(id)) console.log(`  ${id}.mp3  ${probe(join(OUT, `${id}.mp3`)).toFixed(2)} s`);

@@ -6,6 +6,12 @@
 //   node scripts/make-character-audio.mjs --mix      # only redo the local mixes
 //
 // Needs ELEVENLABS_API_KEY in .env (never committed) and ffmpeg on the PATH.
+//
+// Since 17 December 2026 the conductor's and the market woman's lines (clear and
+// unclear) and the learners' questions on the bus and at the market are videos
+// (scripts/make-scene-videos.mjs), so this script no longer writes those files;
+// their raw takes stay in assets-source/audio. It still makes the phone lines and
+// the bus and market learners' "Sorry, could you say that again?".
 // Raw takes are kept in assets-source/audio; finished clips go to
 // src/assets/audio/<clip-id>.mp3, where the build picks them up by name.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -127,13 +133,14 @@ function levelled(input, filters, target) {
   const gain = (target - meanVolume(tmp)).toFixed(1);
   return { tmp, gain };
 }
-for (const id of ['bus-clear', 'market-clear', 'phone-clear', 'bus-ask-again', 'market-ask-again']) {
+for (const id of ['phone-clear', 'bus-ask-again', 'market-ask-again']) {
   const { tmp, gain } = levelled(raw(id), clean, -18);
   ff(['-i', tmp, '-af', `volume=${gain}dB,alimiter=limit=0.89,${pad}`, ...MP3, out(id)]);
   rmSync(tmp, { force: true });
 }
 
-// Bus and market: fast speech buried in loud ambience.
+// Bus and market: fast speech buried in loud ambience. (Not used since the
+// scene videos: make-scene-videos.mjs mixes the videos' own voices the same way.)
 function noisy(id, take, ambFile, synth) {
   const tmp = join(RAW, `_${id}-speech.wav`);
   { const l = levelled(raw(take), `${clean},atempo=1.18`, -21); ff(['-i', l.tmp, '-af', `volume=${l.gain}dB`, tmp]); rmSync(l.tmp, { force: true }); }
@@ -151,8 +158,6 @@ function noisy(id, take, ambFile, synth) {
   ]);
   return haveAmb ? 'ElevenLabs ambience' : 'synthetic noise';
 }
-const busNoise = noisy('bus', 'bus-fast', 'amb-bus', 'anoisesrc=color=brown:amplitude=0.9,lowpass=f=320,tremolo=f=11:d=0.35');
-const marketNoise = noisy('market', 'market-fast', 'amb-market', 'anoisesrc=color=pink:amplitude=0.7,bandpass=f=1100:w=1600,tremolo=f=3.1:d=0.6');
 
 // Phone: telephone band, two dropouts that swallow parts of the address, crackle.
 {
@@ -176,8 +181,8 @@ const marketNoise = noisy('market', 'market-fast', 'amb-market', 'anoisesrc=colo
 }
 
 for (const id of ['bus', 'market', 'phone']) rmSync(join(RAW, `_${id}-speech.wav`), { force: true });
-console.log(`mixed   bus-unclear (${busNoise}), market-unclear (${marketNoise}), phone-unclear (dropouts + crackle)`);
-for (const id of ['bus-unclear', 'bus-clear', 'market-unclear', 'market-clear', 'phone-unclear', 'phone-clear', 'bus-ask-again', 'market-ask-again']) {
+console.log('mixed   phone-unclear (dropouts + crackle)');
+for (const id of ['phone-unclear', 'phone-clear', 'bus-ask-again', 'market-ask-again']) {
   console.log(`  ${id}.mp3  ${duration(out(id)).toFixed(2)} s`);
 }
 
@@ -187,10 +192,6 @@ for (const id of ['bus-unclear', 'bus-clear', 'market-unclear', 'market-clear', 
 const rhubarb = process.env.RHUBARB || 'rhubarb';
 if (spawnSync(rhubarb, ['--version']).status === 0) {
   const SAID = {
-    'bus-clear': TAKES.find((t) => t.file === 'bus-clear').text,
-    'bus-unclear': TAKES.find((t) => t.file === 'bus-fast').text,
-    'market-clear': TAKES.find((t) => t.file === 'market-clear').text,
-    'market-unclear': TAKES.find((t) => t.file === 'market-fast').text,
     'phone-clear': ADDRESS,
     'phone-unclear': ADDRESS,
   };

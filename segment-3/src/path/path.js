@@ -5,8 +5,9 @@ import '../offline.js';
 import { startPath } from './path-core.js';
 import * as stages from './stages.js';
 import { swiftee } from '../../../shared/lesson/swiftee.js';
-import { isMuted, setMuted } from '../../../shared/lesson/lesson.js';
+import { isMuted, setMuted, followScreenZoom } from '../../../shared/lesson/lesson.js';
 
+followScreenZoom(); // big screens: the page grows with the window, as Segment 5's home does
 startPath(stages);
 
 // Swiftee in the marker, blinking (flapping first, as it arrives)

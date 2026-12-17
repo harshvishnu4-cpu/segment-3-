@@ -7,6 +7,8 @@ const art = urls('art', 'art/');
 const placeholders = urls('placeholders', 'placeholders/');
 
 export const audioSources = urls('audio', 'audio/');
+// the talking scene videos: { clip id: URL } (their sound is the line)
+export const videoSources = urls('video', 'video/');
 export const cueSources = urls('cues', 'audio/');
 
 export function resolveArt(name) {

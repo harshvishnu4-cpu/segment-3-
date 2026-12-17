@@ -109,6 +109,9 @@ export const CLIPS = {
     speaker: 'Narrator',
     text: 'You’re in a crowded bus. You ask the conductor, “Which is the next station?”',
   },
+  // The learner's question (on the bus and at the market: a video of the
+  // learner asking), then the reply the learner cannot catch.
+  'bus-question': { speaker: 'You', text: 'Which is the next station?' },
   'bus-unclear': {
     speaker: 'Conductor',
     note: 'fast, engine noise',
@@ -125,6 +128,7 @@ export const CLIPS = {
     speaker: 'Narrator',
     text: 'You’re in a busy market looking for a chemist. You ask a shopkeeper.',
   },
+  'market-question': { speaker: 'You', text: 'Excuse me, where is the chemist shop?' },
   'market-unclear': {
     speaker: 'Shopkeeper',
     note: 'fast, crowd noise',

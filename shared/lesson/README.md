@@ -330,7 +330,7 @@ layout. The class `lk--seg5` on the root carries every difference. Sizes at
 
 | Part | In Segment 5's look |
 |---|---|
-| Content | 1020 wide, centred (x 130); 92 px kept free under it for the corner buttons and the feedback sheet. |
+| Content | The frame less Segment 5's side margins: `min(120px, 9.375vw)` a side (`--s5-side`), so 1020 wide at 1280 (x 130), 812 at 1024; 92 px kept free under it for the corner buttons and the feedback sheet. On big screens it all grows: see "Every window size" below. |
 | Header | Back, dots, title (24.5 px / 700), Hint, Pause, Listen, **full screen**, the timer. No stage icon. During the opening: Back, title and the buttons only. |
 | Question bar | `instruction(text, say)` shows a white bar under the header (y 95, 55 high, a 6 px blue `#3557C5` left edge, radius 16, text 19.8 px / 500). With `say` ({ times, now }) each word is marked as it is read out and the bar has a blue ring. `instructionBar: false`: the stage keeps its own bar (`[data-lk-instr]`), as Stage 3 does. |
 | Grid G1 | What you look at on the left, where you answer on the right: 1.2 : 1, gap 18 (`.lk-g1.is-wide`: 1.5 : 1). `.lk-pic` / `.lk-pic__cap`: a picture card with its caption under it. |
@@ -343,3 +343,30 @@ layout. The class `lk--seg5` on the root carries every difference. Sizes at
 | Swiftee | `swiftee.js` plays the mascot's sprite sheets (copied from Segment 5 into `swiftee/`): thinking in the Hint button, reading in the "not quite" sheet, celebrating at the end of a stage, blinking on the learning path. |
 
 `speakWords`, `isMuted` and `setMuted` are also exported from `lesson.js`.
+
+**Segment 5's later changes (its live site of 16 December 2026, 11:05), applied 17 December 2026:**
+
+| Part | Now |
+|---|---|
+| Speaking question | One wide picture with the answer bar on its bottom edge, the row of buttons under it (Segment 5's "Your Turn", question 2). The page puts `.lk-speakpic` on the picture box and inside it `.lk-ansbar` (720 × 60 white pill, 24 px above the picture's bottom edge) holding `.lk-ansbar__words` (an optional `.lk-ansbar__label`, then `.lk-ansbar__text`), `.lk-ansbar__time` and the big mic `.lk-ansmic` (72 px navy, white rim). While recording: `.is-rec` on the bar (blue ring), `.is-recording` on the mic (blue-to-pink gradient) with `LK_WAVE` (a moving sound wave) in it, and `micClock(el)` counting mm:ss in the bar. Under the picture, `.lk-speakrow`: `.lk-speakrow__note` (what to do, grey 14 px) on the left, `.lk-optnote` "Optional" and the buttons on the right. Picture 1020 × 390, row 42 high, gap 16. |
+| Picture caption | `.lk-pic__cap` is small and grey (`#6A7080`, 14–16 px, 500), so the question and the options lead. |
+| Listen | Stays white while a line plays (the words being said are marked instead). |
+| List button | When a "Jump to" button sits in the bottom-left corner (`html.lk-has-jump`, set by the dev menu), the sound button sits above it (on small screens, beside it). |
+
+**Every window size (Segment 5's margins and scaling), applied 17 December 2026:**
+
+Segment 5 is drawn for 1280 × 720 and keeps the same proportions on every
+window; Segment 3 now does the same (before, it stopped at 1020 px and left wide
+margins on bigger screens and narrow ones on smaller screens).
+
+| Part | Rule |
+|---|---|
+| Side margins | `min(120px, 9.375vw)` a side (`--s5-side`): 120 px from 1280 wide up, 96 px at 1024. Small screens (≤ 760 wide or ≤ 560 high) keep 12 px. |
+| Big screens | `followScreenZoom()` (lesson.js; `createLesson` calls it for `look: 'seg5'`) sets `--uz` on `<html>` to the smaller of width / 1280 and height / 720 (1 below 1.08, at most 1.6) and the class `lk-uz` above 1; `screenZoom()` returns the number. The header and the question bar are zoomed by it, and so are the question and speaking screens (`.lk-body > [data-layout='question' / 'speak']`, which are also size containers so their cq units stay their own). The side margins stay 120 px. 1440 × 900: 1.13; 1920 × 1080: 1.5. |
+| Header | 20 px (× `--uz`) from the buttons to what is under them. Windows taller than 820: 42 px buttons and a title of `clamp(1.5rem, 1.1rem + 1vw, 2rem)` (Segment 5's), still 20 px under the buttons or the title. |
+| Story pictures | A scene alone (`[data-layout='scene']`) may reach into the side margins, to 20 px from the frame (`--s5-wide`), so a 16:9 picture is as large as the height allows (1230 × 692 at 1440 × 900). |
+| Opening | A 16:9 frame the size of a story picture; the picture is its right 60%, 5% under its top; her words 5% under the picture (`clamp(18px, 1.85vw, 28px)`); the narrator stands on the frame's foot in the middle of the room left of the picture, as tall as that room is wide (× 1.09), at most 86% of the height. |
+| Feedback sheet | 16 px and the side margins as padding; words `clamp(18px, 1.55vw, 22px)` (19.8 px × `--uz` on big screens); Swiftee `max(86px, 8vw)` (100 px × `--uz`), the words 30 px after her. The corner buttons step over the taller sheet. |
+| Learning path | Sides `clamp(40px, 9.375vw, 140px)`, the list and the chosen stage 1 : 1.2, 4% of the width either side of the divider, the titles and Start grow with the width (`3.6vw`, `4.6vw`, `2.3vw`); narrower than 1180, no picture. On big screens the whole panel is zoomed by `--uz` with the 1280 sizes (the sound button keeps its size); `path-core.js` divides its measured rail by the zoom. |
+| Stage 3 | The task bar, the hint and the moves card are zoomed with the header; the game picture fills the space unzoomed. |
+

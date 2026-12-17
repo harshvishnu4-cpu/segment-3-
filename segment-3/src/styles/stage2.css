@@ -530,6 +530,25 @@
 .s4-split[hidden] {
   display: none;
 }
+/* ---- the videos: the Senior saying the directions, Ananya asking again ----
+   Lined up with the corridor picture (scripts/make-scene-videos.mjs; Ananya's is
+   a close-up). Over the pictures and the split screen, under the arrows and the
+   bubbles; seen while the line plays, then it fades back to the picture. */
+.s4-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.stage.has-video .s4-video {
+  opacity: 1;
+  transition-duration: 0.15s;
+}
 /* each half shows one of them from the asking picture (1671 x 941): the Senior
    from pixels 349,90 and Ananya from 735,110, each 462 x 520 */
 .s4-split__half {
@@ -758,78 +777,74 @@
 .lk--seg5 .s2-answers .s2-choices {
   grid-template-columns: minmax(0, 1fr);
 }
-/* the practice: Segment 5's answer box: the phrase in a box, the mic in its corner, Done under it */
-.lk--seg5 .s2-practice {
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 12px;
-  text-align: left;
-}
-.lk--seg5 .s2-status {
-  max-width: none;
-  margin: 0;
-  color: #6a7080;
-  font-size: 14px;
-}
-.s2-saybox {
-  position: relative;
-  flex: 1;
-  min-height: 110px;
+/* the practice: Segment 5's speaking question (its later look, 16 December 2026,
+   11:05): one wide picture with the answer bar on its bottom edge ("Say it like
+   Ananya", the phrase, the recording time, the big mic), and under it the row:
+   what to do on the left, Optional, Hear my try and Done on the right. The
+   story frame fills the picture's width and shows its top part (the faces). */
+.lk--seg5 .s2[data-layout='speak'] {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 14px 64px 14px 16px;
-  border: 1px solid #e7e9ee;
-  border-radius: 16px;
-  background: #fff;
+  align-items: stretch;
+  gap: 16px;
 }
-.s2-saybox__label {
-  margin: 0;
-  color: #6a7080;
-  font-size: 14px;
-  font-weight: 500;
+.lk--seg5 .s2[data-layout='speak'] .s2-visual {
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 240px;
+  display: block;
+  container-type: size;
 }
-.lk--seg5 .s2-phrase {
-  margin: 0;
-  font-size: calc(var(--lf-rem, 16.876px) * 1.3);
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  text-wrap: balance;
-}
-.lk--seg5 .s2-mic {
+.lk--seg5 .s2[data-layout='speak'] .stage {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
-  width: 44px;
-  height: 44px;
-  padding: 11px;
-  background: var(--s5-ink);
-  box-shadow: 0 0 0 3px #fff, 0 6px 14px -6px rgba(14, 26, 64, 0.5);
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: max(100cqw, 100cqh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  box-shadow: none;
 }
-.lk--seg5 .s2-mic.is-recording,
-.lk--seg5 .s2-mic.is-recording:hover {
-  background: #e2262d;
+.lk--seg5 .s2[data-layout='speak'] .s2-answers.lk-qcard {
+  position: static;
+  flex: none;
+  width: auto;
+  min-height: 42px;
+  padding: 0;
+  translate: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
 }
-.lk--seg5 .s2-practice__actions {
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
+.lk--seg5 .s2[data-layout='speak'] .s2-practice {
+  flex: 1;
 }
-.s2-practice__note {
-  margin-right: auto;
-  color: #a4a9b4;
-  font-size: 13px;
-  font-weight: 500;
+/* her bubble at the size of Stage 1's in the wide picture */
+.lk--seg5 .s2[data-layout='speak'] .stage .s4-split__bubble {
+  font-size: 1.5cqw;
+  padding: 0.9cqw 1.3cqw;
 }
-.lk--seg5 .s2-practice__actions .lk-btn {
+.lk--seg5 .s2-practice .lk-btn {
   min-width: 0;
+}
+@media (max-width: 700px) {
+  .lk--seg5 .s2[data-layout='speak'] .s2-visual {
+    flex: none;
+    min-height: 0;
+    aspect-ratio: 1116 / 600;
+  }
+}
+/* a phone held sideways: the picture takes what is left above the row */
+@media (max-height: 560px) {
+  .lk--seg5 .s2[data-layout='speak'] {
+    gap: 8px;
+  }
+  .lk--seg5 .s2[data-layout='speak'] .s2-visual {
+    min-height: 0;
+  }
 }
 /* the end card's buttons in Segment 5's look */
 .lk--seg5 .s4-next__actions .lk-btn {
@@ -847,19 +862,10 @@
   }
 }
 @media (max-width: 760px), (max-height: 560px) {
-  .s2-saybox {
-    min-height: 70px;
-    padding: 8px 54px 8px 10px;
-  }
-  .lk--seg5 .s2-phrase {
-    font-size: 16px;
-  }
-  .lk--seg5 .s2-mic {
-    width: 38px;
-    height: 38px;
-    padding: 9px;
-    right: 8px;
-    bottom: 8px;
+  .lk--seg5 .s2-practice .lk-btn {
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 15px;
   }
 }
 /* the closing: once Continue and Replay Part B are up, her caption moves above them */
