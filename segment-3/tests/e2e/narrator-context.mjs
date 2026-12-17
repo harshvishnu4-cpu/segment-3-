@@ -37,6 +37,10 @@ try {
  await page.evaluate(() => Promise.all([askAgain._debug.narrator.ready, askAgain._debug.conductor.ready, askAgain._debug.shopkeeper.ready, askAgain._debug.friend.ready, askAgain._debug.learner.ready]));
  await page.evaluate(() => {
   window.blendedSpeakers = new Set();
+  window.clipsPlayed = []; // every clip that starts, in order
+  let lastClip = null;
+  const watchClips = () => { const c = askAgain._debug.ui.currentClip; if (c && c !== lastClip) clipsPlayed.push(c); lastClip = c; requestAnimationFrame(watchClips); };
+  watchClips();
   const rigs = ['narrator', 'conductor', 'shopkeeper', 'learner', 'friend'];
   const sample = () => {
    for (const name of rigs) {
@@ -50,16 +54,19 @@ try {
   };
   requestAnimationFrame(sample);
  });
- await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !document.querySelector('.lk-open'),null,{timeout:15000}); // after her intro the bus picture zooms into the stage by itself
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open__pic')?.checkVisibility(),null,{timeout:15000}); // after her intro the bus picture comes in beside her and she tells the bus situation
  for(const [i,id] of ['bus','market','phone'].entries()) {
   await phase('context');
   await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
-  // Segment 5's look: her words in the caption over the scene, the word being said marked; she is not on the scene
+  // Segment 5's look: she tells the situation herself, big on the left, its picture on the right and
+  // her words under it, the word being said marked (her lips with her voice); not in a caption over the scene
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await page.evaluate(()=>askAgain._debug.ui.currentClip),`${id}-context`);
-  assert.ok(await page.locator('[data-ref="cap"]').isVisible());
-  await page.waitForFunction(()=>document.querySelectorAll('[data-ref="cap"] .lk-w.is-said').length===1);
-  assert.equal((await page.locator('[data-ref="cap"]').textContent()).replace(/\s+/g,' '),CLIPS[`${id}-context`].text);
+  assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'she is on screen while she tells it');
+  assert.ok(await page.locator('.lk-open__pic').isVisible());
+  assert.equal(await page.locator('[data-ref="cap"]').isVisible(),false);
+  await page.waitForFunction(()=>document.querySelectorAll('.lk-open__words .lk-w.is-said').length===1);
+  assert.equal((await page.locator('.lk-open__words').textContent()).replace(/\s+/g,' '),CLIPS[`${id}-context`].text);
   // one dot per situation: this one current, the earlier ones done
   assert.equal(await page.locator('.lk-dots li').nth(i).getAttribute('class'),'is-current');
   assert.equal(await page.locator('.lk-dots li.is-done').count(),i);
@@ -69,19 +76,13 @@ try {
   assert.ok(await page.locator(actorSelector).isVisible());
   if(id==='market') {
    await page.emulateMedia({reducedMotion:'reduce'});
-   assert.equal(await page.locator('[data-ref="cap"]').evaluate(e=>getComputedStyle(e).animationName),'none');
+   assert.equal(await page.locator('.lk-open').evaluate(e=>getComputedStyle(e).animationName),'none');
    await page.emulateMedia({reducedMotion:'no-preference'});
   }
-  await page.evaluate(()=>askAgain._debug.audio.setHidden(true));
   await page.screenshot({path:`tests/e2e/screenshots/context-${id}.png`});
-  await page.setViewportSize({width:568,height:320});
-  assert.ok(await page.locator('[data-ref="cap"]').evaluate(e=>{
-   const r=e.getBoundingClientRect(),s=document.querySelector('.stage').getBoundingClientRect();
-   return r.left>=s.left-1&&r.right<=s.right+1&&r.top>=s.top&&r.bottom<=s.bottom+1;
-  }),'the caption stays inside the scene on a small screen');
-  await page.screenshot({path:`tests/e2e/screenshots/context-${id}-small.png`});
-  await page.setViewportSize({width:1280,height:720});
-  await page.evaluate(()=>askAgain._debug.audio.setHidden(false));
+  // when she has told it, the picture grows into the stage and the dialogue begins
+  await page.waitForFunction(()=>askAgain.getState().phase!=='context' && !document.querySelector('.lk-open'),null,{timeout:20000});
+  assert.ok(await page.locator('.s1 .stage').isVisible());
   // the scene video: playing in the video layer, as the line's sound, over the picture
   const videoPlays = clip => page.waitForFunction(clip => {
    const el = askAgain._debug.audio.el;
@@ -199,10 +200,10 @@ try {
   }
   await click('primary'); // Done (the speaking task keeps it)
   await phase('clearResponse');
-  // the dialogue: the learner in the scene asks again (their own voice), then the clear reply
-  await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-ask-again`,id);
-  assert.equal(await page.locator('[data-ref="replyBubble"]').isVisible(),false,'the reply bubble waits for the reply');
+  // the learner has just asked again (the learner in the scene said the line before the
+  // learner's turn, and does not say it a second time): the clear reply
   await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-clear`,id);
+  assert.equal(await page.evaluate(id=>window.clipsPlayed.filter(c=>c===`${id}-ask-again`).length,id),1,'the phrase is said once');
   assert.ok(await page.locator('[data-ref="replyBubble"]').isVisible());
   if (id !== 'phone') await videoPlays(`${id}-clear`);
   else await page.waitForFunction(name => askAgain._debug[name].mode === 'cues', character);
@@ -234,9 +235,9 @@ try {
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await context.setOffline(true);await page.reload();
- await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !document.querySelector('.lk-open'),null,{timeout:15000}); // after her intro the bus picture zooms into the stage by itself
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open__pic')?.checkVisibility(),null,{timeout:15000}); // after her intro the bus picture comes in beside her and she tells the bus situation
  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
- assert.ok(await page.locator('[data-ref="cap"]').isVisible());
+ assert.ok(await page.locator('.lk-open__words .lk-w').first().isVisible());
  assert.deepEqual(errors,[]);
- console.log('PASS: Segment 5\'s look, all three narrated contexts with her words in the caption, cue lip sync, character hand-off, question screen with the picture card and the answer card, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
+ console.log('PASS: Segment 5\'s look, all three situations told by her on screen (her words under the picture), then the picture grows into the stage, the phrase said once before the clear reply, cue lip sync, character hand-off, question screen with the picture card and the answer card, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
 } finally {await browser.close();}

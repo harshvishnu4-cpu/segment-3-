@@ -26,11 +26,13 @@ try{
  assert.ok(await page.locator('.lk-body .s1 .stage').isVisible());
  assert.equal(await page.locator('.s1 [data-lk-instr]').isVisible(),false,'no question while the narrator speaks');
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false,'the timer waits for the first question');
- // The opening scene (Segment 5's): the narrator big on the left, the bus on the
- // right, her words under it one sentence at a time; Start.
+ // The opening scene (Segment 5's): the narrator big on the left, alone while she
+ // speaks (the bus picture waits until she has finished), her words on the right
+ // one sentence at a time; Start.
  assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'the narrator stands in the opening scene');
- assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene\.png$/,'the bus beside her');
- assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide').getBoundingClientRect(),p=document.querySelector('.lk-open__pic').getBoundingClientRect();return n.left<p.left;}),'she is on the left of the picture');
+ assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene\.png$/,'the bus waits in the scene');
+ assert.equal(await page.locator('.lk-open__pic').isVisible(),false,'only the narrator while she speaks');
+ assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide').getBoundingClientRect(),w=document.querySelector('.lk-open__words').getBoundingClientRect();return n.left<w.left;}),'she is on the left of her words');
  assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('Every day, people give us information.'));
  assert.ok(await page.evaluate(()=>document.querySelector('.lk-open__words').classList.contains('is-sentence')));
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.lk-open__words .lk-w')].filter(w=>getComputedStyle(w).display!=='none').map(w=>w.textContent).join(' ')),'Every day, people give us information.','one sentence at a time');

@@ -879,3 +879,24 @@
   width: 13cqw;
   height: 13cqw;
 }
+
+/* One dialogue box everywhere (17 December 2026): every speech box in this
+   stage (the Senior's directions, Ananya's question) is the same box as
+   Stage 1's: white, 20 px corners, Outfit 600 at 1.5% of the picture's width,
+   as wide as its words up to a third of the picture. */
+@media (min-aspect-ratio: 1/1) {
+  .lk--seg5 .s2 .stage .bubble {
+    padding: 0.95cqw 1.4cqw;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: max(1.5cqw, 12px);
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.3;
+  }
+  .lk--seg5 .s2 .stage .s4-bubble--senior,
+  .lk--seg5 .s2 .stage .s4-split__bubble {
+    width: fit-content;
+    max-width: 33%;
+  }
+}

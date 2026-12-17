@@ -2256,6 +2256,12 @@ html.lk-has-jump .lk-mute {
   left: 0;
   box-shadow: none;
   container-type: size; /* the frame below is measured from this box */
+  animation: lk5-open-in 0.35s ease-out both;
+}
+@keyframes lk5-open-in {
+  from {
+    opacity: 0;
+  }
 }
 /* Segment 5's opening frame: the box a story picture takes (16:9, as large as
    the space under the header allows, 20 px from the frame's sides, 92 px from
@@ -2344,6 +2350,20 @@ html.lk-has-jump .lk-mute {
   padding: 12px 24px;
   font-size: calc(var(--lf-rem) * 1.45);
   box-shadow: var(--s5-cap);
+}
+
+/* hold (opening({ hold: true })): only the narrator while she speaks; her words,
+   a little bigger, in the middle of the picture's place. When she has finished
+   the picture comes into its place (lesson.js showPicture) and grows into the stage. */
+.lk--seg5 .lk-open.is-held .lk-open__pic {
+  display: none;
+}
+.lk--seg5 .lk-open.is-held .lk-open__main {
+  top: calc(var(--s5-headgap) + var(--oh) / 2);
+  translate: 0 -50%;
+}
+.lk--seg5 .lk-open.is-held .lk-open__words {
+  font-size: clamp(20px, 2.2vw, 32px);
 }
 
 /* ---------- a caption over the bottom of a scene (what the narrator says) ---------- */
@@ -2473,6 +2493,13 @@ html.lk-has-jump .lk-mute {
   .lk--seg5 .lk-open__words.is-long {
     min-height: 0;
   }
+  .lk--seg5 .lk-open.is-held .lk-open__main {
+    top: 10px;
+    translate: none;
+  }
+  .lk--seg5 .lk-open.is-held .lk-open__words {
+    font-size: 17px;
+  }
 }
 /* an upright phone: the picture and her words on top, the narrator under them */
 @media (max-aspect-ratio: 1/1) {
@@ -2498,6 +2525,7 @@ html.lk-has-jump .lk-mute {
   .lk.lk--seg5 > .lk-fb.is-up,
   .lk--seg5 .lk-opts.is-entering .lk-opt,
   .lk--seg5 .lk-opt.is-hint,
+  .lk--seg5 .lk-open,
   .lk--seg5 .lk-open__guide,
   .lk-cap {
     animation: none;

@@ -285,7 +285,9 @@ export function createActivity(root, config = {}) {
 
   function enterPhase(prev) {
     stopPlayback();
-    if (state.phase !== P.INTRO) closeOpening(); // the opening scene belongs to the intro (a jump skips it)
+    // the opening scene belongs to the intro (a jump skips it); in Segment 5's look a
+    // situation's introduction is told on it too (contextScene), so it stays for CONTEXT
+    if (state.phase !== P.INTRO && !(lesson.seg5 && state.phase === P.CONTEXT)) closeOpening();
     lesson.cancelWaits(); // no wait to move on carries over to another screen
     rehearsalWait = null;
     ui.resumeLine = false;
@@ -302,6 +304,7 @@ export function createActivity(root, config = {}) {
         beginIntro();
         break;
       case P.CONTEXT:
+        contextScene();
         afterCover(playLine);
         break;
       case P.LISTENING:
@@ -459,21 +462,25 @@ export function createActivity(root, config = {}) {
   }
 
   // ---------- the opening scene (Segment 5's) ----------
-  // The narrator stands big on the left; the bus (the first situation) is on
-  // the right with her words under it, one sentence at a time, the word being
-  // said marked; a pause between the parts. The phrase comes in a dialogue box
-  // on the picture. Start is there only when sound needs a tap. When she has
-  // finished she goes and the picture zooms into the stage, where the first
-  // situation begins.
+  // The narrator stands big on the left and sets the scene alone (hold, asked
+  // for on 17 December 2026): her words are on the right where the picture will
+  // be, one sentence at a time, the word being said marked; a pause between the
+  // parts. The phrase comes in a dialogue box under her words. Start is there
+  // only when sound needs a tap. When she has finished, the bus picture (the
+  // first situation) comes into its place on the right, she goes, and it grows
+  // into the stage, where the first situation begins.
   let op = null;
+  let opFor = -1; // the situation whose picture the opening scene shows (contextScene)
   function openScene(withStart) {
     op?.close();
+    opFor = -1; // her intro: no situation's introduction yet
     op = lesson.opening({
       picture: illustratedScenes.bus.background,
       narrator: narratorFailed ? null : narratorHost,
       text: CLIPS[INTRO_PARTS[0]].text,
       times: WORD_TIMES[INTRO_PARTS[0]],
       label: SITUATIONS[0].description,
+      hold: true, // only the narrator while she sets the scene; the bus picture comes in when she has finished, then grows
       start: withStart ? 'Start' : '',
       onStart: () => {
         if (state.phase !== P.INTRO) return;
@@ -493,10 +500,61 @@ export function createActivity(root, config = {}) {
     op?.close();
     op = null;
   }
-  /** Her intro has ended: she goes, the bus picture grows into the stage, and the bus situation starts. */
-  function finishOpening() {
+  /**
+   * Segment 5's look: she tells each situation before it starts, big on the left,
+   * its picture on the right and her words under it (her lips with her voice);
+   * when she has finished, the picture grows into the stage and the dialogue
+   * begins (finishContext). The first situation follows straight on from the opening.
+   */
+  function contextScene() {
+    if (!lesson.seg5) return;
+    const sit = situation();
+    const id = `${sit.id}-context`;
+    if (!op?.open || opFor !== state.situation) {
+      op?.close();
+      op = lesson.opening({
+        picture: illustratedScenes[sit.id]?.background || '',
+        narrator: narratorFailed ? null : narratorHost,
+        label: sit.description,
+      });
+    }
+    opFor = state.situation;
+    lesson.root.classList.remove('lk--opening'); // a situation: the dots stay in the header
+    op.bubble(null);
+    op.words(CLIPS[id].text, WORD_TIMES[id]);
+    op.followTime(() => (ui.playing && ui.currentClip === id && audio.el ? audio.el.currentTime : -1));
+  }
+  /** She has told the situation: the picture grows into the stage, then the dialogue. */
+  function finishContext() {
+    if (!lesson.seg5 || !op?.open) {
+      send({ type: 'CONTEXT_DONE' });
+      return;
+    }
+    const at = state.situation;
     lesson.after(reducedMotion?.matches ? 60 : 450, () => {
+      if (state.phase !== P.CONTEXT || state.situation !== at || !op?.open) return;
+      op.zoom(stage, {
+        onGrown: () => {
+          if (state.phase === P.CONTEXT && state.situation === at) send({ type: 'CONTEXT_DONE' });
+        },
+      });
+    });
+  }
+  /**
+   * Her intro has ended. Segment 5's look: the bus picture comes into its place
+   * beside her and she tells the bus situation (contextScene); then it grows.
+   * Otherwise: she goes, the bus picture grows into the stage, and the bus situation starts.
+   */
+  function finishOpening() {
+    lesson.after(reducedMotion?.matches ? 60 : 450, async () => {
       if (state.phase !== P.INTRO || !op) return;
+      if (lesson.seg5) {
+        await op.showPicture();
+        if (state.phase !== P.INTRO || !op?.open) return;
+        opFor = 0;
+        send({ type: 'START' });
+        return;
+      }
       op.zoom(stage, {
         onGrown: () => {
           coverUntil = performance.now() + (reducedMotion?.matches ? 0 : 300); // her bus line waits for the scene to settle
@@ -559,7 +617,7 @@ export function createActivity(root, config = {}) {
       case P.INTRO:
         return ui.gate ? null : introLine();
       case P.CONTEXT:
-        return { ids: [`${id}-context`], onDone: () => send({ type: 'CONTEXT_DONE' }) };
+        return { ids: [`${id}-context`], onDone: finishContext };
       case P.LISTENING:
         // the learner asks (bus, market), then the reply the learner cannot catch
         return {
@@ -577,11 +635,11 @@ export function createActivity(root, config = {}) {
           ? { ids: [`${id}-ask-again`], optional: true, onDone: () => armRehearsal(TIMING.afterLineMs) }
           : null;
       case P.CLEAR:
-        // The dialogue: the learner in the scene asks again, then the reply comes
-        // clearly. CLEAR_DONE is guarded by the machine, so a replay cannot add progress.
+        // The learner has just asked again (the learner in the scene said the line
+        // before the learner's turn, so not again here): the reply comes clearly.
+        // CLEAR_DONE is guarded by the machine, so a replay cannot add progress.
         return {
-          ids: audio.hasFile(`${id}-ask-again`) ? [`${id}-ask-again`, `${id}-clear`] : [`${id}-clear`],
-          gaps: { [`${id}-ask-again`]: 350 },
+          ids: [`${id}-clear`],
           onClipStart: (clip) => {
             ui.replyShown = clip === `${id}-clear`; // the reply's bubble comes with the reply
           },
@@ -875,6 +933,7 @@ export function createActivity(root, config = {}) {
   // Reuse the same rig/audio element for each introduction, including context replays.
   // Scene actors remain mounted when the guide leaves for the actual dialogue.
   function syncContextNarrator() {
+    if (op?.open && op.el.contains(narratorHost)) return; // she is telling it on the opening scene
     const narratorScene = NARRATOR_PHASES.includes(state.phase);
     const onScene = !lesson.seg5; // Segment 5's look: she is not on the scenes; her words are in the caption
     const introducing = onScene && !narratorScene && !narratorFailed &&
@@ -1025,7 +1084,7 @@ export function createActivity(root, config = {}) {
     const picCap = inSit ? COVER_TITLES[sit.id] : '';
     if (r.picCap.textContent !== picCap) r.picCap.textContent = picCap;
     // what the narrator says over the scene
-    const capId = ph === P.CONTEXT ? `${sit.id}-context` : ph === P.WRAP ? 'wrap' : null;
+    const capId = ph === P.CONTEXT && !op?.open ? `${sit.id}-context` : ph === P.WRAP ? 'wrap' : null;
     captionFor(lesson.seg5 ? capId : null);
     show(r.cap, Boolean(lesson.seg5 && capId));
     lesson.setNav({ prev: ph !== P.INTRO, next: ph !== P.WRAP && ph !== P.COMPLETE });

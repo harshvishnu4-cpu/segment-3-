@@ -751,11 +751,14 @@ export function createLesson(app, opts = {}) {
   let openNow = null;
   // sentence (seg5's default): one sentence at a time, the one being said
   // (Segment 5's openings); the word being said is marked.
-  function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '', reveal: revealOpt = false, times = null, sentence = seg5 } = {}) {
+  // hold: only the narrator while she speaks (her words in the picture's place);
+  // the picture comes into its place when she has finished (showPicture(), or
+  // zoom() does it first), then grows into the stage.
+  function opening({ picture = '', narrator = null, text = '', start = '', onStart, ratio = 16 / 9, label = '', reveal: revealOpt = false, times = null, sentence = seg5, hold = false } = {}) {
     const reveal = revealOpt && !sentence;
     openNow?.close();
     const box = document.createElement('div');
-    box.className = 'lk-open';
+    box.className = `lk-open${hold ? ' is-held' : ''}`;
     box.innerHTML = `
       <div class="lk-open__guide" aria-hidden="true"></div>
       <div class="lk-open__main">
@@ -777,6 +780,8 @@ export function createLesson(app, opts = {}) {
     let raf = 0;
     let closed = false;
     let tallest = 0; // the words' tallest height so far: a shorter line does not make the picture jump
+    let held = hold; // hold: the picture waits until she has finished (showPicture)
+    let wordsGone = false; // her words have faded (showPicture); new words bring them back
 
     const setPicture = (src, r = ratio) => {
       if (src) img.src = src;
@@ -807,6 +812,10 @@ export function createLesson(app, opts = {}) {
 
     /** The words under the picture. times: the second each word starts (reveal). */
     function words(t, wordTimes = null) {
+      if (wordsGone) {
+        wordsEl.getAnimations?.().forEach((a) => a.cancel());
+        wordsGone = false;
+      }
       const line = document.createElement('span');
       line.className = 'lk-open__line';
       if (t) wordsEl.replaceChildren(line);
@@ -970,8 +979,33 @@ export function createLesson(app, opts = {}) {
       if (!openNow) app.classList.remove('lk--opening');
     }
 
+    // hold: her words fade, and the picture comes into its place beside her
+    async function showPicture() {
+      if (closed || !held) return;
+      held = false;
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const fading = [wordsEl, btn, bubbleEl].filter(Boolean).map((n) => n.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: still ? 0 : 260, fill: 'forwards' }));
+      wordsGone = true;
+      try {
+        await Promise.all(fading.map((a) => a?.finished));
+      } catch {
+        /* cancelled by close() */
+      }
+      if (closed) return;
+      box.classList.remove('is-held');
+      if (still || !pic.animate) return;
+      try {
+        await img.decode?.().catch(() => {});
+        await pic.animate([{ opacity: 0, transform: 'scale(0.82)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,1.25,.4,1)' }).finished;
+        await new Promise((r) => setTimeout(r, 700)); // a moment to see it before it grows
+      } catch {
+        /* cancelled by close() */
+      }
+    }
+
     /**
      * She slides away, the words fade, the picture grows into `target`; then the scene goes.
+     * (hold: the picture comes into its place first, see showPicture.)
      * onGrown: called once the picture covers the target, before the scene fades
      * (the stage may change what is underneath then).
      */
@@ -986,9 +1020,11 @@ export function createLesson(app, opts = {}) {
         close();
         return;
       }
+      await showPicture();
+      if (closed) return;
       const ease = 'cubic-bezier(.65,0,.35,1)';
       const leave = guide.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-55%)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-      [wordsEl, btn, bubbleEl].filter(Boolean).forEach((n) => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
+      if (!wordsGone) [wordsEl, btn, bubbleEl].filter(Boolean).forEach((n) => n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }));
       if (next) {
         // she goes, then her background fades into the stage's scene
         const over = document.createElement('img');
@@ -1030,7 +1066,7 @@ export function createLesson(app, opts = {}) {
       close();
     }
 
-    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, followTime, showAll, bubble, zoom, close, setPicture, get open() { return !closed; } };
+    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, followTime, showAll, bubble, showPicture, zoom, close, setPicture, get open() { return !closed; } };
     openNow = api;
     return api;
   }
