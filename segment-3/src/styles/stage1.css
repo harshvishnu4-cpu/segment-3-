@@ -607,7 +607,8 @@
 /* Review, round 3: at the end of the activity the narrator stands in the middle
    of the screen; the "Well done" screen has only Swiftee and the words (and the
    two ways on), not the narrator. */
-.lk--seg5 .s1 .stage[data-phase='wrap'] .actor--narrator {
+.lk--seg5 .s1 .stage[data-phase='wrap'] .actor--narrator,
+.lk--seg5 .s1 .stage[data-phase='complete'] .actor--narrator {
   left: 50%;
   translate: -50% 0;
 }
