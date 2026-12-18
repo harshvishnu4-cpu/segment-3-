@@ -274,7 +274,7 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
       el.moves.classList.remove('is-cinema');
     },
   };
-  ui.tip(coarse ? 'Hold a button to move Ananya.' : 'Hold a button, or use the arrow keys.');
+  ui.tip(coarse ? 'Hold Walk to move Ananya. Tap a turn to turn her.' : 'Hold Walk to move Ananya. Tap a turn to turn her. Or use the arrow keys.');
 
   // Load the ending pictures ahead of time; fall back to a plain backdrop if missing.
   for (const [img, file] of [[el.end1, 'registration-1-arrives.webp'], [el.end2, 'registration-2-hands-over.webp']]) {

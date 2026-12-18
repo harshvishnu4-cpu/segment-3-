@@ -676,3 +676,12 @@
     margin: -60px auto -4px;
   }
 }
+
+/* Bus and market: the scene pictures are frames of their videos (18 December
+   2026). The conductor's and the market woman's sharp painted face patches (for
+   blinking) would not match the frame, so they stay out of sight; the people
+   are in the frame itself, and they speak in their videos. */
+.lk--seg5 .s1 .stage .bus-conductor,
+.lk--seg5 .s1 .stage .market-shopkeeper {
+  opacity: 0;
+}

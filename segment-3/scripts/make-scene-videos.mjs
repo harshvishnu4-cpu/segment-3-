@@ -19,12 +19,18 @@
 //   (top left, top right, bottom left, bottom right, in the clip's pixels),
 //   measured on its first and last frames (they differ by under 4 px) and averaged.
 //   Ananya's clip is a close-up, so it is not lined up with anything.
+// - Matches its colours to the scene picture (18 December 2026): the clips came
+//   out a little darker and warmer than the pictures they play over, so the
+//   picture changed tone when the video started. assets-source/video/colour/
+//   <source>.cube is a colour table fitted on the clip's first frame against the
+//   picture, as Chrome shows them (scripts/video-colours/ makes them).
+//   Ananya's close-up uses the corridor's table (the same scene, not lined up).
 // - Sets the voice to the same loudness as the other lines.
 // - The "unclear" versions (the line the learner cannot catch) are made from the
 //   clear clip: faster, with the bus's engine or the market's crowd mixed in. The
 //   Senior's fast directions get the corridor's noise and a bell before he starts.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +46,8 @@ const FIT = {
   corridor: { 'senior-fast': [[-2.49, -6.7], [1260.36, -5.41], [-3.22, 704.04], [1259.63, 705.32]], 'senior-clear': [[-2.06, -8.34], [1261.03, -5.31], [-3.77, 702.53], [1259.32, 705.56]] },
 };
 const fitOf = (src) => Object.values(FIT).find((f) => f[src])?.[src];
+const COLOUR = join(SRC, 'colour');
+const colourOf = (src) => join(COLOUR, `${src === 'ananya-ask' ? 'senior-clear' : src}.cube`);
 
 // out: the file made; src: the source clip; from: seconds cut from its start
 // (the bus question has a long silence first); speed: faster delivery;
@@ -84,6 +92,7 @@ function make(clip) {
   // the picture: lined up with the scene, sped up, the first / last frame held
   const fit = fitOf(clip.src);
   const v = [];
+  if (existsSync(colourOf(clip.src))) v.push(`lut3d=file='${colourOf(clip.src).replace(/'/g, "\\'")}':interp=tetrahedral`);
   if (fit) v.push(`perspective=${fit.flatMap(([x, y], i) => [`x${i}=${x}`, `y${i}=${y}`]).join(':')}:sense=source:interpolation=cubic`);
   if (speed !== 1) v.push(`setpts=PTS/${speed}`);
   if (lead || tail) v.push(`tpad=start_duration=${lead}:start_mode=clone:stop_duration=${tail}:stop_mode=clone`);

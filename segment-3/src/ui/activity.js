@@ -210,8 +210,10 @@ export function createActivity(root, config = {}) {
   // `puzzled` is the same picture with the learner looking puzzled. It is laid
   // over the scene from the question until the learner has asked again.
   const illustratedScenes = {
-    bus: { background: './assets/bus-conductor/scene.png', puzzled: './assets/bus-conductor/scene-puzzled.webp', characters: [conductorHost] },
-    market: { background: './assets/market-shopkeeper/scene.png', puzzled: './assets/market-shopkeeper/scene-puzzled.webp', characters: [shopkeeperHost] },
+    // bus, market: frames of the scenes' videos (18 December 2026: the painted pictures were much
+    // sharper than the videos, so the scene changed when a clip ended; scripts/video-colours/make-frames.py)
+    bus: { background: './assets/bus-conductor/scene-frame.webp', puzzled: './assets/bus-conductor/scene-puzzled-frame.webp', characters: [conductorHost] },
+    market: { background: './assets/market-shopkeeper/scene-frame.webp', puzzled: './assets/market-shopkeeper/scene-puzzled-frame.webp', characters: [shopkeeperHost] },
     phone: { background: './assets/phone-call/scene.png', puzzled: './assets/phone-call/scene-puzzled.webp', characters: [phoneActors.learner.host, phoneActors.friend.host] },
   };
   let narratorFailed = false;

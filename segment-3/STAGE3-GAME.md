@@ -33,9 +33,9 @@ Then open <http://localhost:5173/segment-3/stage3.html>, or the learning path at
 ## How to play
 
 - **The opening scene:** the narrator stands on the left with a still of the corridor in a frame on the right and her line under it. Press Start; she speaks, slides away, and the picture zooms into the game. Then the Senior gives the directions.
-- **Walking buttons:** four buttons in the card to the right of the game, laid out like the arrow keys: Walk on top; Turn left, Turn round and Turn right below. Hold one to move her.
-- **Keyboard:** Up arrow (or W) walks her the way she faces. Left and Right (A, D) turn her. Down (S) turns her around. The matching button lights up.
-- **Drag:** press anywhere on the map and drag, like a joystick: push up to walk, sideways to turn, pull back to turn round.
+- **Walking buttons:** four buttons in the card to the right of the game, laid out like the arrow keys: Walk on top; Turn left, Turn round and Turn right below. Hold Walk to move her; tap Turn left or Turn right for a quarter turn (every corridor meets the next at a right angle), and Turn round for a half turn. Holding a turn button turns her once, not round and round.
+- **Keyboard:** Up arrow (or W) walks her the way she faces. Each press of Left or Right (A, D) is a quarter turn. Down (S) turns her around. The matching button lights up.
+- **Drag:** press anywhere on the map and drag, like a joystick: push up to walk; push sideways to turn once (a quarter turn), pull back to turn round once; bring the knob back toward the middle to turn again.
 - **The guide:** once the Senior has given the directions, the buttons pop up one by one. The guide goes when she has walked a little, comes back if the learner does nothing for 10 seconds, and shows again after "Start again".
 - **Ask again** (under the walking buttons) replays the Senior's directions. **Listen** (in the header) plays the narrator's latest line again. **Pause** stops everything; its **Start again** starts over from the directions.
 - A wrong turning costs nothing: Ananya is stopped, the reason is shown in the feedback bar ("Not quite") and spoken, and she is walked back to the junction and turned to face the way she came. **Hint** appears: it puts a hint in the feedback bar and lights up the walking button to press. From the second wrong try on the same turning the bar says "Here it is" and, once she is back, that button lights up by itself.

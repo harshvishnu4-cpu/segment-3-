@@ -30,7 +30,7 @@ try{
  // speaks (the bus picture waits until she has finished), her words on the right
  // one sentence at a time; Start.
  assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'the narrator stands in the opening scene');
- assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene\.png$/,'the bus waits in the scene');
+ assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene(-frame)?\.(png|webp)$/,'the bus waits in the scene');
  assert.equal(await page.locator('.lk-open__pic').isVisible(),false,'only the narrator while she speaks');
  assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide').getBoundingClientRect(),w=document.querySelector('.lk-open__words').getBoundingClientRect();return n.left<w.left;}),'she is on the left of her words');
  assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('Every day, people give us information.'));

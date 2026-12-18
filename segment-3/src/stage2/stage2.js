@@ -54,7 +54,10 @@ const ART = urls('stage2Art', 'art/stage2/');
 const VIDEO = urls('stage2Video', 'video/stage2/'); // senior-fast, senior-clear, ananya-ask
 const bgNarrator = urls('art', 'art/')['bg-narrator'];
 // Corridor pictures: the senior talking, pointing left, gesturing right, and Ananya asking again.
-const BG = { narrator: bgNarrator, corridor: ART.talk, left: ART.left, right: ART.right, asks: ART.asks, wrong: ART['wrong-way'] };
+// corridor, asks: frames of the corridor videos (18 December 2026: the painted pictures were much
+// sharper than the videos, so the picture changed when a clip ended); asksEnd: the last frame
+// of Ananya's question, under her clip while it plays, so it ends on the picture that stays
+const BG = { narrator: bgNarrator, corridor: ART['talk-frame'], left: ART.left, right: ART.right, asks: ART['asks-frame'], asksEnd: ART['asks-end-frame'], wrong: ART['wrong-way'] };
 Object.values(BG).forEach((src) => (new Image().src = src)); // preload so the gesture pictures swap instantly
 // each direction: the picture to show and the arrow that goes with it
 const GESTURES = [['straight', 'corridor'], ['left', 'left'], ['right', 'right']];
@@ -676,6 +679,7 @@ const SCENES = {
       await wait(550);
       if (my !== run || mic.busy) return;
       split(true, true); // her question, in her bubble
+      setBg('asksEnd', 0); // under her clip: it ends on this very picture
       await play('ananya-ask', { captionId: null });
       if (my !== run) return;
       await wait(600);
@@ -699,6 +703,7 @@ const SCENES = {
       await wait(550);
       if (my !== run) return;
       split(true, true);
+      setBg('asksEnd', 0);
       if (!(await play('ananya-ask')) || my !== run) return;
       await wait(500);
       if (my !== run) return;

@@ -284,6 +284,32 @@ in it (`<name>.words.json`, from ElevenLabs speech-to-text).
 | `hf_20261215_072938_84a047d0-….mp4` | Phone: the learner (big picture) says "House 42B, Lane 6, near the water tank." | not used | — | — |
 | `hf_20261215_104033_89685934-….mp4` | Phone: the friend (circle) says "Hi. Can you tell me your home address?" | not used | — | — |
 
+**Colours (18 December 2026).** The clips came out darker and warmer than the
+pictures they play over (2–15 points per channel out of 255), so the picture
+changed tone when a video started or ended. Each clip now gets a colour table
+(`assets-source/video/colour/<source>.cube`) fitted on its first and last frames
+against its picture, as Chrome shows them; `make-scene-videos.mjs` applies it.
+Both ends of every clip are now within about 2.5 points of the picture (the
+market question's first frame within 4.4 in blue: that clip itself turns cooler
+as it plays). Ananya's close-up uses the corridor's table. To make the tables
+again (after a new clip): `scripts/video-colours/measure.mjs`, then
+`scripts/video-colours/fit.py` (usage at the top of `measure.mjs`).
+
+**Scene pictures from the videos (18 December 2026).** The painted scene pictures
+were about four times sharper than the videos, so the scene looked different each
+time a clip ended. Where a scene has videos, its picture is now a frame of them
+(`scripts/video-colours/make-frames.py`, run after `make-scene-videos.mjs`):
+`assets/bus-conductor/scene-frame.webp` and `assets/market-shopkeeper/scene-frame.webp`
+(first frame of the reply clip), `src/assets/art/stage2/talk-frame.webp` (the Senior's
+clear clip). The puzzled pictures (`scene-puzzled-frame.webp`, `asks-frame.webp`) are
+those frames with only the changed parts (the face, the question mark) taken from the
+painted puzzled pictures, softened to the video's sharpness. `asks-end-frame.webp` is
+the last frame of Ananya's question: it lies under her clip, so it ends on the picture
+that stays. The painted pictures stay in the folders (the phone scene has no video and
+keeps its painting). The conductor's and the market woman's painted face patches (for
+blinking and, without a video, lip sync) are hidden on the frames: if a video cannot
+play, their line is heard over the still frame.
+
 **The phone clips are not used** because the speakers are the other way round
 from the story: in Segment 3 the friend (in the circle) tells the learner her
 address and the learner looks puzzled; in the clips the learner gives the

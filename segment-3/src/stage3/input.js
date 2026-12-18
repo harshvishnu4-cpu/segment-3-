@@ -1,10 +1,15 @@
 // Walking input for a camera that sits behind Ananya.
 //   Up / W            walk the way she faces
-//   Left, Right / A, D   turn her
+//   Left, Right / A, D   turn her a quarter turn, once per press
 //   Down / S          turn her around
-// The four on-screen buttons do the same when held. A drag anywhere on the map
-// (mouse or touch) works like a joystick centred where the press began: push
-// up to walk, sideways to turn, pull back to turn round.
+// Walk works while held; each turn is one press (a tap), because every corridor
+// meets the next at a right angle. (Turning while a key was held, at a set
+// speed, left a quick tap with almost no turn, and walking on straightened her
+// back: learners who tapped Turn left, as they are told to, missed the turning.)
+// The four on-screen buttons do the same. A drag anywhere on the map (mouse or
+// touch) works like a joystick centred where the press began: push up to walk;
+// push sideways to turn once, pull back to turn round once (bring the knob back
+// toward the middle to turn again).
 
 const FORWARD = new Set(['ArrowUp', 'KeyW']);
 const LEFT = new Set(['ArrowLeft', 'KeyA']);
@@ -13,6 +18,9 @@ const AROUND = new Set(['ArrowDown', 'KeyS']);
 const ALL = new Set([...FORWARD, ...LEFT, ...RIGHT, ...AROUND]);
 const DEAD = 10;   // px before a drag counts
 const REACH = 46;  // px for full speed
+const TURN_PUSH = 0.55;   // how far sideways (of REACH) a drag must go to turn her
+const REARM = 0.3;        // and how near the middle it must come back to turn again
+const MAX_QUEUED = 2;     // quarter turns kept while she is still turning
 
 export function createInput(stage, canvas, joy, pad) {
   const knob = joy.firstElementChild;
@@ -24,7 +32,16 @@ export function createInput(stage, canvas, joy, pad) {
   const flash = (code) => { light(code, true); setTimeout(() => light(code, false), 180); };
   const down = new Set();
   let around = false;
-  let drag = null; // { id, ox, oy, x, z }
+  let turns = 0;   // quarter turns asked for and not yet taken: − left, + right
+  let drag = null; // { id, ox, oy, x, z, armed }
+
+  function queueTurn(dir) { turns = Math.max(-MAX_QUEUED, Math.min(MAX_QUEUED, turns + dir)); }
+  // One press: a quarter turn (Left, Right) or a half turn (Down).
+  function press(code) {
+    if (AROUND.has(code)) { around = true; turns = 0; return; }
+    if (LEFT.has(code)) queueTurn(-1);
+    else if (RIGHT.has(code)) queueTurn(1);
+  }
 
   const held = (set) => { for (const code of down) if (set.has(code)) return true; return false; };
 
@@ -36,12 +53,12 @@ export function createInput(stage, canvas, joy, pad) {
     // A held key does not count again after the game has taken control away:
     // the learner presses afresh to walk on.
     if (e.repeat) return;
-    if (AROUND.has(e.code)) { around = true; flash(e.code); } else { down.add(e.code); light(e.code, true); }
+    if (FORWARD.has(e.code)) { down.add(e.code); light(e.code, true); } else { press(e.code); flash(e.code); }
   }
-  function onKeyUp(e) { down.delete(e.code); if (!AROUND.has(e.code)) light(e.code, false); }
+  function onKeyUp(e) { if (FORWARD.has(e.code)) { down.delete(e.code); light(e.code, false); } }
   function clearKeys() {
     for (const code of down) light(code, false);
-    down.clear(); around = false;
+    down.clear(); around = false; turns = 0;
   }
 
   // A button held down counts as its key held down.
@@ -49,11 +66,11 @@ export function createInput(stage, canvas, joy, pad) {
     const btn = e.currentTarget, code = btn.dataset.key;
     e.preventDefault();
     try { btn.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
-    if (AROUND.has(code)) { around = true; flash(code); } else { down.add(code); light(code, true); }
+    if (FORWARD.has(code)) { down.add(code); light(code, true); } else { press(code); flash(code); }
   }
   function onPadUp(e) {
     const code = e.currentTarget.dataset.key;
-    if (AROUND.has(code)) return;
+    if (!FORWARD.has(code)) return;
     down.delete(code); light(code, false);
   }
   for (const b of Object.values(padBtn)) {
@@ -71,7 +88,7 @@ export function createInput(stage, canvas, joy, pad) {
   function onPointerDown(e) {
     if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const p = place(e);
-    drag = { id: e.pointerId, ox: p.x, oy: p.y, x: 0, z: 0 };
+    drag = { id: e.pointerId, ox: p.x, oy: p.y, x: 0, z: 0, armed: true };
     try { canvas.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
     joy.style.transform = `translate(${p.x}px, ${p.y}px)`;
     knob.style.transform = '';
@@ -86,9 +103,16 @@ export function createInput(stage, canvas, joy, pad) {
     const len = Math.hypot(dx, dy);
     if (len > REACH) { dx *= REACH / len; dy *= REACH / len; }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
-    if (len < DEAD) { drag.x = 0; drag.z = 0; return; }
+    if (len < DEAD) { drag.x = 0; drag.z = 0; drag.armed = true; return; }
     drag.x = dx / REACH;
     drag.z = dy / REACH;
+    if (!drag.armed) {
+      if (Math.abs(drag.x) < REARM && drag.z < REARM) drag.armed = true;
+      return;
+    }
+    // Pulled back: turn round. Pushed well to the side: a quarter turn that way.
+    if (drag.z > 0.6 && Math.abs(drag.x) < drag.z) { drag.armed = false; around = true; turns = 0; }
+    else if (Math.abs(drag.x) > TURN_PUSH && Math.abs(drag.x) > -drag.z) { drag.armed = false; queueTurn(drag.x < 0 ? -1 : 1); }
   }
   function endDrag(e) {
     if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -108,24 +132,20 @@ export function createInput(stage, canvas, joy, pad) {
 
   return {
     // What the learner is asking for right now:
-    //   forward 0 to 1, turn −1 (left) to 1 (right), around: true once per press.
+    //   forward 0 to 1 (while held); turn −1 (a quarter turn left), 1 (right)
+    //   or 0, one per press; around: true once per press.
     axes() {
       const turnAround = around;
       around = false;
-      const forward = held(FORWARD) ? 1 : 0;
-      const turn = (held(RIGHT) ? 1 : 0) - (held(LEFT) ? 1 : 0);
-      if (forward || turn || turnAround) return { forward, turn, around: turnAround };
-      if (drag) {
-        // Pulled back: spin round, toward the side the knob leans.
-        if (drag.z > 0.45) return { forward: 0, turn: drag.x < 0 ? -1 : 1, around: false };
+      let turn = 0;
+      if (!turnAround && turns) { turn = Math.sign(turns); turns -= turn; }
+      let forward = held(FORWARD) ? 1 : 0;
+      if (!forward && drag) {
         const push = -drag.z;
-        return {
-          forward: push > 0.2 ? Math.max(0.5, Math.min(1, push)) : 0,
-          turn: Math.abs(drag.x) > 0.22 ? drag.x * 0.85 : 0,
-          around: false,
-        };
+        // pushed up, not off to the side: walk
+        if (push > 0.2 && Math.abs(drag.x) < TURN_PUSH) forward = Math.max(0.5, Math.min(1, push));
       }
-      return { forward: 0, turn: 0, around: false };
+      return { forward, turn, around: turnAround };
     },
     release() { clearKeys(); endDrag(); },
     destroy() {

@@ -53,7 +53,7 @@ await page.waitForTimeout(1500); await shot('s01-intro');
 check('S01 is the opening scene (as Stage 1\'s situations, 18 December 2026): the narrator on the left, the corridor on the right, her words under it in a see-through box', await page.evaluate(() => {
   const o = document.querySelector('.lk-open');
   const nar = o?.querySelector('.lk-open__guide .narrator').getBoundingClientRect(), pic = o?.querySelector('.lk-open__pic').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect();
-  return !!o && /talk\.webp/.test(o.querySelector('.lk-open__pic > img').src) && pic.width > 0 && nar.left + nar.width / 2 < pic.left && words.top >= pic.bottom
+  return !!o && /talk(-frame)?\.webp/.test(o.querySelector('.lk-open__pic > img').src) && pic.width > 0 && nar.left + nar.width / 2 < pic.left && words.top >= pic.bottom
     && getComputedStyle(o.querySelector('.lk-open__words')).backdropFilter.includes('blur')
     && o.querySelector('.lk-open__words').textContent === 'Ananya asks a senior where she needs to go for registration and what time it starts.';
 }));
@@ -77,7 +77,7 @@ check('Part A: the Senior\'s words are in his speech bubble, like every other di
 await until('decision'); await page.waitForTimeout(600); await shot('s03-decision');
 check('S03: the instruction panel asks the question', (await instr()) === 'Do you guess, or ask again?', await instr());
 check('S03 (Segment 5\'s layout): the story frame in a picture card on the left, the answer card on the right with both options', await page.evaluate(() => { const w = document.querySelector('.s2'); const st = document.querySelector('.s2 .stage').getBoundingClientRect(); const a = document.querySelector('.s2-answers').getBoundingClientRect(); const g = document.querySelector('[data-ref="guess"]').getBoundingClientRect(); const k = document.querySelector('[data-ref="ask"]').getBoundingClientRect(); return w.dataset.layout === 'question' && w.classList.contains('lk-g1') && document.querySelector('.s2-answers').classList.contains('lk-qcard') && st.right <= a.left && Math.abs(st.top - a.top) < 2 && g.left >= a.left && g.right <= a.right && k.top > g.top && g.width > 0; }));
-check('S03: Ananya looks puzzled (she did not catch the directions)', await page.evaluate(() => /asks\.webp/.test(document.querySelector('[data-ref="bg"]').src)));
+check('S03: Ananya looks puzzled (she did not catch the directions)', await page.evaluate(() => /asks(-frame|-end-frame)?\.webp/.test(document.querySelector('[data-ref="bg"]').src)));
 await page.waitForTimeout(1600); // the options' entrance sweep is over
 await page.mouse.move(2, 2); // no hover on either card (the mouse may rest where Start was)
 const sizes = await page.evaluate(() => ['guess','ask'].map(r => { const e = document.querySelector(`[data-ref="${r}"]`).getBoundingClientRect(); const c = getComputedStyle(document.querySelector(`[data-ref="${r}"]`)); return [Math.round(e.width), Math.round(e.height), c.backgroundColor, c.borderColor].join('|'); }));

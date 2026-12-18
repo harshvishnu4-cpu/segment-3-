@@ -73,9 +73,12 @@ export const FILES = {
     "next.json"
   ],
   "stage2Art": [
+    "asks-end-frame.webp",
+    "asks-frame.webp",
     "asks.webp",
     "left.webp",
     "right.webp",
+    "talk-frame.webp",
     "talk.webp",
     "wrong-way.webp"
   ],

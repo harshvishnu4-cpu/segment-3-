@@ -2,8 +2,9 @@
 // A listening game. The learner hears the Senior's directions once, then walks
 // Ananya through the school building to Room 12. The camera sits behind her
 // (third person) and turns with her, so "left" and "right" are her own. She is
-// steered freely: Up walks her forward, Left and Right turn her, Down turns her
-// around; or drag on the map. The game checks each turning she takes.
+// steered freely: Up walks her forward (held), each tap of Left or Right turns
+// her a quarter turn, Down turns her around; or drag on the map. The game
+// checks each turning she takes.
 //
 // In Segment 3: the screen is the shared lesson layout (header with Back, dots,
 // Hint, Pause, Listen and the timer; the instruction; the game card and the
@@ -129,7 +130,6 @@ const JUMPS = {
 };
 
 const SPEED = 2.9;        // units per second when the learner walks her
-const TURN = 2.5;         // radians per second when the learner turns her
 const SPIN = 7;           // radians per second when the game turns her
 const DOOR_LINE = -6.15;  // how far north she must walk to choose a door
 const DOOR_STOP = -6.3;
@@ -279,14 +279,15 @@ function walkByInput(dt) {
     idle += dt;
     if (idle > 10 && !guiding) startGuide();
   }
-  if (want.around) { turnTo(state.heading + Math.PI); state.moving = false; return; }
-  if (want.turn) state.heading = wrap(state.heading + want.turn * TURN * dt);
+  // A tap turns her on the spot, a quarter turn (or a half turn for Down), to
+  // face straight along the next corridor; the camera swings round behind her.
+  const square = Math.round(state.heading / (Math.PI / 2)) * (Math.PI / 2);
+  if (want.around) { turnTo(square + Math.PI); state.moving = false; return; }
+  if (want.turn) { turnTo(square + want.turn * (Math.PI / 2)); state.moving = false; return; }
   if (want.forward < 0.05) { state.moving = false; return; }
-  if (!want.turn) {
-    // Walking straight: settle onto the line of the corridor.
-    const off = wrap(Math.round(state.heading / (Math.PI / 2)) * (Math.PI / 2) - state.heading);
-    if (Math.abs(off) < 0.5) state.heading = wrap(state.heading + off * Math.min(1, dt * 4));
-  }
+  // Walking straight: settle onto the line of the corridor.
+  const off = wrap(square - state.heading);
+  if (Math.abs(off) < 0.5) state.heading = wrap(state.heading + off * Math.min(1, dt * 4));
   const p = state.pos;
   const dist = SPEED * want.forward * dt;
   const vx = Math.sin(state.heading), vz = -Math.cos(state.heading);
