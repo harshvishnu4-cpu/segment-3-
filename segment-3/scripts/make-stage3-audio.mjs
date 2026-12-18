@@ -23,8 +23,9 @@ const VOICES = {
 export const LINES = {
   intro: ['narrator', 'Follow the Senior’s directions and help Ananya reach Room 12.'],
   directions: ['senior', 'Go straight. Take the second left. Then take the first right. Look for Room 12.'],
-  // after the directions, how to move her (review, 16 December 2026)
-  controls: ['narrator', 'Now guide Ananya. Press and hold Walk to move her forward. Tap Turn left or Turn right to turn her. On a keyboard, use the arrow keys.'],
+  // after the directions, how to move her (review, 16 December 2026; the camera
+  // stopped turning and the buttons became arrows on 18 December 2026)
+  controls: ['narrator', 'Now guide Ananya. Press and hold an arrow to walk her that way. On a keyboard, use the arrow keys.'],
   'ok-start': ['narrator', 'That’s right! Go straight.'],
   'ok-j1': ['narrator', 'Good! Keep going straight.'],
   'ok-j2': ['narrator', 'That’s right! Keep going straight.'],

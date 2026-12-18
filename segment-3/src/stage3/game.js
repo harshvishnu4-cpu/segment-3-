@@ -1,10 +1,12 @@
 // Segment 3 · Stage 3 · Find Room 12
 // A listening game. The learner hears the Senior's directions once, then walks
-// Ananya through the school building to Room 12. The camera sits behind her
-// (third person) and turns with her, so "left" and "right" are her own. She is
-// steered freely: Up walks her forward (held), each tap of Left or Right turns
-// her a quarter turn, Down turns her around; or drag on the map. The game
-// checks each turning she takes.
+// Ananya through the school building to Room 12. The camera never turns: it
+// always looks up the map from behind and above her and slides along to keep
+// her in view. Each arrow walks her the way it points on the screen while it
+// is held (Up, Down, Left, Right); or drag on the map. The game checks each
+// turning she takes. (Until 18 December 2026 the camera sat behind her and
+// turned with her, and Left and Right turned her: many learners did not know
+// what to press, so it was taken out.)
 //
 // In Segment 3: the screen is the shared lesson layout (header with Back, dots,
 // Hint, Pause, Listen and the timer; the instruction; the game card and the
@@ -47,12 +49,12 @@ const DO = {
 };
 // The Hint for each turning still to take (state.step), and the walking button it points at.
 const HINTS = [
-  ['Go straight first. Hold Walk.', 'ArrowUp'],
+  ['Go straight first. Hold Up.', 'ArrowUp'],
   ['Walk past the first left. You need the second left.', 'ArrowUp'],
   ['Walk past the turning on the right. The second left comes next.', 'ArrowUp'],
   ['The next left is the second left. Turn left there.', 'ArrowLeft'],
-  ['Walk past the turning on the left. Look for the first right.', 'ArrowUp'],
-  ['The next right is the first right. Turn right there.', 'ArrowRight'],
+  ['Walk past the turning on the left. Look for the first right.', 'ArrowLeft'],
+  ['The next right is the first right. Ananya is walking left, so her right is up. Press Up there.', 'ArrowUp'],
   ['Read the boards. Walk up to the door that says Room 12.', null],
 ];
 
@@ -61,7 +63,7 @@ const LINES = {
   'intro': ['narrator', 'Follow the Senior’s directions and help Ananya reach Room 12.'],
   'directions': ['senior', 'Go straight. Take the second left. Then take the first right. Look for Room 12.'],
   // how to walk her, after the directions (scripts/make-stage3-audio.mjs, make-word-times.mjs)
-  'controls': ['narrator', 'Now guide Ananya. Press and hold Walk to move her forward. Tap Turn left or Turn right to turn her. On a keyboard, use the arrow keys.'],
+  'controls': ['narrator', 'Now guide Ananya. Press and hold an arrow to walk her that way. On a keyboard, use the arrow keys.'],
   'ok-start': ['narrator', 'That’s right! Go straight.'],
   'no-start-left': ['narrator', 'Not left. Go straight first.'],
   'no-start-right': ['narrator', 'Not right. Go straight first.'],
@@ -158,7 +160,7 @@ let lastLine = 'intro'; // the narrator's latest line: what Listen plays
 let stepFrom = null;    // where she stood at the last frame, to pace her footsteps
 let stepDist = 0, stepTime = 0;
 let camFollow = false;
-let yawGoal = NORTH;    // the way the camera is asked to look; follows her in play
+let yawGoal = NORTH;    // the way the camera looks: always up the map
 let boom = 5.4;         // how far behind her the camera sits just now
 let lastView = 'up';
 let script = null;      // a walk the game is doing for her
@@ -271,25 +273,22 @@ function roundCorner(axis, dir, dist) {
   return false;
 }
 
+const HEADING = { N: NORTH, E: Math.PI / 2, S: Math.PI, W: WEST };
 function walkByInput(dt) {
   const want = input.axes();
-  if (want.around || want.turn || want.forward > 0.05) idle = 0;
+  if (want.dir) idle = 0;
   else {
     // Nothing for a while: show the walking guide again.
     idle += dt;
     if (idle > 10 && !guiding) startGuide();
+    state.moving = false;
+    return;
   }
-  // A tap turns her on the spot, a quarter turn (or a half turn for Down), to
-  // face straight along the next corridor; the camera swings round behind her.
-  const square = Math.round(state.heading / (Math.PI / 2)) * (Math.PI / 2);
-  if (want.around) { turnTo(square + Math.PI); state.moving = false; return; }
-  if (want.turn) { turnTo(square + want.turn * (Math.PI / 2)); state.moving = false; return; }
-  if (want.forward < 0.05) { state.moving = false; return; }
-  // Walking straight: settle onto the line of the corridor.
-  const off = wrap(square - state.heading);
-  if (Math.abs(off) < 0.5) state.heading = wrap(state.heading + off * Math.min(1, dt * 4));
+  // She faces the way the arrow points on the screen and, while it is held, walks that way.
+  state.heading = HEADING[want.dir];
+  if (want.speed < 0.05) { state.moving = false; return; }
   const p = state.pos;
-  const dist = SPEED * want.forward * dt;
+  const dist = SPEED * want.speed * dt;
   const vx = Math.sin(state.heading), vz = -Math.cos(state.heading);
   const dx = vx * dist, dz = vz * dist;
   let moved = false;
@@ -765,7 +764,7 @@ function chaseView() {
       cap: ROOMS_CAP,
     };
   }
-  // In the corridors it sits behind her, just above head height, looking the way she faces.
+  // In the corridors it sits behind (south of) her, just above head height, looking up the map.
   const want = cam.narrow() ? 4.3 : 5.0;
   const room = boomRoom(yawGoal, want);
   boom += (room - boom) * (room < boom ? 0.5 : 0.06);
@@ -779,6 +778,32 @@ function chaseView() {
     pitch: Math.atan2(eye - look, reach),
     dist: Math.hypot(reach, eye - look),
   };
+}
+
+// The cut-away. The camera always looks up the map from south of her, so when
+// she walks along a corridor that runs left to right, the camera stands in
+// whatever lies south of it (another corridor, its walls and door frames),
+// which would cut across her. So everything south of that corridor's near wall
+// is not drawn (except the floor, which never hides her), like a doll's house
+// with its front taken off. It slides in as she steps out of the main corridor
+// (x = 0), so nothing jumps.
+// The left-to-right corridors (map.js RECTS): where they reach from and to,
+// north to south, and the line just inside their south wall.
+const ACROSS = [
+  { z0: -99, z1: 2.8, cut: 1.0 },   // the Classroom Wing (and on north to the rooms; south into the store)
+  { z0: 2.8, z1: 5.2, cut: 5.0 },   // the canteen corridor
+  { z0: 6.8, z1: 9.2, cut: 9.0 },   // the library corridor
+  { z0: 10.8, z1: 13.2, cut: 13.0 }, // the start
+];
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 999); // keeps z ≤ its constant
+function updateCut() {
+  const p = state.pos;
+  const far = cam.three.position.z + 3; // behind the camera: nothing cut
+  const across = ACROSS.find((a) => p.z > a.z0 && p.z < a.z1);
+  const f = across ? Math.min(1, Math.max(0, (Math.abs(p.x) - 0.2) / 0.6)) : 0;
+  // (never closer than a little south of her: she may walk south into a side corridor)
+  const cut = across ? Math.max(across.cut, p.z + 0.6) : far;
+  cutPlane.constant = far + (cut - far) * f;
 }
 
 // Before "Start": the same view from a little further back.
@@ -821,7 +846,7 @@ function beginPlay() {
     queueToken++;
     say('controls');
   }
-  ui.say('Which way? Up arrow walks Ananya forward. Left and right arrows turn her. Down arrow turns her around.');
+  ui.say('Which way? Hold an arrow to walk Ananya that way: up, down, left or right.');
 }
 
 // The walking guide: the four buttons pop up one after another, with a line of help.
@@ -902,11 +927,9 @@ function tick(now) {
 
   footsteps(dt);
   player.place(state.pos.x, state.pos.z);
-  // The camera turns with her only while the learner is steering; when the
-  // game walks her back from a wrong turning it holds its direction.
-  if (state.phase === 'play' && !script) yawGoal = state.heading;
   if (camFollow) cam.follow(chaseView());
   cam.update(dt, reduced);
+  updateCut();
   map.update(cam.yaw());
   player.update(dt, { moving: state.moving, ...spriteView(), camYaw: cam.yaw(), camPitch: cam.pitch(), still: reduced });
   placeOverlays();
@@ -940,7 +963,6 @@ function jump(id) {
   audio.unlock();
   sfx.unlock();
   Object.assign(state, { step: j.step, stars: j.stars, heading: j.heading, pos: { ...NODES[j.node] } });
-  yawGoal = j.heading;
   ui.setStars(j.stars);
   j.signs.forEach(reveal);
   if (j.step === 6) ui.showBoards(true);
@@ -1008,9 +1030,10 @@ async function boot() {
   createNarrator();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(C.ground);
-  renderer.localClippingEnabled = true; // the opening door is cut to its doorway
+  renderer.localClippingEnabled = true; // the opening door is cut to its doorway, and the cut-away (updateCut)
   scene = new THREE.Scene();
   map = buildMap(scene);
+  map.cutAway(cutPlane);
   cam = createCamera();
   trail = createTrail();
   player = await createPlayer(scene);

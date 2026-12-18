@@ -327,7 +327,11 @@ button:disabled { cursor: default; }
   .g3-moves { position: static; width: auto; flex-direction: row; align-items: center; padding: 8px; border-radius: 18px; }
   .g3-moves__label { display: none; }
   .pad { flex: 1; }
-  .pad-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: 'left walk right round'; gap: 6px; }
+  /* while a message shows, the sound button (lifted over the message) would sit
+     on the arrows: it steps aside until the message goes */
+  .lk--seg5.lk--toast .lk-mute { opacity: 0; pointer-events: none; }
+  /* the arrows in the order of the arrow keys: Left, Up, Down, Right */
+  .pad-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: 'left walk round right'; gap: 6px; }
   .pad-btn { aspect-ratio: auto; height: 60px; gap: 3px; }
   .pad-btn svg { width: 24px; height: 24px; }
   .pad-cap { font-size: 11px; }

@@ -1,6 +1,6 @@
 # Ask Again — interactive activity
 
-> **Changed on 18 December 2026: Stage 3 turns with one tap.** Turn left and Turn right (the buttons, the arrow keys, A and D) now turn Ananya a quarter turn per tap, and the camera swings round once to sit behind her; Turn round is a half turn as before; Walk is still held. Dragging sideways on the map turns her once. Before, a turn button turned her only while held (about 0.6 s for a quarter turn), so a tap, as the narrator says ("Tap Turn left or Turn right to turn her"), turned her a few degrees, a quick key press not at all, and walking on straightened her back: learners who tapped missed the turning and were told "Not quite". The moves card's help now says "Hold Walk to move Ananya. Tap a turn to turn her." See STAGE3-GAME.md, "How to play".
+> **Changed on 18 December 2026: Stage 3's camera never turns.** It sat behind Ananya and swung round every time she turned, with Walk, Turn left, Turn round and Turn right buttons; many learners did not know what to press. Now the camera always looks up the map (from behind and just above her, sliding along to keep her in view), and the buttons are arrows: Up, Left, Down, Right. Holding one walks her that way on the screen; a quick tap turns her to face it; the arrow keys, W A S D and dragging on the map do the same. While she walks along a corridor that runs left to right, the walls and furniture between the camera and her are cut away (the floor stays). New words: the narrator's how-to line ("Now guide Ananya. Press and hold an arrow to walk her that way. On a keyboard, use the arrow keys.", recorded again with the same voice, with its word times), the help line under the game, the first Hint ("Go straight first. Hold Up.") and the Hint for the first right ("… Ananya is walking left, so her right is up. Press Up there."), which lights Up. On an upright phone the arrows are in the order Left, Up, Down, Right, and the sound button no longer covers Left while a message shows. See STAGE3-GAME.md, "How to play".
 
 > **Changed on 18 December 2026: Stage 2 uses Stage 1's narrator layouts.** Its opening is told as Stage 1's situations: the narrator on the left, the corridor on the right, her words under it in the see-through box; then the picture grows into Part A. The closing is as Stage 1's end (the narrator in the middle, her caption at the foot), and the "Well done!" card is in the middle of the screen, bigger, with no violet scene behind it (as Stage 1's).
 
@@ -277,7 +277,8 @@ mouth shapes for both; a wrong-corridor scene in the same style.
 A listening game in a 3D school corridor, in `stage3.html`, `src/stage3/` and
 `src/styles/stage3.css`. The learner hears the Senior's directions, then walks
 Ananya to Room 12 with the arrow keys, four on-screen buttons, or by dragging on
-the map. The camera sits behind her, so left and right are her own.
+the map. The camera never turns: it looks up the map, and each arrow walks her the
+way it points on the screen.
 
 - How the game works, how to play, its files and how it differs from the design
   it was built from: [STAGE3-GAME.md](STAGE3-GAME.md).

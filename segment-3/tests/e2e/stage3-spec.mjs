@@ -1,8 +1,8 @@
 // Acceptance test for the map game. Plays the whole route with every wrong
 // option on the way, then checks "Start again" (in the Pause pop-up), Pause,
 // the timer, reduced motion, phone screens and the "No 3D" screen. The camera
-// sits behind Ananya, so the test steers her the way a learner does: turn with
-// Left and Right, walk with Up. The screen is the shared lesson layout: the
+// never turns (it always looks up the map), so the test steers her the way a
+// learner does: hold the arrow that points the way she should go. The screen is the shared lesson layout: the
 // opening scene first, then the header, the instruction, the game and moves
 // cards, and the feedback bar.
 //
@@ -58,27 +58,13 @@ async function hold(page, key, fn, arg) {
   await page.keyboard.down(key);
   try { await until(page, fn, arg, 12000); } finally { await page.keyboard.up(key); }
 }
-// The camera is behind Ananya: Left and Right turn her, Up walks her forward.
-const HEADING = { N: 0, E: Math.PI / 2, S: Math.PI, W: -Math.PI / 2 };
-const off = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-// Each tap of Left or Right is a quarter turn, so the test taps, as a learner does.
-async function face(page, dir) {
-  for (let i = 0; i < 3; i++) {
-    const d = off(HEADING[dir], (await st(page)).heading);
-    if (Math.abs(d) < 0.09) return;
-    await page.keyboard.press(d < 0 ? 'ArrowLeft' : 'ArrowRight');
-    const goal = (await st(page)).heading + (d < 0 ? -1 : 1) * Math.PI / 2;
-    await until(page, (t) => {
-      const h = window.stage3.getState().heading;
-      return Math.abs(Math.atan2(Math.sin(t - h), Math.cos(t - h))) < 0.02;
-    }, Math.round(goal / (Math.PI / 2)) * (Math.PI / 2));
-  }
-}
-// Turn her to a compass direction, then walk forward until `fn` holds.
+// The camera always looks up the map: each arrow walks her the way it points.
+const KEY = { N: 'ArrowUp', E: 'ArrowRight', S: 'ArrowDown', W: 'ArrowLeft' };
+// Hold the arrow for a compass direction until `fn` holds.
 async function walk(page, dir, fn, arg) {
-  await face(page, dir);
-  await hold(page, 'ArrowUp', fn, arg);
+  await hold(page, KEY[dir], fn, arg);
 }
+const camYaw = (page) => page.evaluate(() => Math.abs(window.stage3.screen().camera.yaw));
 const near = (p, x, z) => Math.abs(p.x - x) < 0.02 && Math.abs(p.z - z) < 0.02;
 
 // A wrong turning: she is stopped, told why, walked back, and nothing else changes.
@@ -103,13 +89,16 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   const page = await open();
   let s = await st(page);
   check('starts before "Start"', s.phase === 'boot');
-  check('the opening scene is shown (Segment 5\'s): the narrator big on the left, alone while she speaks (a still of the corridor waits until she has finished), her words beside her, Start', await page.evaluate(() => {
+  // (the narrator and the corridor's still load a moment after the page: wait up to 5 s for them)
+  // The narrator speaks alone in the middle, her words in the caption at the foot (review, round 3).
+  check('the opening scene is shown: the narrator alone in the middle while she speaks (a still of the corridor waits until she has finished), her words at her foot, Start', await page.waitForFunction(() => {
     const o = document.querySelector('.lk-open');
     const nar = o?.querySelector('.lk-open__guide').getBoundingClientRect(), words = o?.querySelector('.lk-open__words').getBoundingClientRect();
-    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image') && nar.left < words.left
+    return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image')
+      && Math.abs((nar.left + nar.right) / 2 - innerWidth / 2) < 40 && words.top > nar.top + nar.height / 2
       && o.classList.contains('is-held') && !o.querySelector('.lk-open__pic').checkVisibility()
       && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start');
-  }));
+  }, null, { timeout: 5000, polling: 50 }).then(() => true, () => false));
   check('the header: Back, seven dots, the title, Pause, the timer', await page.evaluate(() => !!document.querySelector('.lk-back') && document.querySelectorAll('.lk-dots li').length === 7
     && document.querySelector('.lk-title').textContent === 'Find Room 12' && !!document.querySelector('.lk-pause') && !document.querySelector('.lk-timer').hidden));
   check('Segment 5\'s look: no stage icon, content as wide as Segment 5\'s (the frame less 120 px a side; 1020 at 1280 wide), the task bar white with a blue left edge, then the task line and the game', await page.evaluate(() => {
@@ -139,17 +128,17 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   check('Listen is on in play', await page.evaluate(() => !document.querySelector('.lk-listen').disabled));
   check('transcript appears when there is no sound', await page.evaluate(() => document.querySelector('.transcript').textContent.includes('Go straight. Take the second left. Then take the first right. Look for Room 12.')));
   check('Ask again is open while waiting', await page.evaluate(() => !document.querySelector('.ask').disabled));
-  check('the four walking buttons open when the learner takes over', await page.evaluate(() => !document.querySelector('.pad').classList.contains('is-locked') && [...document.querySelectorAll('.pad-btn')].map((b) => b.getAttribute('aria-label')).join('|') === 'Walk forward|Turn left|Turn round|Turn right'));
-  check('each button has its words', await page.evaluate(() => document.querySelector('.pad').classList.contains('is-guiding') && [...document.querySelectorAll('.pad-cap')].map((c) => c.textContent).join('|') === 'Walk|Turn left|Turn round|Turn right'));
-  check('the moves card gives one line of help', await page.evaluate(() => document.querySelector('.pad-tip').textContent.startsWith('Hold Walk to move Ananya. Tap a turn')));
+  check('the four walking buttons open when the learner takes over', await page.evaluate(() => !document.querySelector('.pad').classList.contains('is-locked') && [...document.querySelectorAll('.pad-btn')].map((b) => b.getAttribute('aria-label')).join('|') === 'Walk up|Walk left|Walk down|Walk right'));
+  check('each button has its words', await page.evaluate(() => document.querySelector('.pad').classList.contains('is-guiding') && [...document.querySelectorAll('.pad-cap')].map((c) => c.textContent).join('|') === 'Up|Left|Down|Right'));
+  check('the moves card gives one line of help', await page.evaluate(() => document.querySelector('.pad-tip').textContent.startsWith('Hold an arrow')));
 
   await wrongTurn(page, 'W', 'Not left. Go straight first.', 0, 12, 'start, left');
   await page.click('.lk-hint');
   let b = await bar(page);
-  check('Hint: the hint in the feedback sheet', b.kind === 'info' && b.title === 'Hint' && b.text === 'Go straight first. Hold Walk.', JSON.stringify(b));
-  check('Hint: the Walk button lights up', (await st(page)).pointing === 'ArrowUp' && await page.evaluate(() => document.querySelector('.pad-btn[data-key="ArrowUp"]').classList.contains('is-hint')));
+  check('Hint: the hint in the feedback sheet', b.kind === 'info' && b.title === 'Hint' && b.text === 'Go straight first. Hold Up.', JSON.stringify(b));
+  check('Hint: the Up button lights up', (await st(page)).pointing === 'ArrowUp' && await page.evaluate(() => document.querySelector('.pad-btn[data-key="ArrowUp"]').classList.contains('is-hint')));
   await wrongTurn(page, 'E', 'Not right. Go straight first.', 0, 12, 'start, right (second miss)', 'N', 'Here it is');
-  check('second miss: the Walk button is lit once she is back', (await st(page)).pointing === 'ArrowUp');
+  check('second miss: the Up button is lit once she is back', (await st(page)).pointing === 'ArrowUp');
 
   await walk(page, 'N', () => window.stage3.getState().step === 1);
   b = await bar(page);
@@ -294,11 +283,9 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
 
   await page.keyboard.press('ArrowDown');
   await until(page, () => window.stage3.getState().facing === 'S');
-  check('Down arrow turns her around', true);
+  check('Down arrow faces her down the map', true);
   await sleep(1200);
-  const view = await page.evaluate(() => { const c = window.stage3.screen().camera, h = window.stage3.getState().heading; return Math.abs(Math.atan2(Math.sin(c.yaw - h), Math.cos(c.yaw - h))); });
-  check('the camera swings round to sit behind her', view < 0.15, String(view));
-  await face(page, 'N');
+  check('the camera does not turn round with her', (await camYaw(page)) < 0.01, String(await camYaw(page)));
 
   await page.evaluate(() => window.stage3.jump('J4'));
   s = await st(page);
@@ -326,7 +313,7 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   check('dragging upward walks her forward', (await st(page)).pos.z < 10.3);
   check('the joystick hides on release', await page.evaluate(() => !document.querySelector('.joy').classList.contains('is-on')));
 
-  // The on-screen buttons: hold Walk, tap Turn round.
+  // The on-screen buttons: hold Up, then Down.
   const padAt = (key) => page.evaluate((k) => { const r = document.querySelector(`.pad-btn[data-key="${k}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, key);
   const z0 = (await st(page)).pos.z;
   let at = await padAt('ArrowUp');
@@ -334,16 +321,17 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   await page.mouse.down();
   await sleep(500);
   await page.mouse.up();
-  check('holding the Walk button walks her forward', (await st(page)).pos.z < z0 - 0.8, `${z0} → ${(await st(page)).pos.z}`);
+  check('holding the Up button walks her up the map', (await st(page)).pos.z < z0 - 0.8, `${z0} → ${(await st(page)).pos.z}`);
   await sleep(150);
   const z1 = (await st(page)).pos.z;
   await sleep(250);
   check('she stops when the button is let go', Math.abs((await st(page)).pos.z - z1) < 0.01);
   at = await padAt('ArrowDown');
-  await page.mouse.click(at.x, at.y);
-  await until(page, () => window.stage3.getState().facing === 'S');
-  check('the Turn round button turns her around', true);
-  await face(page, 'N');
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await sleep(400);
+  await page.mouse.up();
+  check('holding the Down button walks her down the map', (await st(page)).facing === 'S' && (await st(page)).pos.z > z1 + 0.5, `${z1} → ${(await st(page)).pos.z}`);
 
   // Rapid opposite keys must not break anything.
   for (let i = 0; i < 12; i++) { await page.keyboard.down(i % 2 ? 'ArrowLeft' : 'ArrowRight'); await page.keyboard.up(i % 2 ? 'ArrowLeft' : 'ArrowRight'); }
@@ -499,45 +487,46 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   await page.close();
 }
 
-// ── 8. Turning with one tap (as the narrator says) ────────────────────
+// ── 8. The camera never turns; each arrow walks her its way ──────────
 {
-  console.log('\nTurning with one tap');
+  console.log('\nArrows and a camera that never turns');
   const page = await open();
   const padAt = (key) => page.evaluate((k) => { const r = document.querySelector(`.pad-btn[data-key="${k}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, key);
-  const holdWalk = async (fn) => { const w = await padAt('ArrowUp'); await page.mouse.move(w.x, w.y); await page.mouse.down(); try { await until(page, fn, null, 8000); } finally { await page.mouse.up(); } };
-  // the second left: one click on Turn left, then hold Walk
+  // Hold an on-screen arrow until `fn` holds, noting the camera's widest turn meanwhile.
+  let widest = 0;
+  const holdPad = async (key, fn) => {
+    const at = await padAt(key);
+    await page.mouse.move(at.x, at.y); await page.mouse.down();
+    const watch = setInterval(async () => { try { widest = Math.max(widest, await camYaw(page)); } catch { /* page busy */ } }, 80);
+    try { await until(page, fn, null, 8000); } finally { clearInterval(watch); await page.mouse.up(); }
+  };
+  // the second left: hold Left
   await page.evaluate(() => window.stage3.jump('J3'));
-  let at = await padAt('ArrowLeft');
-  await page.mouse.click(at.x, at.y);
-  await until(page, () => window.stage3.getState().facing === 'W' && Math.abs(window.stage3.getState().heading + Math.PI / 2) < 0.02);
-  check('one click on Turn left is a quarter turn', true);
-  await sleep(700);
-  const cam = await page.evaluate(() => { const c = window.stage3.screen().camera, h = window.stage3.getState().heading; return Math.abs(Math.atan2(Math.sin(c.yaw - h), Math.cos(c.yaw - h))); });
-  check('the camera settles behind her after the turn', cam < 0.05, String(cam));
-  await holdWalk(() => window.stage3.getState().step === 4);
-  check('…and Walk takes her down the left corridor (a right turning)', (await st(page)).phase !== 'feedback' || (await bar(page)).kind !== 'fix');
-  // the first right: one quick arrow key press, then hold the up arrow
-  await page.evaluate(() => window.stage3.jump('J5'));
-  await page.keyboard.press('ArrowRight');
-  await until(page, () => window.stage3.getState().facing === 'N');
-  check('one quick press of the right arrow is a quarter turn', true);
-  await hold(page, 'ArrowUp', () => window.stage3.getState().step === 6);
-  check('…and the up arrow takes her into the room corridor', true);
-  // holding a turn turns her once, not round and round
+  await holdPad('ArrowLeft', () => window.stage3.getState().step === 4);
+  check('at the second left, holding Left walks her into the left corridor', (await bar(page)).kind !== 'fix');
+  check('she faces the way she walks (left)', (await st(page)).facing === 'W');
+  // on along the wing to the first right: hold Left, then Up
+  await holdPad('ArrowLeft', () => window.stage3.getState().pos.x <= -8);
+  await holdPad('ArrowUp', () => window.stage3.getState().step === 6);
+  check('at the first right, holding Up takes her into the room corridor', (await bar(page)).kind !== 'fix');
+  await sleep(500);
+  check('the camera never turned while she walked left and up', widest < 0.01 && (await camYaw(page)) < 0.01, String(widest));
+  // the arrow keys and a drag do the same
   await page.evaluate(() => window.stage3.jump('J3'));
-  at = await padAt('ArrowRight');
-  await page.mouse.move(at.x, at.y); await page.mouse.down(); await sleep(1200); await page.mouse.up();
-  check('holding Turn right turns her once', (await st(page)).facing === 'E', (await st(page)).facing);
-  // a drag pushed sideways and held turns her once
+  await hold(page, 'ArrowLeft', () => window.stage3.getState().step === 4);
+  check('the left arrow key walks her left', (await st(page)).facing === 'W');
   await page.evaluate(() => window.stage3.jump('J3'));
   const box = await page.evaluate(() => { const r = document.querySelector('.stage').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.7 }; });
   await page.mouse.move(box.x, box.y); await page.mouse.down();
-  await page.mouse.move(box.x - 50, box.y, { steps: 5 }); await sleep(1000);
-  check('a drag to the left, held, turns her once', (await st(page)).facing === 'W', (await st(page)).facing);
-  await page.mouse.move(box.x, box.y - 50, { steps: 5 });
-  await until(page, () => window.stage3.getState().step === 4);
-  await page.mouse.up();
-  check('…then pushing up walks her on', true);
+  await page.mouse.move(box.x - 50, box.y, { steps: 5 });
+  try { await until(page, () => window.stage3.getState().step === 4, null, 8000); } finally { await page.mouse.up(); }
+  check('a drag to the left walks her left', (await st(page)).facing === 'W');
+  // the hint for the first right lights Up
+  await page.evaluate(() => window.stage3.jump('J5'));
+  await hold(page, 'ArrowLeft', () => window.stage3.getState().phase === 'feedback'); // past the first right: a wrong try
+  await untilPhase(page, 'play');
+  await page.click('.lk-hint');
+  check('the hint for the first right lights the Up button', (await st(page)).pointing === 'ArrowUp' && (await bar(page)).text.includes('her right is up'), (await bar(page)).text);
   check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   await page.close();
 }

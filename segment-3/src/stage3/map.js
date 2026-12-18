@@ -192,6 +192,7 @@ export function buildMap(scene) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: C.ground }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(-3, -0.052, 3.5);
+  ground.userData.floor = true;
   group.add(ground);
 
   // Floor tiles (two close blues, pale grout between), walls and ceiling
@@ -208,8 +209,8 @@ export function buildMap(scene) {
     if (!tileAt(c - 1, r)) walls.push({ p: [x - TILE / 2, WALL_H / 2, z], ry: Math.PI / 2 });
     if (!tileAt(c + 1, r)) walls.push({ p: [x + TILE / 2, WALL_H / 2, z], ry: -Math.PI / 2 });
   }
-  instanced(box, lambert(0xffffff), tiles);
-  instanced(box, lambert(C.grout), grout);
+  instanced(box, lambert(0xffffff), tiles).userData.floor = true;
+  instanced(box, lambert(C.grout), grout).userData.floor = true;
   instanced(new THREE.PlaneGeometry(TILE, WALL_H), lambert(0xffffff, { map: wallTexture() }), walls);
   instanced(new THREE.PlaneGeometry(TILE, TILE), new THREE.MeshBasicMaterial({ color: C.ceiling }), ceiling);
 
@@ -234,6 +235,7 @@ export function buildMap(scene) {
   const poolMesh = instanced(new THREE.PlaneGeometry(1.5, 1.5),
     new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.5, depthWrite: false }), pools);
   poolMesh.renderOrder = 0;
+  poolMesh.userData.floor = true;
 
   // ── Illustrated pictures ──────────────────────────────────────────────
   const loader = new THREE.TextureLoader();
@@ -440,6 +442,15 @@ export function buildMap(scene) {
     setRoomFound(found) {
       door12.front.material = found ? foundFront : plainFront;
       door12.slab.material.color.set(found ? C.doorFound : 0xD98324);
+    },
+    // The game's cut-away (game.js, updateCut): everything standing (walls,
+    // frames, ceiling, pictures, furniture) is cut by the plane; the floor is
+    // not, as it never hides her.
+    cutAway(plane) {
+      group.traverse((o) => {
+        if (!o.isMesh || o.userData.floor) return;
+        for (const m of [].concat(o.material)) { m.clippingPlanes = [plane]; m.needsUpdate = true; }
+      });
     },
     // Called every frame: free-standing cut-outs turn to face the camera.
     update(camYaw) { for (const m of standing) m.rotation.y = -camYaw; },

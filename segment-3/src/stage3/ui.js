@@ -18,10 +18,11 @@ const gsap = () => GSAP;
 const ICON = {
   speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.5z"/></svg>',
-  walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>',
-  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 20v-7a4 4 0 0 0-4-4H5"/><path d="M9 5L5 9l4 4"/></svg>',
-  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20v-7a4 4 0 0 1 4-4h8"/><path d="M15 5l4 4-4 4"/></svg>',
-  round: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V10a5 5 0 0 1 10 0v8"/><path d="M13 14l4 4 4-4"/></svg>',
+  // The four walking arrows: she walks the way each one points on the screen.
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15"/><path d="M6 13l6 6 6-6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>',
   star: '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400 6.200 20.500l1.100-6.500L2.600 9.400l6.500-.9z"/></svg>',
 };
 
@@ -80,10 +81,10 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
         <p class="g3-moves__label" id="g3-moves-label">Guide Ananya</p>
         <div class="pad is-locked" role="group" aria-labelledby="g3-moves-label">
           <div class="pad-grid">
-            <div class="pad-item" data-at="walk"><button class="pad-btn" type="button" data-key="ArrowUp" aria-label="Walk forward" tabindex="-1">${ICON.walk}<span class="pad-cap">Walk</span></button></div>
-            <div class="pad-item" data-at="left"><button class="pad-btn" type="button" data-key="ArrowLeft" aria-label="Turn left" tabindex="-1">${ICON.left}<span class="pad-cap">Turn left</span></button></div>
-            <div class="pad-item" data-at="round"><button class="pad-btn" type="button" data-key="ArrowDown" aria-label="Turn round" tabindex="-1">${ICON.round}<span class="pad-cap">Turn round</span></button></div>
-            <div class="pad-item" data-at="right"><button class="pad-btn" type="button" data-key="ArrowRight" aria-label="Turn right" tabindex="-1">${ICON.right}<span class="pad-cap">Turn right</span></button></div>
+            <div class="pad-item" data-at="walk"><button class="pad-btn" type="button" data-key="ArrowUp" aria-label="Walk up" tabindex="-1">${ICON.up}<span class="pad-cap">Up</span></button></div>
+            <div class="pad-item" data-at="left"><button class="pad-btn" type="button" data-key="ArrowLeft" aria-label="Walk left" tabindex="-1">${ICON.left}<span class="pad-cap">Left</span></button></div>
+            <div class="pad-item" data-at="round"><button class="pad-btn" type="button" data-key="ArrowDown" aria-label="Walk down" tabindex="-1">${ICON.down}<span class="pad-cap">Down</span></button></div>
+            <div class="pad-item" data-at="right"><button class="pad-btn" type="button" data-key="ArrowRight" aria-label="Walk right" tabindex="-1">${ICON.right}<span class="pad-cap">Right</span></button></div>
           </div>
         </div>
       </div>
@@ -274,7 +275,7 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
       el.moves.classList.remove('is-cinema');
     },
   };
-  ui.tip(coarse ? 'Hold Walk to move Ananya. Tap a turn to turn her.' : 'Hold Walk to move Ananya. Tap a turn to turn her. Or use the arrow keys.');
+  ui.tip(coarse ? 'Hold an arrow to walk Ananya that way.' : 'Hold an arrow, or an arrow key, to walk Ananya that way.');
 
   // Load the ending pictures ahead of time; fall back to a plain backdrop if missing.
   for (const [img, file] of [[el.end1, 'registration-1-arrives.webp'], [el.end2, 'registration-2-hands-over.webp']]) {
