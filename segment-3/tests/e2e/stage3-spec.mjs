@@ -233,6 +233,8 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   check('the door swings open before she walks through', true);
   await untilPhase(page, 'complete', 30000);
   check('the door ends fully open', (await st(page)).doorOpen > 1.35);
+  // 21 December 2026: she used to stop in the doorway and fade there; now she goes in, to the desk
+  check('she walks into Room 12, up to its desk', (await st(page)).pos.z < -7.8, String((await st(page)).pos.z));
   check('the door sound plays once', (await st(page)).sounds.doors === 1, String((await st(page)).sounds.doors));
   await until(page, () => !document.querySelector('.continue').hidden, null, 20000);
   check('end pictures are shown', await page.evaluate(() => !document.querySelector('.end').hidden && document.querySelector('.end-2').naturalWidth > 0 && getComputedStyle(document.querySelector('.end-2')).opacity === '1'));

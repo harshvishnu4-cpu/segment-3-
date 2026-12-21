@@ -184,7 +184,8 @@ button:disabled { cursor: default; }
   box-shadow: 0 0 0 1px #E7E9EE, 0 18px 40px -22px rgba(16, 24, 40, .45);
   transition: opacity .3s;
 }
-.g3-moves.is-cinema { opacity: .5; pointer-events: none; }
+/* the ending: the walking buttons go (half-seen, they sat over the picture of her going into Room 12) */
+.g3-moves.is-cinema { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s, visibility 0s .3s; }
 .g3-moves__label {
   margin: 0;
   color: var(--lk-muted);

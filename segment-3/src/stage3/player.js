@@ -124,6 +124,7 @@ export async function createPlayer(scene) {
 
   let animName = '', animTime = 0, mirrored = false, frameShown = -1;
   let leave = 0; // 0 = here, 1 = gone through the door
+  let marker = 1; // her ring and shadow: 0 hides them (the ending, as she walks into Room 12)
   let pulse = 0;
   let action = null, actionTime = 0;
 
@@ -190,9 +191,11 @@ export async function createPlayer(scene) {
       pulse += dt;
       const s = still ? 1 : 1 + 0.04 * Math.sin(pulse * 3.2);
       ring.scale.set(s, s, 1);
-      ring.material.opacity = 0.95 * (1 - leave);
-      shadow.material.opacity = 0.18 * (1 - leave);
+      ring.material.opacity = 0.95 * (1 - leave) * marker;
+      shadow.material.opacity = 0.18 * (1 - leave) * (0.4 + 0.6 * marker);
     },
+    get marker() { return marker; },
+    set marker(v) { marker = v; },
     setLeave(v) { leave = v; },
     get leave() { return leave; },
     set leave(v) { leave = v; },

@@ -20,7 +20,7 @@
 import '../offline.js';
 import * as THREE from '../../lib/three.module.min.js';
 import { gsap } from '../../lib/gsap.min.js';
-import { buildMap, NODES, ROOMS, SIGNS, C, canStand, hasFloor } from './map.js';
+import { buildMap, NODES, ROOMS, ROOM12_INSIDE, SIGNS, C, canStand, hasFloor } from './map.js';
 import { createCamera } from './camera.js';
 import { createAudio } from './audio.js';
 import { createSfx } from './sfx.js';
@@ -503,10 +503,14 @@ async function foundRoom12() {
     await wait(1.2); // finish pushing and lower her hand before walking
     if (!alive(s)) return;
     player.clearAction();
-    leaveTween = gsap.to(player, { leave: 1, duration: 0.7, delay: 0.3, ease: 'power1.in' });
-    await walkTo([{ x: door.x, z: door.z - 0.5 }], { speed: 0.95 });
+    // She walks through the doorway and into Room 12, up to its desk (she used
+    // to step only into the doorway and fade away there, 21 December 2026). Her
+    // ring goes; the camera eases after her, staying in the corridor.
+    leaveTween = gsap.to(player, { marker: 0, duration: 0.5, ease: 'power1.out' });
+    cam.glide({ x: door.x, y: 1.15, z: door.z - 0.6, yaw: NORTH, pitch: 0.12, dist: 3.1, cap: ROOMS_CAP }, 2.6);
+    await walkTo([{ x: door.x, z: door.z - 0.6 }, { x: ROOM12_INSIDE.x, z: ROOM12_INSIDE.z }], { speed: 0.95 });
     if (!alive(s)) return;
-    await wait(0.25);
+    await wait(0.6); // a moment at the desk before the picture
     if (!alive(s)) return;
   } else {
     map.openDoor(0);
@@ -552,7 +556,8 @@ function finish() {
 function frame() {
   const ph = state.phase;
   // the header says which kind of part this is: the narrator's how-to (Learn), the game (Practise)
-  lesson.setMode(ph === 'complete' ? null : ph === 'boot' || ph === 'opening' || ph === 'intro' ? 'learn' : 'practise');
+  // (none in the ending: she walks into Room 12 by herself, then the pictures)
+  lesson.setMode(ph === 'moving' || ph === 'cinema' || ph === 'complete' ? null : ph === 'boot' || ph === 'opening' || ph === 'intro' ? 'learn' : 'practise');
   if (ph === 'complete') lesson.setStep(-1, 7);
   else if (ph === 'boot') lesson.setStep(0, 0);
   else lesson.setStep(state.step, state.step);
@@ -644,6 +649,7 @@ function clearGame() {
   yawGoal = NORTH;
   lastView = 'up';
   player.leave = 0;
+  player.marker = 1;
   player.clearAction();
   map.setRoomFound(false);
   map.closeDoor();

@@ -107,6 +107,14 @@ const ART = new URL('../assets/art/stage3/props/', import.meta.url);
 // Door, window and furniture pictures were drawn in the theme's style with the
 // sprite-gen skill; their pixel sizes are in props.json beside them.
 const LEAF_W = 1.08, LEAF_H = 2.08; // a door
+// Room 12, behind its door: tile columns and rows (north of the room alcove).
+const ROOM12 = { c0: 5, c1: 7, r0: -3, r1: -1 };
+const behindRoom12 = (x, z) => {
+  const R = ROOMS.find((q) => q.id === '12');
+  return Math.abs(z - R.z) < 0.01 && Math.abs(x - R.x) < TILE * 1.5;
+};
+/** Where she stops inside Room 12, in front of the desk (the ending). */
+export const ROOM12_INSIDE = { x: -8, z: -8.1 };
 
 // ── Painted surfaces ───────────────────────────────────────────────────
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -204,14 +212,48 @@ export function buildMap(scene) {
     grout.push({ p: [x, -0.02, z], s: [TILE, 0.02, TILE] });
     ceiling.push({ p: [x, WALL_H, z], rx: Math.PI / 2 });
     // One wall panel on every open edge, facing into the corridor.
-    if (!tileAt(c, r - 1)) walls.push({ p: [x, WALL_H / 2, z - TILE / 2], ry: 0 });
+    // (Not behind Room 12's door: that wall is built with a doorway, below.)
+    if (!tileAt(c, r - 1) && !behindRoom12(x, z - TILE / 2)) walls.push({ p: [x, WALL_H / 2, z - TILE / 2], ry: 0 });
     if (!tileAt(c, r + 1)) walls.push({ p: [x, WALL_H / 2, z + TILE / 2], ry: Math.PI });
     if (!tileAt(c - 1, r)) walls.push({ p: [x - TILE / 2, WALL_H / 2, z], ry: Math.PI / 2 });
     if (!tileAt(c + 1, r)) walls.push({ p: [x + TILE / 2, WALL_H / 2, z], ry: -Math.PI / 2 });
   }
+  // Room 12 itself (21 December 2026: she opened the door and faded away in the
+  // doorway; now she walks in). Behind its door is a small office, three tiles
+  // square, built as the corridors are: the same floor, walls and ceiling. It is
+  // not part of the floor she can walk on in play; the ending walks her in.
+  for (let c = ROOM12.c0; c <= ROOM12.c1; c++) {
+    for (let r = ROOM12.r0; r <= ROOM12.r1; r++) {
+      const x = xOf(c), z = zOf(r);
+      tiles.push({ p: [x, 0, z], s: [0.78, 0.1, 0.78], c: (c + r) % 2 === 0 ? C.tileDark : C.tileLight });
+      grout.push({ p: [x, -0.02, z], s: [TILE, 0.02, TILE] });
+      ceiling.push({ p: [x, WALL_H, z], rx: Math.PI / 2 });
+      if (r === ROOM12.r0) walls.push({ p: [x, WALL_H / 2, z - TILE / 2], ry: 0 });
+      if (c === ROOM12.c0) walls.push({ p: [x - TILE / 2, WALL_H / 2, z], ry: Math.PI / 2 });
+      if (c === ROOM12.c1) walls.push({ p: [x + TILE / 2, WALL_H / 2, z], ry: -Math.PI / 2 });
+    }
+  }
   instanced(box, lambert(0xffffff), tiles).userData.floor = true;
   instanced(box, lambert(C.grout), grout).userData.floor = true;
-  instanced(new THREE.PlaneGeometry(TILE, WALL_H), lambert(0xffffff, { map: wallTexture() }), walls);
+  const wallMat = lambert(0xffffff, { map: wallTexture() });
+  instanced(new THREE.PlaneGeometry(TILE, WALL_H), wallMat, walls);
+  // The corridor wall behind Room 12's door, with the doorway left open: a piece
+  // each side of it and one above (the top of the wall picture only).
+  {
+    const R = ROOMS.find((q) => q.id === '12');
+    const left = xOf(ROOM12.c0) - TILE / 2, right = xOf(ROOM12.c1) + TILE / 2;
+    const piece = (x0, x1, y0, y1) => {
+      const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) ? y1 : y0) / WALL_H);
+      const m = new THREE.Mesh(geo, wallMat);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, R.z);
+      group.add(m);
+    };
+    piece(left, R.x - LEAF_W / 2, 0, WALL_H);
+    piece(R.x + LEAF_W / 2, right, 0, WALL_H);
+    piece(R.x - LEAF_W / 2, R.x + LEAF_W / 2, LEAF_H, WALL_H);
+  }
   instanced(new THREE.PlaneGeometry(TILE, TILE), new THREE.MeshBasicMaterial({ color: C.ceiling }), ceiling);
 
   // Ceiling lights down the middle of every corridor, each with a pool of light on the floor
@@ -225,6 +267,7 @@ export function buildMap(scene) {
   everyOther(11, 13, (r) => lit.add('11,' + r));  // Store Room branch
   everyOther(3, 5, (r) => { lit.add('5,' + r); lit.add('7,' + r); }); // room corridor
   everyOther(2, 10, (c) => lit.add(c + ',1'));    // room alcove
+  lit.add(`${(ROOM12.c0 + ROOM12.c1) / 2},${(ROOM12.r0 + ROOM12.r1) / 2}`); // Room 12
   const lamps = [], pools = [];
   for (const key of lit) {
     const [c, r] = key.split(',').map(Number);
@@ -292,12 +335,14 @@ export function buildMap(scene) {
   // the room. Behind it is a picture of the room, seen once the door is open.
   const insideMat = new THREE.MeshBasicMaterial({ map: roomTexture() });
   const doorArt = art('door');
-  function roomDoor(x, z) {
+  function roomDoor(x, z, real = false) {
     const g = mount(x, z, 'S');
     doorFrame(g, C.doorFrame);
-    const inside = new THREE.Mesh(new THREE.PlaneGeometry(LEAF_W, LEAF_H), insideMat);
-    inside.position.set(0, LEAF_H / 2, 0.02);
-    g.add(inside);
+    if (!real) { // a picture of the room behind the door (Room 12 has a real room)
+      const inside = new THREE.Mesh(new THREE.PlaneGeometry(LEAF_W, LEAF_H), insideMat);
+      inside.position.set(0, LEAF_H / 2, 0.02);
+      g.add(inside);
+    }
     const hinge = new THREE.Group();
     hinge.position.set(LEAF_W / 2, 0, 0.06);
     g.add(hinge);
@@ -305,13 +350,33 @@ export function buildMap(scene) {
     const front = new THREE.Mesh(new THREE.PlaneGeometry(LEAF_W, LEAF_H), new THREE.MeshBasicMaterial({ map: doorArt }));
     front.position.set(-LEAF_W / 2, LEAF_H / 2, 0.027);
     hinge.add(front);
-    // Only what shows through the doorway is drawn once the door has swung past the wall.
-    const doorway = [
-      new THREE.Plane(new THREE.Vector3(1, 0, 0), -(x - LEAF_W / 2)),
-      new THREE.Plane(new THREE.Vector3(-1, 0, 0), x + LEAF_W / 2),
-      new THREE.Plane(new THREE.Vector3(0, -1, 0), LEAF_H),
-    ];
-    return { hinge, slab, front, doorway };
+    return { hinge, slab, front };
+  }
+  // Inside Room 12: the registration desk with its computer, and the office's
+  // sign on the far wall (as in the ending's picture).
+  function roomInside() {
+    const back = zOf(ROOM12.r0) - TILE / 2;
+    const x = ROOMS.find((q) => q.id === '12').x;
+    const sign = new THREE.MeshBasicMaterial({
+      map: canvasTexture(512, 112, (g, w, h) => {
+        g.fillStyle = hex(C.teal); g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#FFFFFF'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+        g.fillStyle = '#FFFFFF'; g.font = '700 46px Outfit, system-ui, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('REGISTRATION OFFICE', w / 2, h / 2 + 2);
+      }),
+    });
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.35), sign);
+    plate.position.set(x, 2.3, back + 0.02);
+    group.add(plate);
+    const deskZ = back + 0.55;
+    part(0xE2A244, [1.6, 0.06, 0.66], [x, 0.78, deskZ]);           // the desk top
+    part(0xC98A3C, [1.5, 0.72, 0.05], [x, 0.39, deskZ + 0.3]);     // its front
+    for (const sx of [-1, 1]) part(0xB57A30, [0.05, 0.72, 0.6], [x + sx * 0.72, 0.39, deskZ]); // its sides
+    part(0x3A3F4A, [0.56, 0.36, 0.04], [x + 0.25, 1.06, deskZ - 0.12]); // the computer
+    part(0x3A3F4A, [0.06, 0.16, 0.04], [x + 0.25, 0.86, deskZ - 0.12]);
+    part(0xF6F1E7, [0.3, 0.02, 0.22], [x - 0.35, 0.82, deskZ]);    // papers
+    part(0x5C8F5A, [0.34, 0.5, 0.34], [x - 1.0, 0.3, back + 0.3]);  // a plant in the corner
   }
   const tealDoor = picMat('door-teal');
   function sideDoor(x, z, face) {
@@ -324,7 +389,8 @@ export function buildMap(scene) {
   }
 
   const doors = {};
-  for (const room of ROOMS) doors[room.id] = roomDoor(room.x, room.z);
+  for (const room of ROOMS) doors[room.id] = roomDoor(room.x, room.z, room.id === '12');
+  roomInside();
   sideDoor(-5.2, 8, 'E');    // Library
   sideDoor(5.2, 4, 'W');     // Canteen
   sideDoor(-4, 4.4, 'N');    // Store Room
@@ -423,19 +489,7 @@ export function buildMap(scene) {
     foundFront.needsUpdate = true;
   });
   let swing = null;
-  const OPEN = 1.4; // radians: far enough to walk through, with the door still in view inside the room
-
-  // While the door is open it is drawn over the room picture and cut to the
-  // doorway, so it is seen inside the room from any angle.
-  function throughDoorway(on) {
-    for (const m of [door12.slab.material, plainFront, foundFront]) {
-      m.depthTest = !on; m.depthWrite = !on;
-      m.clippingPlanes = on ? door12.doorway : null;
-      m.needsUpdate = true;
-    }
-    door12.slab.renderOrder = on ? 5 : 0;
-    door12.front.renderOrder = on ? 6 : 0;
-  }
+  const OPEN = 1.4; // radians: far enough to walk through; it swings into the room
 
   return {
     group,
@@ -457,14 +511,12 @@ export function buildMap(scene) {
     // Room 12's door swings open into the room.
     openDoor(seconds) {
       swing?.kill();
-      throughDoorway(true);
       if (seconds <= 0) { door12.hinge.rotation.y = -OPEN; return; }
       swing = gsap.to(door12.hinge.rotation, { y: -OPEN, duration: seconds, ease: 'power2.inOut' });
     },
     closeDoor() {
       swing?.kill(); swing = null;
       door12.hinge.rotation.y = 0;
-      throughDoorway(false);
     },
     doorOpen: () => Math.abs(door12.hinge.rotation.y),
   };
