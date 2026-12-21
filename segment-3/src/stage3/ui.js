@@ -81,9 +81,9 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
         <p class="g3-moves__label" id="g3-moves-label">Guide Ananya</p>
         <div class="pad is-locked" role="group" aria-labelledby="g3-moves-label">
           <div class="pad-grid">
-            <div class="pad-item" data-at="walk"><button class="pad-btn" type="button" data-key="ArrowUp" aria-label="Walk up" tabindex="-1">${ICON.up}<span class="pad-cap">Up</span></button></div>
+            <div class="pad-item" data-at="walk"><button class="pad-btn" type="button" data-key="ArrowUp" aria-label="Walk forward" tabindex="-1">${ICON.up}<span class="pad-cap">Forward</span></button></div>
             <div class="pad-item" data-at="left"><button class="pad-btn" type="button" data-key="ArrowLeft" aria-label="Walk left" tabindex="-1">${ICON.left}<span class="pad-cap">Left</span></button></div>
-            <div class="pad-item" data-at="round"><button class="pad-btn" type="button" data-key="ArrowDown" aria-label="Walk down" tabindex="-1">${ICON.down}<span class="pad-cap">Down</span></button></div>
+            <div class="pad-item" data-at="round"><button class="pad-btn" type="button" data-key="ArrowDown" aria-label="Walk back" tabindex="-1">${ICON.down}<span class="pad-cap">Back</span></button></div>
             <div class="pad-item" data-at="right"><button class="pad-btn" type="button" data-key="ArrowRight" aria-label="Walk right" tabindex="-1">${ICON.right}<span class="pad-cap">Right</span></button></div>
           </div>
         </div>

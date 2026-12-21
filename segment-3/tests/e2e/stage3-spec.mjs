@@ -128,17 +128,17 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   check('Listen is on in play', await page.evaluate(() => !document.querySelector('.lk-listen').disabled));
   check('transcript appears when there is no sound', await page.evaluate(() => document.querySelector('.transcript').textContent.includes('Go straight. Take the second left. Then take the first right. Look for Room 12.')));
   check('Ask again is open while waiting', await page.evaluate(() => !document.querySelector('.ask').disabled));
-  check('the four walking buttons open when the learner takes over', await page.evaluate(() => !document.querySelector('.pad').classList.contains('is-locked') && [...document.querySelectorAll('.pad-btn')].map((b) => b.getAttribute('aria-label')).join('|') === 'Walk up|Walk left|Walk down|Walk right'));
-  check('each button has its words', await page.evaluate(() => document.querySelector('.pad').classList.contains('is-guiding') && [...document.querySelectorAll('.pad-cap')].map((c) => c.textContent).join('|') === 'Up|Left|Down|Right'));
+  check('the four walking buttons open when the learner takes over', await page.evaluate(() => !document.querySelector('.pad').classList.contains('is-locked') && [...document.querySelectorAll('.pad-btn')].map((b) => b.getAttribute('aria-label')).join('|') === 'Walk forward|Walk left|Walk back|Walk right'));
+  check('each button has its words', await page.evaluate(() => document.querySelector('.pad').classList.contains('is-guiding') && [...document.querySelectorAll('.pad-cap')].map((c) => c.textContent).join('|') === 'Forward|Left|Back|Right'));
   check('the moves card gives one line of help', await page.evaluate(() => document.querySelector('.pad-tip').textContent.startsWith('Hold an arrow')));
 
   await wrongTurn(page, 'W', 'Not left. Go straight first.', 0, 12, 'start, left');
   await page.click('.lk-hint');
   let b = await bar(page);
-  check('Hint: the hint in the feedback sheet', b.kind === 'info' && b.title === 'Hint' && b.text === 'Go straight first. Hold Up.', JSON.stringify(b));
-  check('Hint: the Up button lights up', (await st(page)).pointing === 'ArrowUp' && await page.evaluate(() => document.querySelector('.pad-btn[data-key="ArrowUp"]').classList.contains('is-hint')));
+  check('Hint: the hint in the feedback sheet', b.kind === 'info' && b.title === 'Hint' && b.text === 'Go straight first. Hold Forward.', JSON.stringify(b));
+  check('Hint: the Forward button lights up', (await st(page)).pointing === 'ArrowUp' && await page.evaluate(() => document.querySelector('.pad-btn[data-key="ArrowUp"]').classList.contains('is-hint')));
   await wrongTurn(page, 'E', 'Not right. Go straight first.', 0, 12, 'start, right (second miss)', 'N', 'Here it is');
-  check('second miss: the Up button is lit once she is back', (await st(page)).pointing === 'ArrowUp');
+  check('second miss: the Forward button is lit once she is back', (await st(page)).pointing === 'ArrowUp');
 
   await walk(page, 'N', () => window.stage3.getState().step === 1);
   b = await bar(page);
@@ -321,7 +321,7 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   await page.mouse.down();
   await sleep(500);
   await page.mouse.up();
-  check('holding the Up button walks her up the map', (await st(page)).pos.z < z0 - 0.8, `${z0} → ${(await st(page)).pos.z}`);
+  check('holding the Forward button walks her up the map', (await st(page)).pos.z < z0 - 0.8, `${z0} → ${(await st(page)).pos.z}`);
   await sleep(150);
   const z1 = (await st(page)).pos.z;
   await sleep(250);
@@ -521,12 +521,12 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   await page.mouse.move(box.x - 50, box.y, { steps: 5 });
   try { await until(page, () => window.stage3.getState().step === 4, null, 8000); } finally { await page.mouse.up(); }
   check('a drag to the left walks her left', (await st(page)).facing === 'W');
-  // the hint for the first right lights Up
+  // the hint for the first right lights Forward
   await page.evaluate(() => window.stage3.jump('J5'));
   await hold(page, 'ArrowLeft', () => window.stage3.getState().phase === 'feedback'); // past the first right: a wrong try
   await untilPhase(page, 'play');
   await page.click('.lk-hint');
-  check('the hint for the first right lights the Up button', (await st(page)).pointing === 'ArrowUp' && (await bar(page)).text.includes('her right is up'), (await bar(page)).text);
+  check('the hint for the first right lights the Forward button', (await st(page)).pointing === 'ArrowUp' && (await bar(page)).text.includes('her right is forward'), (await bar(page)).text);
   check('no page errors', page.errors.length === 0, page.errors.join(' | '));
   await page.close();
 }

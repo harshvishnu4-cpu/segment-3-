@@ -330,7 +330,7 @@ button:disabled { cursor: default; }
   /* while a message shows, the sound button (lifted over the message) would sit
      on the arrows: it steps aside until the message goes */
   .lk--seg5.lk--toast .lk-mute { opacity: 0; pointer-events: none; }
-  /* the arrows in the order of the arrow keys: Left, Up, Down, Right */
+  /* the arrows in the order of the arrow keys: Left, Forward, Back, Right */
   .pad-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: 'left walk round right'; gap: 6px; }
   .pad-btn { aspect-ratio: auto; height: 60px; gap: 3px; }
   .pad-btn svg { width: 24px; height: 24px; }

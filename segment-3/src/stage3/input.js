@@ -1,6 +1,7 @@
 // Walking input. The camera never turns (it always looks up the map), so each
 // arrow walks Ananya the way it points on the screen, for as long as it is held:
-//   Up / W      up the map        Down / S    down the map
+//   Up / W      forward, up the map (the Forward button)
+//   Down / S    back, down the map (the Back button)
 //   Left / A    to the left       Right / D   to the right
 // The four on-screen arrow buttons do the same when held. A drag anywhere on
 // the map (mouse or touch) works like a joystick centred where the press

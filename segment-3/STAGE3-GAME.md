@@ -33,10 +33,10 @@ Then open <http://localhost:5173/segment-3/stage3.html>, or the learning path at
 ## How to play
 
 - **The opening scene:** the narrator stands on the left with a still of the corridor in a frame on the right and her line under it. Press Start; she speaks, slides away, and the picture zooms into the game. Then the Senior gives the directions.
-- **Arrow buttons:** four buttons in the card to the right of the game, laid out like the arrow keys: Up on top; Left, Down and Right below (on an upright phone, one row: Left, Up, Down, Right). Hold one and Ananya walks that way on the screen; let go and she stops. A quick tap turns her to face that way.
+- **Arrow buttons:** four buttons in the card to the right of the game, laid out like the arrow keys: Forward on top; Left, Back and Right below (on an upright phone, one row: Left, Forward, Back, Right). Forward walks her up the map, into the picture, and Back toward the camera; Left and Right walk her across the screen. Hold one and Ananya walks that way; let go and she stops. A quick tap turns her to face that way.
 - **Keyboard:** the arrow keys (or W, A, S, D) do the same. The matching button lights up.
 - **Drag:** press anywhere on the map and drag, like a joystick: she walks the way it is pushed (up, down, left or right, whichever is most).
-- **Her left and right:** the directions are hers. Walking up the map her left is Left; along the Classroom Wing she walks left, so the first right (her right) is Up. The Hint for that turning says so and lights the Up button.
+- **Her left and right:** the directions are hers. Walking up the map her left is Left; along the Classroom Wing she walks left, so the first right (her right) is Forward. The Hint for that turning says so and lights the Forward button.
 - **The cut-away:** while she walks along a corridor that runs left to right, the walls, frames and furniture between the camera and that corridor are not drawn (the floor is), so nothing crosses her. It slides in as she steps out of the main corridor.
 - **The guide:** once the Senior has given the directions, the buttons pop up one by one. The guide goes when she has walked a little, comes back if the learner does nothing for 10 seconds, and shows again after "Start again".
 - **Ask again** (under the walking buttons) replays the Senior's directions. **Listen** (in the header) plays the narrator's latest line again. **Pause** stops everything; its **Start again** starts over from the directions.

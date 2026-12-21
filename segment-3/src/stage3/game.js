@@ -49,12 +49,12 @@ const DO = {
 };
 // The Hint for each turning still to take (state.step), and the walking button it points at.
 const HINTS = [
-  ['Go straight first. Hold Up.', 'ArrowUp'],
+  ['Go straight first. Hold Forward.', 'ArrowUp'],
   ['Walk past the first left. You need the second left.', 'ArrowUp'],
   ['Walk past the turning on the right. The second left comes next.', 'ArrowUp'],
   ['The next left is the second left. Turn left there.', 'ArrowLeft'],
   ['Walk past the turning on the left. Look for the first right.', 'ArrowLeft'],
-  ['The next right is the first right. Ananya is walking left, so her right is up. Press Up there.', 'ArrowUp'],
+  ['The next right is the first right. Ananya is walking left, so her right is forward. Press Forward there.', 'ArrowUp'],
   ['Read the boards. Walk up to the door that says Room 12.', null],
 ];
 
@@ -846,7 +846,7 @@ function beginPlay() {
     queueToken++;
     say('controls');
   }
-  ui.say('Which way? Hold an arrow to walk Ananya that way: up, down, left or right.');
+  ui.say('Which way? Hold an arrow to walk Ananya that way: forward, back, left or right.');
 }
 
 // The walking guide: the four buttons pop up one after another, with a line of help.
