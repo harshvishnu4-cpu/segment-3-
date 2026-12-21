@@ -23,7 +23,7 @@ export const STAGES = [
     minutes: 10,
     spread: 2,
     fact: ['3', 'situations'],
-    icon: './src/assets/art/path/ask-again.svg',
+    icon: './src/assets/art/path/stage1.webp', // the bus scene (21 December 2026: the stages' own pictures, not clip-art)
     href: './index.html',
   },
   {
@@ -37,7 +37,7 @@ export const STAGES = [
     minutes: 4,
     spread: 1,
     fact: ['1', 'choice to make'],
-    icon: './src/assets/art/path/directions.svg',
+    icon: './src/assets/art/path/stage2.webp', // the senior and Ananya in the corridor
     href: './stage2.html',
   },
   {
@@ -51,7 +51,7 @@ export const STAGES = [
     minutes: 3,
     spread: 1,
     fact: ['7', 'turns to choose'],
-    icon: './src/assets/art/path/room-12.svg',
+    icon: './src/assets/art/path/stage3.webp', // Ananya at Room 12 (a frame of the game)
     href: './stage3.html',
   },
 ];

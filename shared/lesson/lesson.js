@@ -36,6 +36,12 @@
 
 const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 const L = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
+// The header's Learn / Practise label (setMode): its word, and what it means
+const MODES = {
+  learn: { word: 'Learn', more: 'Listen and watch' },
+  practise: { word: 'Practise', more: 'Your turn' },
+};
+
 export const LK_ICON = {
   back: svg(`<path ${L} stroke-width="2.8" d="M14.5 5.5L8 12l6.5 6.5"/>`),
   pause: svg('<rect x="6.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/>'),
@@ -43,6 +49,9 @@ export const LK_ICON = {
   speaker: svg(`<path fill="currentColor" d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path ${L} d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/>`),
   bulb: svg(`<path fill="currentColor" d="M12 2.6a6.9 6.9 0 0 0-4 12.5c.6.5 1 1.2 1 2v.5h6v-.5c0-.8.4-1.5 1-2a6.9 6.9 0 0 0-4-12.5z"/><path ${L} d="M9.5 20.4h5"/>`),
   tick: svg(`<path ${L} stroke-width="3" d="M5 12.5l4.5 4.5L19 7.5"/>`),
+  // the header's Learn / Practise label (setMode)
+  learn: svg(`<path ${L} d="M12 6.6C10.4 5.1 7.9 4.6 4 4.6v13c3.9 0 6.4.5 8 2 1.6-1.5 4.1-2 8-2v-13c-3.9 0-6.4.5-8 2zM12 6.6v13"/>`),
+  practise: svg(`<circle ${L} cx="12" cy="12" r="8"/><circle ${L} cx="12" cy="12" r="4"/><circle fill="currentColor" cx="12" cy="12" r="1.4"/>`),
   clock: svg(`<circle cx="12" cy="13" r="8" ${L}/><path ${L} d="M12 9v4.5l3 2M9.5 2.8h5"/>`),
   info: svg(`<circle cx="12" cy="12" r="9" ${L}/><path ${L} stroke-width="2.8" d="M12 11v5.5"/><circle cx="12" cy="7.6" r="1.5" fill="currentColor"/>`),
   retry: svg(`<path ${L} d="M19 12a7 7 0 1 1-2.6-5.4"/><path fill="currentColor" d="M20.5 3.2v6h-6z"/>`),
@@ -297,6 +306,7 @@ export function createLesson(app, opts = {}) {
         <ol class="lk-dots" aria-hidden="true"></ol>
         ${opts.icon ? `<img class="lk-icon" src="${esc(opts.icon)}" alt="" draggable="false">` : ''}
         <h1 class="lk-title">${esc(title)}</h1>
+        <p class="lk-mode" role="status" hidden><span class="lk-mode__icon" aria-hidden="true"></span><span class="lk-mode__text"><b class="lk-mode__word"></b><span class="lk-mode__more"></span></span></p>
         <div class="lk-tools">
           <button class="lk-hint" type="button" hidden><span class="lk-hint__art">${seg5 ? '' : LK_ICON.bulb}</span><span>Hint</span></button>
           <button class="lk-iconbtn lk-pause" type="button" aria-label="Pause">${LK_ICON.pause}</button>
@@ -319,6 +329,7 @@ export function createLesson(app, opts = {}) {
     back: $('.lk-back'),
     dots: $('.lk-dots'),
     title: $('.lk-title'),
+    mode: $('.lk-mode'),
     hint: $('.lk-hint'),
     pause: $('.lk-pause'),
     listen: $('.lk-listen'),
@@ -1135,6 +1146,35 @@ export function createLesson(app, opts = {}) {
     els: el,
     setTitle(t) {
       el.title.textContent = t;
+    },
+    /**
+     * The header's label that says which kind of part this is, so the learner
+     * always knows (asked on 21 December 2026): 'learn' while the narrator or the
+     * story is told (listen and watch), 'practise' when it is the learner's turn,
+     * null for none. It pops once when it changes.
+     */
+    setMode(mode) {
+      const m = MODES[mode] ? mode : null;
+      if ((el.mode.dataset.mode || null) === m) return;
+      const was = el.mode.dataset.mode;
+      el.mode.hidden = !m;
+      app.classList.toggle('lk--mode', Boolean(m));
+      if (!m) {
+        delete el.mode.dataset.mode;
+        return;
+      }
+      el.mode.dataset.mode = m;
+      el.mode.querySelector('.lk-mode__icon').innerHTML = LK_ICON[m];
+      el.mode.querySelector('.lk-mode__word').textContent = MODES[m].word;
+      el.mode.querySelector('.lk-mode__more').textContent = MODES[m].more;
+      if (was) {
+        el.mode.classList.remove('is-new');
+        void el.mode.offsetWidth; // restart the pop
+        el.mode.classList.add('is-new');
+      }
+    },
+    get mode() {
+      return el.mode.dataset.mode || null;
     },
     setSteps(n) {
       stepCount = n;

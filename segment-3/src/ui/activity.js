@@ -57,6 +57,8 @@ const CONTEXT_EXIT_MS = 650; // keep in step with context-guide-leave in main.cs
 const PUZZLED_PHASES = [P.DECISION, P.FEEDBACK, P.REHEARSAL];
 const QUESTION_PHASES = [P.DECISION, P.FEEDBACK];
 const NARRATOR_PHASES = [P.INTRO, P.WRAP, P.COMPLETE];
+// "Learn" in the header: the narrator's opening, her telling of each situation, her wrap-up
+const LEARN_PHASES = [P.INTRO, P.CONTEXT, P.WRAP];
 
 // The kit's body holds this. `.s1` is the scene alone ("scene" layout) or, on
 // the question and "say it" screens, the scene with the question card docked
@@ -218,6 +220,7 @@ export function createActivity(root, config = {}) {
   };
   let narratorFailed = false;
   let narratorReady = false;
+  let narratorSettled = Promise.resolve(); // her pictures are ready or failed (set below)
   // A line with a video (the bus and the market: the learner asking, the reply)
   // plays in the video layer over the scene picture. The videos are lined up
   // with the picture, so it comes alive in place; the talking-face layers wait
@@ -582,7 +585,11 @@ export function createActivity(root, config = {}) {
     }
     ui.gate = false;
     openScene(false);
-    playLine();
+    // Her first words wait for her pictures (a moment): started before them, the
+    // 16-second opening played as plain sound and her mouth stayed shut throughout
+    // (arriving from the learning path, where no tap is needed).
+    if (narratorReady || narratorFailed) playLine();
+    else narratorSettled.then(() => { if (!destroyed && state.phase === P.INTRO && op && !ui.playing) playLine(); });
   }
 
   // The opening's four parts. Each part's words replace the last (the phrase
@@ -1065,6 +1072,8 @@ export function createActivity(root, config = {}) {
     const focusBefore = document.activeElement;
     const inSit = !NARRATOR_PHASES.includes(ph);
     const asking = QUESTION_PHASES.includes(ph);
+    // the header says which kind of part this is: the narrator tells (Learn), the situation is the learner's (Practise)
+    lesson.setMode(ph === P.COMPLETE ? null : LEARN_PHASES.includes(ph) ? 'learn' : 'practise');
 
     // ---- the kit: dots, instruction, Hint, Listen ----
     const step = `${inSit ? state.situation : -1}|${state.completed}`;
@@ -1280,7 +1289,7 @@ export function createActivity(root, config = {}) {
   }
 
   // Decode before enabling the initial tap; no asynchronous wait inside its handler.
-  narrator.ready.then(() => {
+  narratorSettled = narrator.ready.then(() => {
     if (destroyed) return;
     narratorReady = true;
     narratorHost.style.aspectRatio = narrator.element.style.aspectRatio;

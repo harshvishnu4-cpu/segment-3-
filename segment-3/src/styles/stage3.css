@@ -375,9 +375,12 @@ button:disabled { cursor: default; }
 @container stage (min-aspect-ratio: 2 / 1) {
   .end img { object-position: 50% 20%; }
 }
-/* An upright game card: show the whole picture instead of a narrow slice of it. */
+/* An upright game card: show the whole picture instead of a narrow slice of it.
+   The space above and below it takes the picture's own edge colours (the
+   office's peach wall on top, its lavender floor below), not black bands. */
 @container stage (max-aspect-ratio: 1 / 1) {
   .end img { object-fit: contain; object-position: 50% 38%; }
+  .end { background: linear-gradient(#FDD8BA 0 38%, #959AC8 62% 100%); }
 }
 
 /* ── Launch cover ──────────────────────────────────────────────────────

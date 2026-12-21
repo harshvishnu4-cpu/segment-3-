@@ -73,6 +73,7 @@ const ARROWS = {
 const STEPS = ['partA', 'choose', 'practise', 'partB', 'closing'];
 const STEP_OF = { partA: 0, decision: 1, guess: 1, ask: 1, practise: 2, partB: 3, closing: 4 };
 const CHOICE = new Set(['decision', 'guess', 'ask']); // the choice screen and its two branches
+const PRACTISE_SCENES = new Set([...CHOICE, 'practise']); // "Practise" in the header; the story's parts are "Learn"
 const DOCKED = new Set([...CHOICE, 'practise']); // the question card docked at the bottom of the frame
 // Back: the part of the story before this one (the opening has none: Back leaves the stage)
 const BEFORE = { partA: 'intro', decision: 'partA', guess: 'partA', ask: 'partA', practise: 'decision', partB: 'practise', closing: 'partB', next: 'closing' };
@@ -476,7 +477,8 @@ function frameFor(name) {
   show(r.saybox, layout === 'speak');
   if (layout !== 'speak') recClock.stop();
   r.picCap.textContent = name === 'practise' ? 'Ananya asks again' : docked ? 'In the corridor at 10:00' : '';
-  r.answers.hidden = !docked;
+  // (not while the picture fills the frame: the card would be empty)
+  r.answers.hidden = !docked || layout === 'scene';
   lesson.setNav({ prev: name !== 'intro', next: Boolean(AFTER[name]) });
   // the options come in one by one when the choice first shows
   if (CHOICE.has(name) && r.qcard.hidden) {
@@ -753,6 +755,8 @@ function go(name, { again = false } = {}) {
   if (name !== 'intro') closeScene(); // a jump past the opening skips it
   scene = name;
   stage.dataset.scene = name;
+  // the header says which kind of part this is: the story (Learn) or the learner's turn (Practise)
+  lesson.setMode(name === 'next' ? null : PRACTISE_SCENES.has(name) ? 'practise' : 'learn');
   frameFor(name);
   // the feedback bar belongs to the choice; it is cleared everywhere else
   if (!CHOICE.has(name) || (name === 'decision' && guessAttempts === 0)) lesson.clearFeedback();

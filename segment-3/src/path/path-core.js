@@ -82,7 +82,8 @@ export function startPath({ STAGES, COVER_KEY, JUST_DONE_KEY, readProgress, clea
     const li = document.createElement('li');
     li.className = `road__stop is-${st}`;
     const minutes = minutesOf(s);
-    const time = minutes ? ` · ${minutes}${s.spread ? ` ± ${s.spread}` : ''} min` : '';
+    // as Segment 5's: "Watch · 8 min" (the spread, "± 2", read like a formula)
+    const time = minutes ? ` · ${minutes} min` : '';
     const state = { next: 'Up next', done: 'Done', locked: 'Locked', soon: 'Coming soon' }[st] || '';
     const tag = st === 'next' ? ' · <b class="road__next">Up next</b>' : st === 'done' ? ' · <b class="road__done">Done</b>' : closed(st) ? ` · ${state}` : '';
     li.innerHTML = `

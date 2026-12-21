@@ -132,6 +132,24 @@ try{
  assert.equal(await timed.locator('.lk-timer__text').textContent(),'0:03');
  await timed.waitForFunction(()=>askAgain._debug.ui.currentClip==='intro-1');
 
+ // Arriving from the learning path (its Start was the tap, so no Start here): her
+ // opening waits for her pictures and her lips move with it (21 December 2026:
+ // it played before them, as plain sound, her mouth shut for all 16 seconds).
+ // The header says "Learn" while she tells, "Practise" at the question.
+ const arrive=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage();
+ arrive.on('pageerror',e=>errors.push(e.message));
+ await arrive.goto(new URL('path.html?dev=0', BASE).href,{waitUntil:'networkidle'});
+ await arrive.getByRole('button',{name:/^start/i}).first().click();
+ await arrive.waitForURL(/index\.html/);
+ await arrive.waitForFunction(()=>window.askAgain?._debug.ui.currentClip==='intro-1' && askAgain._debug.ui.playing);
+ const shapes=await arrive.evaluate(()=>new Promise(done=>{const seen=new Set();const n=document.querySelector('.narrator');const t=setInterval(()=>seen.add(n.dataset.mouth),30);setTimeout(()=>{clearInterval(t);done([...seen]);},3000);}));
+ assert.ok(shapes.length>=3,`her mouth moves while the opening plays (shapes seen: ${shapes.join(',')})`);
+ assert.equal(await arrive.evaluate(()=>document.querySelector('.lk-mode').dataset.mode),'learn');
+ await arrive.evaluate(()=>askAgain.jump(0));
+ await arrive.waitForFunction(()=>askAgain.getState().phase==='decision',null,{timeout:45000});
+ assert.equal(await arrive.evaluate(()=>document.querySelector('.lk-mode').dataset.mode),'practise');
+ assert.match(await arrive.locator('.lk-mode').textContent(),/Practise.*Your turn/);
+
  assert.deepEqual(errors,[]);
- console.log('PASS: Segment 5’s look, opening with the narrator beside the bus, her words a sentence at a time, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume carries on, Back to the previous screen, dev hooks, offline reload/audio, destruction, stage timer and Time is up, no page errors');
+ console.log('PASS: Segment 5’s look, opening with the narrator beside the bus, her words a sentence at a time, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume carries on, Back to the previous screen, dev hooks, offline reload/audio, destruction, stage timer and Time is up, lip sync when arriving from the learning path, the Learn / Practise label, no page errors');
 }finally{await browser.close();}

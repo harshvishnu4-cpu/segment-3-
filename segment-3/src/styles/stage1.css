@@ -685,3 +685,14 @@
 .lk--seg5 .s1 .stage .market-shopkeeper {
   opacity: 0;
 }
+
+/* The wrap-up (21 December 2026): the narrator speaks on the plain page, as in
+   the opening, not in the violet room (it looked like a stock backdrop and did
+   not match the start). Her caption stays at the foot. */
+.lk--seg5 .s1 .stage[data-phase='wrap'] {
+  background: transparent;
+  box-shadow: none;
+}
+.lk--seg5 .s1 .stage[data-phase='wrap'] .scene__bg {
+  visibility: hidden;
+}

@@ -551,6 +551,8 @@ function finish() {
 // ── The frame: dots, instruction, Listen ───────────────────────────────
 function frame() {
   const ph = state.phase;
+  // the header says which kind of part this is: the narrator's how-to (Learn), the game (Practise)
+  lesson.setMode(ph === 'complete' ? null : ph === 'boot' || ph === 'opening' || ph === 'intro' ? 'learn' : 'practise');
   if (ph === 'complete') lesson.setStep(-1, 7);
   else if (ph === 'boot') lesson.setStep(0, 0);
   else lesson.setStep(state.step, state.step);
@@ -561,6 +563,8 @@ function frame() {
         : atRooms ? DO.rooms : DO.walk,
   );
   lesson.setListen(ph === 'play' || ph === 'feedback');
+  // how to move her: only while she can be moved (its space is kept, so the game does not jump)
+  ui.el.padTip.style.visibility = ph === 'moving' || ph === 'cinema' || ph === 'complete' ? 'hidden' : '';
 }
 
 // ── Header buttons (lesson kit) ────────────────────────────────────────
@@ -684,6 +688,8 @@ function openScene() {
     start: 'Start',
     onStart: start,
   });
+  // Start opens once her pictures are ready: tapped sooner, her voice played with her mouth shut
+  if (op.startButton && narrator && !narratorReady) op.startButton.disabled = true;
 }
 
 function stopNarrator() {
@@ -992,7 +998,8 @@ function createNarrator() {
     narrator = new window.Narrator(narratorHost, { assetBase: './assets/narrator/' });
     narrator.ready
       .then(() => { narratorReady = true; narratorHost.style.aspectRatio = narrator.element.style.aspectRatio; })
-      .catch(() => { narrator = null; narratorHost.remove(); });
+      .catch(() => { narrator = null; narratorHost.remove(); })
+      .finally(() => { if (op?.startButton) op.startButton.disabled = false; });
   } catch { narrator = null; }
 }
 

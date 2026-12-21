@@ -2626,3 +2626,105 @@ html.lk-has-jump .lk-mute {
 .lk--seg5 .lk-open.is-held .lk-start.is-going {
   display: none;
 }
+
+/* ---------- the header's Learn / Practise label (setMode, 21 December 2026) ----------
+   Learners could not tell whether a part was to listen to or their turn. The
+   label sits right after the title: blue "Learn" while the narrator or the story
+   is told, green "Practise" when it is the learner's turn. */
+.lk--mode .lk-title {
+  flex: 0 1 auto;
+}
+.lk-mode {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  margin: 0 auto 0 0;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+.lk-mode[hidden] {
+  display: none;
+}
+.lk-mode[data-mode='learn'] {
+  background: #e6edff;
+  color: #2a4597;
+}
+.lk-mode[data-mode='practise'] {
+  background: #dcf4e4;
+  color: #116b35;
+}
+.lk-mode__icon {
+  display: grid;
+  width: 18px;
+  height: 18px;
+}
+.lk-mode__icon svg {
+  width: 100%;
+  height: 100%;
+}
+.lk-mode__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lk-mode__word {
+  font-weight: 700;
+}
+.lk-mode__more {
+  padding-left: 8px;
+  border-left: 1.5px solid currentColor;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.lk-mode.is-new {
+  animation: lk-mode-pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@keyframes lk-mode-pop {
+  0% { transform: scale(0.82); }
+  100% { transform: scale(1); }
+}
+/* the opening keeps Back, the title and the buttons, and this label */
+@media (max-width: 760px), (max-height: 560px) {
+  .lk-mode {
+    height: 30px;
+    padding: 0 11px 0 9px;
+    font-size: 13px;
+  }
+  .lk-mode__more {
+    display: none;
+  }
+}
+/* phones: no room beside the title and the buttons (the Hint and the timer
+   take it), so the label hangs just under the header, over a 36 px gap that
+   moves what is below down (the opening's layer too) */
+@media (max-width: 520px) {
+  .lk--mode .lk-bar {
+    position: relative;
+    margin-bottom: 36px;
+  }
+  .lk--mode .lk-title {
+    flex: 1;
+  }
+  .lk--mode .lk-mode {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: var(--lk-mode-left, 0px);
+    height: 28px;
+    margin: 0;
+  }
+  .lk--mode.lk--seg5 .lk-open,
+  .lk--mode.lk--formats .lk-open {
+    top: calc(6px + 54px + 7px + 36px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk-mode.is-new {
+    animation: none;
+  }
+}

@@ -995,3 +995,14 @@
     font-size: 15px;
   }
 }
+
+/* The closing (21 December 2026): the narrator speaks on the plain page, as in
+   the opening and Stage 1's wrap-up, not in the violet room. */
+.lk--seg5 .s2 .stage[data-scene='closing'] {
+  background: transparent;
+  box-shadow: none;
+}
+.lk--seg5 .s2 .stage[data-scene='closing'] .s4-bg,
+.lk--seg5 .s2 .stage[data-scene='closing'] .s4-progress {
+  visibility: hidden;
+}
