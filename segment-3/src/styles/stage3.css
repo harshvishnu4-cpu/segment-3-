@@ -84,7 +84,7 @@ button:disabled { cursor: default; }
   border-radius: 20px;
   background: #F5F6F8;
 }
-/* the ending: the moves go; the pictures and the end card have the plan */
+/* the ending: the moves go; the game and the end card have the plan */
 .g3.is-ending .g3-moves { display: none; }
 .stage {
   position: relative;
@@ -241,8 +241,6 @@ button:disabled { cursor: default; }
   50% { box-shadow: 0 0 0 7px rgb(245 184 46 / 55%), 0 3px 0 #E5C34A; }
 }
 .pad.is-guiding .pad-btn:not(.is-hint) { border-color: #C7D2FE; }
-/* the task line: how to move */
-.g3-task { color: #16181D; }
 
 /* ── Joystick (drag on the map) ──────────────────────────────────────── */
 .joy {
@@ -273,22 +271,12 @@ button:disabled { cursor: default; }
 
 .blackcut { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 
-.end { position: absolute; inset: 0; background: #000; }
-.end > img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: contain; opacity: 0; /* the whole picture, never cut */
-  background: center / 100% 100% no-repeat;
-}
-/* the space beside the picture (the game card is wider than 16:9): the same
-   picture, blurred, so its wall and floor carry on to the card's edges */
-.end > .end-1 { background-image: url(../assets/art/stage3/registration-1-glow.webp); }
-.end > .end-2 { background-image: url(../assets/art/stage3/registration-2-glow.webp); }
-.end .end-fallback {
-  position: absolute; inset: 0; opacity: 0;
-  background: radial-gradient(120% 90% at 50% 30%, #FFF3E5 0%, #F3D9BD 60%, #D9A05B 130%);
-}
+/* the ending's layer: clear (22 December 2026: it held two pictures of the
+   registration desk; now the corridor shows through, Room 12's door open) */
+.end { position: absolute; inset: 0; pointer-events: none; }
+.end .endcard { pointer-events: auto; }
 /* "Segment 3 complete!" (22 December 2026): the Figma pop-up card in the middle,
-   the last picture dimmed behind it. */
+   the corridor dimmed behind it. */
 .end .endcard {
   --pu: clamp(0.5px, min(0.0694vw, 0.111vh, 0.135cqh), 1.25px); /* fits the game card's height too */
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
@@ -317,7 +305,6 @@ button:disabled { cursor: default; }
   .g3-board .lk-boardline__tag { display: none; }
   .g3-board .lk-boardline__text { flex-basis: calc(100% - 140px); }
   .g3-ask { height: 48px; font-size: 15px; }
-  .g3-task { display: none; }
   .g3-plan { flex-direction: column; gap: 8px; }
   .g3-visual { padding: 6px; border-radius: 16px; }
   .g3-moves { position: static; width: auto; flex-direction: row; align-items: center; padding: 8px; border-radius: 18px; }
@@ -339,7 +326,6 @@ button:disabled { cursor: default; }
   .g3-board .lk-boardline__tag { display: none; }
   .g3-board .lk-boardline__text { font-size: 14px; }
   .g3-ask { height: 48px; font-size: 14px; }
-  .g3-task { display: none; }
   .g3-plan { gap: 8px; }
   .g3-visual { padding: 6px; border-radius: 16px; }
   .g3-moves { position: static; width: 200px; flex: none; padding: 10px; gap: 8px; justify-content: center; border-radius: 18px; }
@@ -362,14 +348,6 @@ button:disabled { cursor: default; }
   .transcript { top: 52px; padding: 5px 12px; font-size: 12px; }
   .continue { min-height: 44px; padding: 0 18px; font-size: 15px; }
 }
-/* A game card no wider than the picture (an upright phone, a squarish window):
-   the space above and below it takes the picture's own edge colours (the
-   office's peach wall on top, its lavender floor below), not black bands. */
-@container stage (max-aspect-ratio: 16 / 9) {
-  .end > img { object-position: 50% 38%; background: none; }
-  .end { background: linear-gradient(#FDD8BA 0 38%, #959AC8 62% 100%); }
-}
-
 /* ── Launch cover ──────────────────────────────────────────────────────
    Arriving from the Segment 3 learning path: the stage's number and name,
    which lifts away to the navy frame's top edge (src/ui/motion.js, liftCover). */
@@ -439,11 +417,6 @@ button:disabled { cursor: default; }
 .lk--seg5 .g3-ask:hover:not(:disabled) {
   background: #e3e6ec;
 }
-.lk--seg5 .g3-task {
-  color: #6a7080;
-  font-size: 14px;
-  font-weight: 500;
-}
 .lk--seg5 .g3-visual {
   padding: 0;
   border: 0;
@@ -479,7 +452,6 @@ button:disabled { cursor: default; }
    picture already fills the space, so it is not zoomed (its pointer maths
    stays in screen pixels). */
 .lk--seg5 .g3-board,
-.lk--seg5 .g3-task,
 .lk--seg5 .g3-moves {
   zoom: var(--uz, 1);
 }

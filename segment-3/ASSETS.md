@@ -441,7 +441,7 @@ so the learner's two lines there are in different voices.
 | `src/assets/art/stage3/ananya-sheet.webp`, `ananya.json` | Ananya, full body: front, side and back, standing and walking | **Generated** with GPT (sprite-gen) from `references/stage3/theme.png` |
 | `src/assets/art/stage3/ananya-door.webp` | Ananya reaching for Room 12's door handle and pushing (six frames) | **Generated** with GPT |
 | `src/assets/art/stage3/props/*.webp`, `props.json` | Doors, window, notice board, clock, certificate, bench, plant, lockers, trophy cabinet, water cooler, bin | **Generated** with GPT |
-| `src/assets/art/stage3/registration-1-arrives.webp`, `registration-2-hands-over.webp` | The ending: Ananya arrives at the registration desk, then hands over her form | **Generated** with GPT |
+| (removed on 22 December 2026) `src/assets/art/stage3/registration-1-arrives.webp`, `registration-2-hands-over.webp`, `registration-1-glow.webp`, `registration-2-glow.webp` | The ending's two pictures of the registration desk and their blurred copies. No longer in the game or the repository; the makers' reports stay in `assets-source/stage3-map-game/images/` | Were **generated** with GPT |
 | `src/assets/audio/stage3/*.mp3` (20 clips, 64 kbps mono), `clips.json` | Intro, the Senior's directions, every correct and incorrect feedback line, the two completion lines; `clips.json` lists them for the game | **AI voices** (ElevenLabs), not approved voiceover. Narrator "Samayra", Senior "Dev Shah", Ananya "Saavi". |
 
 The corridor's walls, floor, ceiling, lights, stars, trail and labels are drawn in code, and footsteps and the door sound are made in the browser. The sources of the generated art are in `assets-source/stage3-map-game/`; see [STAGE3-GAME.md](STAGE3-GAME.md).

@@ -607,9 +607,9 @@ The old "Reset" and "Ask again" buttons on the map are gone. Their jobs moved to
 
 Two black bars across the top and bottom of the map, each 9% of its height (64 px on desktop). They slide in for the ending. The black cut is a black sheet over the whole map that fades in and out.
 
-### 7.12 End pictures and end card
+### 7.12 The ending and the end card
 
-- Two pictures, each shown whole in the map's frame (since 22 December 2026; before, they were cropped to cover it, losing about a sixth at the top and bottom on a computer screen). Where the frame is wider than the picture, the space at its sides is the same picture blurred (`registration-1-glow.webp`, `registration-2-glow.webp`, made from the pictures with ffmpeg); where it is taller, the wall's peach above and the floor's lavender below. The second fades in over the first.
+- **No pictures since 22 December 2026 (night).** The two pictures of the registration desk (`registration-1-arrives.webp`, `registration-2-hands-over.webp`, and their blurred `-glow` copies) are removed from the game and from the repository. The corridor stays on screen instead: Room 12's door open, Ananya inside at the desk. She says "Here it is! Room 12.", the narrator says her closing line, then the end card comes up over the dimmed corridor. On a phone the moves card under the game goes and the game grows; that change happens behind a short dip to black (0.4 s each way). On a computer nothing changes size, so there is no dip.
 - **Card**: 96% white, radius 20, padding 16 top / 28 sides / 20 bottom, centred, 16 above the frame's bottom, a lifted soft shadow. Three gold stars (34 px each, gap 6), the title, then **Continue** (navy, radius 14, 149 × 52, with a small play triangle after the word).
 - "Continue" is hidden until the narrator has finished. It then takes the keyboard focus.
 
@@ -643,8 +643,8 @@ When the stage is opened from the learning path, a navy cover with "Stage 3" and
 | 11 | A wrong room | ![Wrong room](references/stage3/11-wrong-room.png) |
 | 12 | Ending, shot 1: to the door, every dot done | ![Tracking](references/stage3/12-ending-tracking.png) |
 | 13 | Ending, shot 2: the route she walked | ![Pan](references/stage3/13-ending-pan.png) |
-| 14 | Registration, picture 1 | ![Registration 1](references/stage3/14-registration-1.jpg) |
-| 15 | Registration, picture 2, with Continue | ![Registration 2](references/stage3/15-registration-2-continue.jpg) |
+| 14 | Registration, picture 1 (removed from the game on 22 December 2026) | ![Registration 1](references/stage3/14-registration-1.jpg) |
+| 15 | Registration, picture 2, with Continue (removed from the game on 22 December 2026) | ![Registration 2](references/stage3/15-registration-2-continue.jpg) |
 
 Phone portrait:
 
@@ -738,8 +738,6 @@ Paths are inside `segment-3/`.
 | File | Size | Format | Used for | Status |
 |---|---|---|---|---|
 | `src/assets/art/stage3/ananya-face.png` | 320 × 320, 131 KB | PNG | Ananya's portrait | **Temporary.** Cropped from the Stage 2 corridor picture, so a piece of a clock shows at its left edge and part of a teal sign at its right edge. A clean portrait on a plain background is needed |
-| `src/assets/art/stage3/registration-1-arrives.webp` | 1672 × 941, 146 KB | WebP | End picture 1 | Supplied |
-| `src/assets/art/stage3/registration-2-hands-over.webp` | 1672 × 941, 147 KB | WebP | End picture 2 | Supplied |
 
 Everything else is drawn by the code: the map, doors, windows, plants, arrows, stars, trail, signs and boards. There is no picture of the map.
 
@@ -896,7 +894,6 @@ Not checked for this file: offline play, and real phones (the phone sizes were m
 | The stage timer | `STAGE_LIMIT_S` at the top of `src/stage3/game.js` (270 = 1.5 × 3 minutes) |
 | The instructions or hints | `INSTRUCTION` and `HINTS` in `src/stage3/game.js` |
 | Ananya's portrait | Replace `src/assets/art/stage3/ananya-face.png` (square, at least 160 × 160; her face should sit a little above the middle) |
-| The end pictures | Replace the two `registration-*.webp` files (16:9) and their descriptions in `src/stage3/ui.js` |
 | Timings of the ending | `chooseRoom()` in `game.js` |
 | Camera zoom | `VIEW` (half height and smallest scale of each framing) and the numbers passed to `cam.glide(...)` in `game.js`; `ahead()` and `roomsAhead()` for how far north of her the camera looks (section 6.5) |
 

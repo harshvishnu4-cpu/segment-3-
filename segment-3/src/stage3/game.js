@@ -512,28 +512,25 @@ async function foundRoom12() {
     cam.glide({ x: door.x, y: 1.15, z: door.z - 0.6, yaw: NORTH, pitch: 0.12, dist: 3.1, cap: ROOMS_CAP }, 2.6);
     await walkTo([{ x: door.x, z: door.z - 0.6 }, { x: ROOM12_INSIDE.x, z: ROOM12_INSIDE.z }], { speed: 0.95 });
     if (!alive(s)) return;
-    await wait(0.6); // a moment at the desk before the picture
+    await wait(0.6); // a moment at the desk
     if (!alive(s)) return;
   } else {
     map.openDoor(0);
     sfx.door(0.6);
   }
-  await ui.black(1, 0.7);
-  if (!alive(s)) return;
-  await wait(0.4);
-  if (!alive(s)) return;
-  await showPictures(s);
+  await showEnding(s);
 }
 
-async function showPictures(s) {
+// The ending (22 December 2026: the two pictures of the registration desk are
+// gone). The corridor stays: Room 12's door open, Ananya inside. She says her
+// line, the narrator hers, then "Segment 3 complete!".
+async function showEnding(s) {
   state.phase = 'complete';
   ui.setAsk(false);
   frame();
-  await ui.showEnd(1, 0.7);
+  await ui.showEnd(0.4);
   if (!alive(s)) return;
   await say('done-ananya');
-  if (!alive(s)) return;
-  await ui.showEnd(2, 0.5);
   if (!alive(s)) return;
   await wait(0.45);
   if (!alive(s)) return;
@@ -558,7 +555,7 @@ function finish() {
 function frame() {
   const ph = state.phase;
   // the header says which kind of part this is: the narrator's how-to (Learn), the game (Practise)
-  // (none in the ending: she walks into Room 12 by herself, then the pictures)
+  // (none in the ending: she walks into Room 12 by herself, then the closing lines)
   lesson.setMode(ph === 'moving' || ph === 'cinema' || ph === 'complete' ? null : ph === 'boot' || ph === 'opening' || ph === 'intro' ? 'learn' : 'practise');
   if (ph === 'complete') lesson.setStep(-1, 7);
   else if (ph === 'boot') lesson.setStep(0, 0);
@@ -570,8 +567,6 @@ function frame() {
         : atRooms ? DO.rooms : DO.walk,
   );
   lesson.setListen(ph === 'play' || ph === 'feedback');
-  // how to move her: only while she can be moved (its space is kept, so the game does not jump)
-  ui.el.padTip.style.visibility = ph === 'moving' || ph === 'cinema' || ph === 'complete' ? 'hidden' : '';
 }
 
 // ── Header buttons (lesson kit) ────────────────────────────────────────
@@ -863,7 +858,7 @@ function beginPlay() {
   ui.say('Which way? Hold an arrow to walk Ananya that way: forward, back, left or right.');
 }
 
-// The walking guide: the four buttons pop up one after another, with a line of help.
+// The walking guide: the four buttons pop up one after another.
 // It goes once she has walked a little, and comes back if the learner stops for a while.
 function startGuide() {
   guiding = true;
@@ -967,7 +962,7 @@ function jump(id) {
     state.step = 6; state.stars = 3; ui.setStars(3);
     map.setRoomFound(true);
     lesson.timer.stop();
-    showPictures(state.session);
+    showEnding(state.session);
     return;
   }
   const j = JUMPS[id];

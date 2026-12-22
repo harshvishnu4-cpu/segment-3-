@@ -4,15 +4,15 @@
 // the stage icon, the title, Hint, Pause (with "Start again"), Listen and the
 // stage timer; feedback ("That's it!", "Not quite", "Here it is") is the kit's
 // toast at the top. The body, top to bottom: the navy board line (what to do,
-// and Ask again), the task line (how to move), and the plan: the game across
-// the whole width (the map with its signs, room boards, stars, the ending
-// pictures and end card) with Ananya's four walking buttons floating in its
-// bottom-right corner (under the game, on phones).
+// and Ask again) and the plan: the game across the whole width (the map with
+// its signs, room boards, stars and the end card) with Ananya's four walking
+// buttons floating in its bottom-right corner (under the game, on phones).
+// 22 December 2026: the line of help under the board line ("Hold an arrow, or
+// an arrow key, to walk Ananya that way.") and the two ending pictures are gone.
 
 import { gsap as GSAP } from '../../lib/gsap.min.js';
 import { createLesson, readTime, popPose } from '../../../shared/lesson/lesson.js';
 
-const ART = new URL('../assets/art/stage3/', import.meta.url);
 const gsap = () => GSAP;
 
 const ICON = {
@@ -48,7 +48,6 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
         <p class="lk-boardline__text" data-lk-instr hidden></p>
         <button class="g3-ask ask" type="button" disabled>${ICON.speaker}<span>Ask again</span></button>
       </div>
-      <p class="lk-task g3-task pad-tip"></p>
       <div class="g3-plan">
       <div class="g3-visual">
         <section class="stage" aria-label="Find Room 12: a listening game">
@@ -64,9 +63,6 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
           <div class="joy" aria-hidden="true"><div class="joy-knob"></div></div>
           <div class="blackcut"></div>
           <div class="end" hidden>
-            <div class="end-fallback"></div>
-            <img class="end-1" alt="Ananya walks into the registration office, smiling, holding her folder. A staff member at the desk greets her.">
-            <img class="end-2" alt="Ananya hands her registration form to the staff member at the desk.">
             <div class="endcard lk-pop" role="status" hidden>
               <img class="lk-pop__sw" src="${popPose('excited')}" alt="" width="200" height="200">
               <h2 class="title lk-pop__title">Segment 3 complete!</h2>
@@ -99,9 +95,9 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
     wrap: $('.g3'), card: $('.g3-visual'), moves: $('.g3-moves'),
     back: $('.lk-back'),
     stars: $('.stars'), transcript: $('.transcript'),
-    pad: $('.pad'), padTip: $('.pad-tip'),
+    pad: $('.pad'),
     ask: $('.ask'),
-    end: $('.end'), end1: $('.end-1'), end2: $('.end-2'), endFallback: $('.end-fallback'),
+    end: $('.end'),
     endcard: $('.endcard'), cont: $('.continue'),
     bars: [...root.querySelectorAll('.letterbox')], black: $('.blackcut'),
     no3d: $('.no3d'), live: stage.querySelector('.sr-only'),
@@ -202,17 +198,15 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
     // The walking buttons: always in their card, open only while the learner steers.
     showPad(on) { el.pad.classList.toggle('is-locked', !on); if (!on) { el.pad.classList.remove('is-guiding'); ui.point(null); } },
     lockPad(on) { el.pad.classList.toggle('is-locked', on); },
-    // The guide: the buttons pop up one after another and one line of help shows.
-    guide(on, tip = '') {
+    // The guide: the buttons pop up one after another.
+    guide(on) {
       el.pad.classList.toggle('is-guiding', on);
       if (!on) return;
-      if (tip) el.padTip.textContent = tip;
       if (reduced) return;
       const items = el.pad.querySelectorAll('.pad-item');
       gsap().fromTo(items, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'back.out(1.8)', stagger: 0.1, overwrite: true });
       gsap().fromTo(el.pad.querySelectorAll('.pad-btn svg'), { scale: 1 }, { scale: 1.3, duration: 0.22, ease: 'power2.out', yoyo: true, repeat: 3, stagger: 0.26, delay: 0.6, transformOrigin: '50% 50%', overwrite: true });
     },
-    tip(text) { el.padTip.textContent = text; },
     // The hint points at one walking button (key: ArrowUp, ArrowLeft …), or none.
     point(key) {
       if (pointAt) padBtn[pointAt]?.classList.remove('is-hint');
@@ -235,28 +229,30 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
       });
     },
 
-    // The ending pictures. step 1: first picture, step 2: second picture.
-    async showEnd(step, seconds) {
-      const d = reduced ? 0 : seconds;
-      if (step === 1) {
-        el.wrap.classList.add('is-ending'); // the moves card goes; the pictures take the whole width
-        el.end.hidden = false;
-        el.endcard.hidden = true; // the pop-up comes after the pictures and her words
-        el.cont.hidden = true;
-        gsap().set([el.end1, el.end2, el.endFallback], { opacity: 0 });
-        const target = el.end1.dataset.failed ? el.endFallback : el.end1;
-        await gsap().to(target, { opacity: 1, duration: d, ease: 'power1.out' });
-      } else {
-        if (el.end2.dataset.failed) return;
-        await gsap().to(el.end2, { opacity: 1, duration: d, ease: 'power1.out' });
-      }
+    // The ending (22 December 2026: no pictures of the registration desk any
+    // more). The corridor stays on screen: Room 12's open door, Ananya inside.
+    // Her words and the narrator's are said over it, then the end card. The
+    // moves card goes. Where that changes the game's size (a phone: the moves
+    // are under the game), the change happens behind a short dip to black.
+    async showEnd(seconds) {
+      el.end.hidden = false;
+      el.endcard.hidden = true; // the pop-up comes after her words and the narrator's
+      el.cont.hidden = true;
+      const before = el.stage.getBoundingClientRect();
+      el.wrap.classList.add('is-ending');
+      const after = el.stage.getBoundingClientRect();
+      if (Math.abs(after.width - before.width) < 1 && Math.abs(after.height - before.height) < 1) return;
+      el.wrap.classList.remove('is-ending');
+      await ui.black(1, seconds);
+      el.wrap.classList.add('is-ending');
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // the game is drawn at its new size first
+      await ui.black(0, seconds);
     },
-    // "Segment 3 complete!": the Figma pop-up card (Swiftee excited) over the last picture
+    // "Segment 3 complete!": the Figma pop-up card (Swiftee excited) over the dimmed corridor
     showContinue() { el.endcard.hidden = false; el.cont.hidden = false; el.cont.focus({ preventScroll: true }); },
     hideEnd() {
       el.wrap.classList.remove('is-ending');
       el.end.hidden = true;
-      gsap().set([el.end1, el.end2, el.endFallback], { opacity: 0 });
     },
 
     no3d() { el.hud.hidden = true; el.canvas.hidden = true; el.moves.hidden = true; el.no3d.hidden = false; },
@@ -277,14 +273,6 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
       el.moves.classList.remove('is-cinema');
     },
   };
-  ui.tip(coarse ? 'Hold an arrow to walk Ananya that way.' : 'Hold an arrow, or an arrow key, to walk Ananya that way.');
-
-  // Load the ending pictures ahead of time; fall back to a plain backdrop if missing.
-  for (const [img, file] of [[el.end1, 'registration-1-arrives.webp'], [el.end2, 'registration-2-hands-over.webp']]) {
-    img.onerror = () => { img.dataset.failed = '1'; img.hidden = true; };
-    img.decoding = 'async';
-    img.src = new URL(file, ART).href;
-  }
 
   return ui;
 }

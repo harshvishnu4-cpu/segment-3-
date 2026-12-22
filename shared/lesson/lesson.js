@@ -773,6 +773,28 @@ export function createLesson(app, opts = {}) {
   if (seg5 && typeof ResizeObserver === 'function') {
     new ResizeObserver(() => app.style.setProperty('--lk-fb-h', `${el.fb.offsetHeight}px`)).observe(el.fb);
   }
+  // The feedback panel is as wide as its words. When a long line turns onto a
+  // second one (the panel stops at 640 px), the words are balanced over the two
+  // lines and are then narrower than the panel: the words' box takes their own
+  // width, so the panel closes round them (22 December 2026).
+  function fitFeedback() {
+    if (!seg5) return;
+    const t = el.fb.querySelector('.lk-fb__text');
+    t.style.maxWidth = '';
+    if (!el.fb.dataset.kind || !t.firstChild) return;
+    const box = t.getBoundingClientRect();
+    const own = parseFloat(getComputedStyle(t).width);
+    if (!box.width || !own) return;
+    const range = document.createRange();
+    range.selectNodeContents(t);
+    const parts = [...range.getClientRects()].filter((r) => r.width > 0);
+    if (!parts.length) return;
+    const used = Math.max(...parts.map((r) => r.right)) - Math.min(...parts.map((r) => r.left));
+    const px = (used * own) / box.width; // in the panel's own px (a zoom on the frame)
+    if (px < own - 2) t.style.maxWidth = `${Math.ceil(px) + 1}px`;
+  }
+  const refitFeedback = () => requestAnimationFrame(fitFeedback);
+  if (seg5) window.addEventListener('resize', refitFeedback);
   function feedback(kind, text, title, say = null) {
     if (!kind) return clearFeedback();
     const k = kind === 'shown' ? 'fix' : kind;
@@ -797,6 +819,7 @@ export function createLesson(app, opts = {}) {
         words.textContent = text || '';
       }
       app.classList.add('lk--toast'); // the corner buttons move up over the sheet
+      fitFeedback();
       if (!again) {
         el.fb.classList.remove('is-up');
         void el.fb.offsetWidth;
@@ -825,6 +848,7 @@ export function createLesson(app, opts = {}) {
     delete el.fb.dataset.tone;
     el.fb.querySelector('.lk-fb__icon').innerHTML = '';
     el.fb.querySelector('.lk-fb__text').innerHTML = '';
+    el.fb.querySelector('.lk-fb__text').style.maxWidth = '';
     app.classList.remove('lk--toast');
   }
   // The toast is centred on the screen and as wide as the gap between the
@@ -1406,6 +1430,7 @@ export function createLesson(app, opts = {}) {
       cancelWaits();
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('resize', refitFeedback);
     },
   };
 }

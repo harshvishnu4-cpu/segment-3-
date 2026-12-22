@@ -178,15 +178,15 @@ try {
   await phase('rehearsal');
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await instruction(),SAY_IT);
-  // "say it" (the Communication design, 22 December 2026): one wide picture, the answer bar (a long pill, the big mic at its end) over its foot, the row of buttons under it
+  // "say it" (the Communication design, 22 December 2026): one wide picture, the answer bar (a pill, the mic inside its end) over its foot, the row of buttons under it
   assert.equal(await page.locator('.s1[data-layout="speak"] > .s1-visual.lk-speakpic > .lk-ansbar [data-ref="mic"]').count(),1,'"say it": the mic is in the answer bar on the picture');
   // (once the bar has risen into place)
   assert.ok(await page.waitForFunction(()=>{
    const st=document.querySelector('.s1 .stage').getBoundingClientRect();
-   const pic=document.querySelector('.s1-visual').getBoundingClientRect(),bar=document.querySelector('[data-ref="saybox"]').getBoundingClientRect(),row=document.querySelector('.s1-answers').getBoundingClientRect(),done=document.querySelector('[data-ref="primary"]').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
+   const pic=document.querySelector('.s1-visual').getBoundingClientRect(),bar=document.querySelector('[data-ref="saybox"]').getBoundingClientRect(),mic=document.querySelector('[data-ref="mic"]').getBoundingClientRect(),row=document.querySelector('.s1-answers').getBoundingClientRect(),done=document.querySelector('[data-ref="primary"]').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
    const cd=Math.min(1.4,Math.max(0.62,Math.min(innerWidth*0.000694,innerHeight*0.00111)));
-   return Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && Math.abs(pic.width-instr.width)<2 && Math.abs(pic.bottom-bar.bottom-22*cd)<2 && Math.abs((bar.left+bar.right)/2-(pic.left+pic.right)/2)<2 && Math.abs(bar.width-0.92*pic.width)<2 && row.top>=pic.bottom-4*cd && done.right<=row.right+1 && done.bottom<=innerHeight-10 && document.querySelector('.lk-ansbar__text').textContent==='Tap the mic and say it.' && !document.querySelector('.lk-speakrow__note');
-  },null,{timeout:3000}).then(()=>true,()=>false),'the whole scene in the picture (16:9, nothing cut), as wide as the question bar; the bar a long pill (92% of it) 22 design px above its bottom edge, in the middle; Done in the corner buttons\' row under the picture');
+   return Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && Math.abs(pic.width-instr.width)<2 && Math.abs(pic.bottom-bar.bottom-22*cd)<2 && Math.abs((bar.left+bar.right)/2-(pic.left+pic.right)/2)<2 && Math.abs(bar.width-Math.min(0.92*pic.width,Math.max(0.66*pic.width,480)))<2 && mic.left>=bar.left && mic.right<=bar.right && mic.top>=bar.top && mic.bottom<=bar.bottom && Math.abs(mic.width-Math.max(44,56*cd))<2 && row.top>=pic.bottom+8*cd && done.right<=row.right+1 && done.bottom<=innerHeight-10 && document.querySelector('.lk-ansbar__text').textContent==='Tap the mic and say it.' && !document.querySelector('.lk-speakrow__note');
+  },null,{timeout:3000}).then(()=>true,()=>false),'the whole scene in the picture (16:9, nothing cut), as wide as the question bar; the bar a pill two thirds of its width (480 px at least) 22 design px above its bottom edge, in the middle, the mic inside it (56 design px, 44 at least); Done in the corner buttons\' row, clear of the foot of the picture');
   // the learner's turn: the learner in the scene does not say the line, and no bubble repeats it
   // (review, 21 December 2026); the mic bar is empty until the learner speaks
   await page.waitForTimeout(1200);
