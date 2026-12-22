@@ -2090,11 +2090,6 @@ html.lk-uz .lk--seg5.lk--toast .lk-mute,
 html.lk-uz .lk--seg5.lk--toast .lk-partnav {
   translate: none;
 }
-/* With a "Jump to" list button in the bottom-left corner (Segment 5's; here the
-   dev menu's, html.lk-has-jump), the sound button sits above it. */
-html.lk-has-jump .lk-mute {
-  bottom: 76px;
-}
 
 /* ---------- Segment 5's later changes (live site of 16 December 2026, 11:05) ---------- */
 /* the caption under a picture card: small and grey, so the question and the options lead */
@@ -2723,10 +2718,6 @@ html.lk-has-jump .lk-mute {
   html.lk-uz .lk--seg5.lk--toast .lk-mute,
   html.lk-uz .lk--seg5.lk--toast .lk-partnav {
     translate: 0 -70px;
-  }
-  html.lk-has-jump .lk-mute {
-    bottom: 12px;
-    left: 60px; /* beside the list button: above it, it would cover the page */
   }
   .lk--seg5 .lk-opt {
     padding: 8px 12px;

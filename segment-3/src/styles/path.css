@@ -923,10 +923,6 @@
     width: 44px;
   }
 }
-/* with the "Jump to" list button (the dev menu) in the corner, sound sits above it */
-html.lk-has-jump .road__sound {
-  bottom: 66px;
-}
 
 /* Segment 5's margins at every window size (17 December 2026). Its home is
    laid out in proportion, not in a 1020 column: the sides are 9.375% of the

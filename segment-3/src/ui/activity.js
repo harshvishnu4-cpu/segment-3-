@@ -125,8 +125,8 @@ const BODY = `
     <div class="s1-ask" data-ref="askBlock">
       <p class="lk-help s1-answers__label" id="s1-choose">Tap to select an option.</p>
       <div class="lk-opts s1-choices" data-ref="choices" role="group" aria-labelledby="s1-choose" aria-describedby="s1-question">
-        <button type="button" class="lk-opt s1-choice" data-ref="ask" data-choice="ask" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">A</span><span class="choice__text"><span>Ask again</span><small class="choice__tag" data-ref="askTag"></small></span></button>
-        <button type="button" class="lk-opt s1-choice" data-ref="guess" data-choice="guess" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">B</span><span class="choice__text"><span>Guess</span><small class="choice__tag" data-ref="guessTag"></small></span></button>
+        <button type="button" class="lk-opt s1-choice" data-ref="ask" data-choice="ask" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">A</span><span class="choice__text"><span>Ask again.</span><small class="choice__tag" data-ref="askTag"></small></span></button>
+        <button type="button" class="lk-opt s1-choice" data-ref="guess" data-choice="guess" aria-pressed="false"><span class="lk-opt__key" aria-hidden="true">B</span><span class="choice__text"><span>Guess.</span><small class="choice__tag" data-ref="guessTag"></small></span></button>
       </div>
       <p class="sr-only" id="s1-question">${QUESTION}</p>
     </div>

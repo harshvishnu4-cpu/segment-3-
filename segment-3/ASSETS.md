@@ -191,16 +191,26 @@ ffmpeg, cwebp and dwebp; about half a minute):
   her) underneath, 720 × 1792, H.264 CRF 26, BT.709, no sound. A browser cannot
   play a see-through H.264 video, so `narrator-video.js` puts the halves back
   together in WebGL and takes the green tint out of a 3-pixel band along her
-  outline (her sage blazer keeps its colour). It fetches the whole file first,
+  outline (her sage blazer keeps its colour). Where her hands move fast the take
+  blurs her skin into the green screen (a yellow-green smear on her fingers, in
+  23 of the 900 frames): there the green is taken back out and the page shows
+  through by the same amount, as a blur should. It fetches the whole file first,
   so it can jump anywhere in it on any server and offline.
 - `assets/narrator-video/idle.webp` (75 KB): her still (frame 85: mouth shut,
   arms down), keyed the same way, WebP quality 90.
-- `assets/narrator-video/mouths.webp` (38 KB): nine mouths, one for each of
-  Rhubarb's mouth shapes (X, A to H), each her lower face from mouth to chin
-  (147 × 117 px), cut from frames 85, 60, 278, 93, 583, 818, 409, 461 and 420
-  of the take after straightening her face, with a soft see-through edge shaped
-  to her jaw (wide at the mouth, narrowing under the chin, so a dropped jaw in
-  the take never shows a second chin line).
+- `assets/narrator-video/mouths.webp` (40 KB): nine mouths, one for each of
+  Rhubarb's mouth shapes (X, A to H), cut from frames 85, 60, 278, 93, 583, 818,
+  409, 461 and 420 of the take after straightening her face. Each is her lips
+  and the plain skin round them only (about 110 × 76 px inside a 147 × 117 px
+  cell), with a soft see-through edge. The shape of the cut is worked out from
+  the take: every frame is straightened and the script notes where anything
+  other than skin ever is (her mouth; the lines of her nose, jaw, chin and
+  hair); the cut covers everywhere her mouth ever is and fades out in the skin
+  before any of those lines. So an edge is always skin on skin, and her jaw,
+  chin and neck are always the frame's own. (Until 22 December the cut ran from
+  mouth to chin, and a second jaw line showed whenever her head or jaw was not
+  as in the mouth's own frame.) The script stops if her mouth comes within 3 px
+  of a line; `NARRATOR_DEBUG=1` also writes `mask-debug.ppm`.
 - `assets/narrator-video/mouths.json` (39 KB): for each of the 900 frames, where
   her face is (scale, turn and place against the reference frame; tracked from
   her eyes and nose by `scripts/lib/face-track.mjs`) and the colour of her skin

@@ -65,6 +65,7 @@ const MOUTHS = {
 const BOX = [290, 228, 147, 117]; // x, y, w, h in picture pixels (720 × 896)
 const AROUND = 14; // the lines round the patch are looked for this far outside the box
 const RARE = 0.015; // "plain skin": something else there in under 1.5% of the frames
+const LINE = 0.08; // a line the patch keeps clear of: there in over 8% of the frames (less: a passing shadow)
 const smooth = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 let maskGrid = null; // BOX-sized, 0–1 (step 3)
 const maskAt = (X, Y) => { // full-frame reference pixels
@@ -195,7 +196,7 @@ console.log('The mask (where her mouth goes, in every frame)…');
   const mouth = new Uint8Array(GN);
   for (let q = 0; q < GN; q++) if (core[q] || always[q] || share(q) > RARE) {
     const i = q % gw, j = Math.floor(q / gw);
-    mouth[q] = core[q] || nearest(corePts, i, j) < nearest(linePts, i, j) ? 1 : 2;
+    mouth[q] = core[q] || nearest(corePts, i, j) < nearest(linePts, i, j) ? 1 : share(q) > LINE ? 2 : 0;
   }
   const mouthPts = points((q) => mouth[q] === 1), otherPts = points((q) => mouth[q] === 2);
   maskGrid = new Float32Array(bw * bh);
@@ -213,8 +214,16 @@ console.log('The mask (where her mouth goes, in every frame)…');
     if (m > 0.02) { area++; x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); if (!i || !j || i === bw - 1 || j === bh - 1) edge++; }
   }
   console.log(`  her mouth: ${mouthPts.length} px; the patch: x ${bx + x0}–${bx + x1}, y ${by + y0}–${by + y1} of her picture (${area} px); narrowest plain skin between her mouth and a line: ${gap.toFixed(1)} px`);
+  if (process.env.NARRATOR_DEBUG) { // a picture of it: red her mouth, green the lines, white the mask
+    const pic = Buffer.alloc(GN * 3);
+    for (let q = 0; q < GN; q++) {
+      const i = (q % gw) - AROUND, j = Math.floor(q / gw) - AROUND, m = i >= 0 && j >= 0 && i < bw && j < bh ? maskGrid[j * bw + i] : 0;
+      pic[q * 3] = mouth[q] === 1 ? 255 : Math.round(m * 110); pic[q * 3 + 1] = mouth[q] === 2 ? 255 : Math.round(m * 110); pic[q * 3 + 2] = Math.round(m * 110) + (core[q] ? 100 : 0);
+    }
+    writeFileSync(join(out, 'mask-debug.ppm'), Buffer.concat([Buffer.from(`P6\n${gw} ${gh}\n255\n`), pic]));
+  }
   if (edge) throw new Error('The mask reaches the edge of BOX: make BOX bigger.');
-  if (gap < 3) throw new Error('Her mouth meets a line (nose or jaw) in the straightened frames: the tracking or the mouth frames need a look.');
+  if (gap < 3 && !process.env.NARRATOR_DEBUG) throw new Error('Her mouth meets a line (nose or jaw) in the straightened frames: the tracking or the mouth frames need a look.');
 }
 
 // 6. The mouths: each one's frame straightened into the reference picture,

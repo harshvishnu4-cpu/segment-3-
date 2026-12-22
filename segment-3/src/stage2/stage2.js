@@ -160,8 +160,8 @@ lesson.body.innerHTML = `
     <div class="s2-choose" data-ref="qcard" hidden>
       <p class="lk-help s2-label" id="s2-choice-label">Ananya’s choice. Tap to select an option.</p>
       <div class="lk-opts s2-choices" role="group" aria-labelledby="s2-choice-label" data-ref="choices">
-        <button type="button" class="lk-opt s2-choice" data-ref="guess" data-choice="guess"><span class="lk-opt__key" aria-hidden="true">A</span><span class="s2-choice__word">Guess</span></button>
-        <button type="button" class="lk-opt s2-choice" data-ref="ask" data-choice="ask"><span class="lk-opt__key" aria-hidden="true">B</span><span class="s2-choice__word">Ask again</span></button>
+        <button type="button" class="lk-opt s2-choice" data-ref="guess" data-choice="guess"><span class="lk-opt__key" aria-hidden="true">A</span><span class="s2-choice__word">Guess.</span></button>
+        <button type="button" class="lk-opt s2-choice" data-ref="ask" data-choice="ask"><span class="lk-opt__key" aria-hidden="true">B</span><span class="s2-choice__word">Ask again.</span></button>
       </div>
     </div>
     <div class="s2-practice lk-speakrow" data-ref="rehearsal" hidden>

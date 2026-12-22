@@ -9,9 +9,11 @@
  *   assets/narrator-video/narrator.mp4  her talking (36 s of the take): the colour
  *       (over black) on top, her see-through mask underneath. A browser cannot play
  *       a see-through H.264 video, so WebGL puts the halves back together as it draws.
- *   assets/narrator-video/idle.webp     her still, shown whenever she is quiet.
- *   assets/narrator-video/mouths.webp   nine mouths (her lower face, mouth to chin)
- *       cut from the same take, one for each of Rhubarb's mouth shapes.
+ *   assets/narrator-video/idle.webp     her still, shown when she has been quiet
+ *       for a while (between two lines her video runs on, mouth closed: COAST_MS).
+ *   assets/narrator-video/mouths.webp   nine mouths (her lips and the plain skin
+ *       round them, nothing of her jaw or chin) cut from the same take, one for
+ *       each of Rhubarb's mouth shapes.
  *   assets/narrator-video/mouths.json   where her face is in every frame of the video.
  * The take was filmed to an older script, so the mouth in it says other words. As
  * she talks, the mouth the line's cues ask for at that moment of its recording
@@ -56,7 +58,8 @@
 
   // Colour from the top half, see-through from the bottom half. Within 3 pixels
   // of anything see-through (her outline, gaps in her hair) the green screen's
-  // tint is taken out; elsewhere her sage blazer keeps its colour. Then her mouth:
+  // tint is taken out; elsewhere her sage blazer keeps its colour. Skin blurred
+  // into the green screen (fast hands) is taken back to skin. Then her mouth:
   // the vertex shader finds, for each point of her picture, where it is on her
   // face in the reference frame (the frame's face pose, undone), and so where it
   // is in the mouth's picture; the mouth (its own soft edge) goes over the frame,
@@ -97,9 +100,18 @@ void main() {
       vec2 d = vec2(cos(a), sin(a)) * px;
       lo = min(lo, min(mask(uv + d * 1.5), mask(uv + d * 3.)));
     }
+    // Where her hands move fast the take blurs her skin into the green screen (a
+    // yellow-green smear on her fingers, 23 of the 900 frames). Such a point is
+    // skin (green about .72 of its red, little blue) plus k of the screen's green:
+    // the green is taken back out and the page shows through by k, as a blur should.
+    // Her skin as it is, her blazer (as much blue as red) and her watch stay untouched.
+    float rr = max(s.r, .001);
+    float k = clamp((s.g - .72 * s.r) / .97, 0., .85) * smoothstep(.76, .86, s.g / rr)
+      * (1. - smoothstep(.6, .72, s.b / rr)) * smoothstep(.2, .3, s.r);
+    s = clamp(vec3(s.r, s.g - .97 * k, s.b) / (1. - k), 0., 1.);
     if (lo < .97) s.g = min(s.g, max(s.r, s.b));
     // (the video's top row picks up a faint smudge; her hair never comes that high)
-    float alpha = clamp((m - .02) / .96, 0., 1.) * clamp(uv.y / px.y - 1., 0., 1.);
+    float alpha = clamp((m - .02) / .96, 0., 1.) * clamp(uv.y / px.y - 1., 0., 1.) * (1. - k);
     col = vec4(s * alpha, alpha);
   }
   if (mouthOn > .5 && q.x > 0. && q.y > 0. && q.x < 1. && q.y < 1.) {

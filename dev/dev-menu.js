@@ -1,9 +1,12 @@
 /* =========================================================
    DEV MENU: for building and testing only.
-   A round list button at the bottom left (as Segment 5's "Jump to" button;
-   the lesson pages then put their sound button above it) opens a list of
-   every screen in every segment and stage. Pick one to jump straight to it; Prev / Next (or the
-   [ and ] keys) step through them in order.
+   A hamburger button in the top-left corner of every page (a small quarter
+   disc, so it stays clear of each page's own back button) opens a list of
+   every screen in every segment and stage. Pick one to jump straight to it:
+   the list closes. It also closes on a tap or click anywhere outside it, and
+   on Escape. The screen you are on is marked in the list. Prev / Next (or the
+   [ and ] keys) step through the screens in order; the \` key opens and closes
+   the list.
 
    Where it shows:
      - always on localhost
@@ -12,7 +15,9 @@
 
    To add a stage: add a group to GROUPS below, and give the stage's page a
    way to jump (see ADAPTERS). To remove the menu altogether: delete this
-   folder and the one "dev-menu.js" script line in each page.
+   folder and the one "dev-menu.js" script line in each page (marked
+   "DEV MENU": the home page, path.html, index.html, stage2.html, stage3.html).
+   Nothing else in the site refers to it.
 
    How a jump works:
      - same page: the page's own jump function is called
@@ -128,17 +133,14 @@
   const css = document.createElement('style');
   css.textContent = `
     .devm, .devm * { box-sizing: border-box; }
-    .devm { position: fixed; left: 0; bottom: 0; z-index: 2000; font: 600 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #16181d; }
-    .devm__tab { position: fixed; left: 18px; bottom: 18px; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #0e1a40; box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 16px -4px rgba(16,24,40,.22); cursor: pointer; transition: translate .2s ease, transform .15s, box-shadow .15s; }
-    .devm__tab:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 10px 22px -6px rgba(16,24,40,.28); }
-    .devm__tab svg { width: 22px; height: 22px; pointer-events: none; }
-    /* the feedback panel floats in the middle, clear of the corner (22 December 2026); on a
-       small screen it runs across the foot, so the tab steps over it with the sound button */
-    @media (max-width: 760px), (max-height: 560px) {
-      .devm__tab { left: 12px; bottom: 12px; width: 40px; height: 40px; }
-      html:has(.lk--seg5.lk--toast) .devm__tab { translate: 0 -70px; }
-    }
-    .devm__panel { position: fixed; left: 18px; bottom: 76px; width: min(320px, calc(100vw - 20px)); max-height: min(78vh, 720px); display: flex; flex-direction: column; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 18px 44px -12px rgba(0,0,0,.55); overflow: hidden; }
+    .devm { position: fixed; left: 0; top: 0; z-index: 2000; font: 600 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #16181d; }
+    /* a quarter disc in the very corner: the pages have their round back button
+       18 px in from the corner (the learning path at every size), and a 30 px
+       quarter disc stops 3 px short of it; no bigger */
+    .devm__tab { position: fixed; left: 0; top: 0; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0 0 100% 0; background: #16181d; color: #fff; box-shadow: 0 2px 8px rgba(16,24,40,.3); cursor: pointer; transition: background .15s; }
+    .devm__tab:hover, .devm__tab[aria-expanded="true"] { background: #3557c5; }
+    .devm__tab svg { position: absolute; left: 5px; top: 5px; width: 14px; height: 14px; pointer-events: none; }
+    .devm__panel { position: fixed; left: 10px; top: 36px; width: min(320px, calc(100vw - 20px)); max-height: min(calc(100vh - 46px), 720px); display: flex; flex-direction: column; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 18px 44px -12px rgba(0,0,0,.55); overflow: hidden; }
     .devm__panel[hidden] { display: none; }
     .devm__bar { display: flex; align-items: center; gap: 6px; padding: 8px; background: #16181d; color: #fff; }
     .devm__bar b { flex: 1; min-width: 0; padding: 0 4px; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -172,7 +174,7 @@
         <button type="button" data-do="hide" title="Hide this menu until the page is reloaded">Hide menu</button>
       </div>
     </div>
-    <button type="button" class="devm__tab" aria-expanded="false" aria-controls="devm-panel" aria-label="Jump to a screen" title="Dev menu: jump to any screen (key: \`)"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="7" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="17" r="1.4"/></g><path d="M9.5 7H20M9.5 12H20M9.5 17H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>`;
+    <button type="button" class="devm__tab" aria-expanded="false" aria-controls="devm-panel" aria-label="Dev menu: jump to a screen" title="Dev menu: jump to any screen (key: \`)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
   const panel = root.querySelector('.devm__panel');
   const tab = root.querySelector('.devm__tab');
   const title = root.querySelector('.devm__bar b');
@@ -205,14 +207,14 @@
   tab.addEventListener('click', () => setOpen(panel.hidden));
   root.addEventListener('click', (e) => {
     const item = e.target.closest('.devm__item');
-    if (item) return go(Number(item.dataset.i));
+    if (item) {
+      setOpen(false); // choosing a screen closes the list (it stays closed on the page that opens)
+      return go(Number(item.dataset.i));
+    }
     const s = e.target.closest('[data-step]');
     if (s) return step(Number(s.dataset.step));
     const act = e.target.closest('[data-do]')?.dataset.do;
-    if (act === 'hide') {
-      root.remove();
-      document.documentElement.classList.remove('lk-has-jump');
-    }
+    if (act === 'hide') root.remove();
     if (act === 'reset') {
       try {
         Object.keys(localStorage).filter((k) => /^segment\d+\.(progress|done)$/.test(k)).forEach((k) => localStorage.removeItem(k));
@@ -222,6 +224,14 @@
       location.reload();
     }
   });
+  // a tap or click anywhere outside the open list closes it (the page still gets the tap)
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!panel.hidden && root.isConnected && !root.contains(e.target)) setOpen(false);
+    },
+    true,
+  );
   // stop the page underneath reacting to taps and keys meant for the menu
   ['pointerdown', 'keydown'].forEach((type) => root.addEventListener(type, (e) => e.stopPropagation()));
   window.addEventListener(
@@ -229,6 +239,10 @@
     (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (e.key === '`') setOpen(panel.hidden);
+      else if (e.key === 'Escape' && !panel.hidden && root.isConnected) {
+        setOpen(false);
+        e.stopImmediatePropagation(); // this Escape was for the list, not the lesson's Pause
+      }
       else if (e.key === '[') step(-1);
       else if (e.key === ']') step(1);
       else return;
@@ -239,7 +253,6 @@
 
   function start() {
     document.body.append(root);
-    document.documentElement.classList.add('lk-has-jump'); // the lesson kit moves its sound button above this one
     let open = false;
     let pending = null;
     try {
