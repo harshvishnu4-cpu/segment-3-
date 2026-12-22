@@ -768,6 +768,11 @@ export function createLesson(app, opts = {}) {
    * kind: 'good' | 'fix' | 'shown' | 'info'. title defaults to the guide's words.
    * say (seg5): { times, now, duration } marks each word as the narrator says it.
    */
+  // The feedback panel's height, for a layout that keeps clear of it (the answer
+  // card over the picture on the question screens moves up when the panel is tall).
+  if (seg5 && typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => app.style.setProperty('--lk-fb-h', `${el.fb.offsetHeight}px`)).observe(el.fb);
+  }
   function feedback(kind, text, title, say = null) {
     if (!kind) return clearFeedback();
     const k = kind === 'shown' ? 'fix' : kind;
