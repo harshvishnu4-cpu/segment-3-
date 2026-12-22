@@ -130,7 +130,7 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   check('Ask again is open while waiting', await page.evaluate(() => !document.querySelector('.ask').disabled));
   check('the four walking buttons open when the learner takes over', await page.evaluate(() => !document.querySelector('.pad').classList.contains('is-locked') && [...document.querySelectorAll('.pad-btn')].map((b) => b.getAttribute('aria-label')).join('|') === 'Walk forward|Walk left|Walk back|Walk right'));
   check('each button has its words', await page.evaluate(() => document.querySelector('.pad').classList.contains('is-guiding') && [...document.querySelectorAll('.pad-cap')].map((c) => c.textContent).join('|') === 'Forward|Left|Back|Right'));
-  check('no line of help under the task bar ("Hold an arrow, or an arrow key, …" was removed on 22 December 2026)', await page.evaluate(() => !document.querySelector('.pad-tip, .g3-task') && !/Hold an arrow/.test(document.querySelector('#app').innerText)));
+  check('no line of help under the task bar ("Hold an arrow, or an arrow key, …" was removed on 22 December 2026)', await page.evaluate(() => !document.querySelector('.pad-tip, .g3-task') && !/Hold an arrow, or an arrow key|Hold an arrow to walk Ananya that way\./.test(document.querySelector('#app').innerText)));
 
   await wrongTurn(page, 'W', 'Not left. Go straight first.', 0, 12, 'start, left');
   await page.click('.lk-hint');

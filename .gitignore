@@ -1,3 +1,6 @@
 dist
 .DS_Store
 segment-3/segment 3 map game /
+
+# the narrator's raw take (90 MB): a source file, kept out of git and off the website
+/video 2.mp4

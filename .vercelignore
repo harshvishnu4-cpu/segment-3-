@@ -7,3 +7,6 @@ segment-*/scripts
 segment-*/tools
 segment-*/*/tests
 segment-*/*/tools
+
+# the narrator's raw take (90 MB): a source file, not part of the website
+/video 2.mp4
