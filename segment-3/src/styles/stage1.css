@@ -453,6 +453,9 @@
    kit's grid G1 in that look: the scene in a picture card on the left (the
    situation's name under it), the answer card on the right. The scene screens:
    the scene alone, the narrator's words in a caption over its bottom (.lk-cap).
+   From 22 December 2026 the question screen on a window over 760 x 560 is the
+   Communication design's instead (picture big in the middle, the answer card
+   over its foot): see "Communication design 266:1866" in shared/lesson/lesson.css.
    ========================================================================== */
 .lk--seg5 .s1[data-layout='question'] {
   place-items: stretch;

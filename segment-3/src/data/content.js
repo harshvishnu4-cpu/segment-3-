@@ -26,8 +26,8 @@ export const TIMING = {
 // (script of 22 December 2026). Clip ids: feedbackId(situation, choice).
 export const FEEDBACK = {
   bus: { ask: 'Well done!', guess: 'It is better to ask again.' },
-  market: { ask: 'Good choice!', guess: 'Ask again to be sure.' },
-  phone: { ask: 'Great job!', guess: 'It is better to confirm than to guess.' },
+  market: { ask: 'Good choice!', guess: 'It is better to ask again.' },
+  phone: { ask: 'Great job!', guess: 'It is better to ask again.' },
 };
 export const feedbackId = (situationId, choice) => `feedback-${choice}-${situationId}`;
 

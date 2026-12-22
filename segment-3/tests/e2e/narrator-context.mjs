@@ -123,9 +123,9 @@ try {
   }
   await phase('decision');
 
-  // The question screen (22 December 2026, the old layout again: "left right"):
-  // the question bar over both, the whole scene in the picture on the left, the
-  // answer card on the right as tall as it, A Ask again over B Guess; the timer is running.
+  // The question screen (Communication design 266:1866, 22 December 2026): the
+  // question bar across the column, the whole scene big in the middle, the answer
+  // card over the picture's foot, A Ask again beside B Guess; the timer is running.
   assert.equal(await page.locator('.s1.lk-g1[data-layout="question"] > .lk-qcard').count(),1);
   assert.ok(await page.locator('.s1[data-layout="question"] > .s1-visual > .stage').isVisible());
   assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="ask"]').isVisible());
@@ -136,8 +136,9 @@ try {
    const st=document.querySelector('.s1 .stage').getBoundingClientRect();
    const a=document.querySelector('.s1-answers').getBoundingClientRect(),ask=document.querySelector('[data-ref="ask"]').getBoundingClientRect(),guess=document.querySelector('[data-ref="guess"]').getBoundingClientRect();
    const pic=document.querySelector('.s1-visual').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
-   return Math.abs(instr.left-pic.left)<2 && Math.abs(instr.right-a.right)<2 && a.left>pic.right && Math.abs(a.top-pic.top)<2 && Math.abs(a.bottom-pic.bottom)<2 && Math.abs(pic.width/a.width-1.2)<0.02 && guess.top>ask.bottom && Math.abs(guess.left-ask.left)<1 && ask.left>=a.left && ask.right<=a.right && guess.bottom<=a.bottom && Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && st.left>=pic.left-1 && st.right<=pic.right+1;
-  },null,{timeout:3000}).then(()=>true,()=>false),'the old layout (22 December 2026): the whole scene in the picture on the left (16:9, nothing cut), the answer card on its right as tall as it, the options one under the other, the question bar over both');
+   const mid=r=>r.left+r.width/2;
+   return instr.width>=pic.width-1 && Math.abs(mid(instr)-mid(pic))<2 && Math.abs(mid(a)-mid(pic))<2 && Math.abs(mid(pic)-innerWidth/2)<2 && a.left>pic.left && a.right<pic.right && a.top>pic.top+pic.height/2 && a.bottom<pic.bottom && Math.abs(guess.top-ask.top)<1 && guess.left>ask.right && Math.abs(guess.width-ask.width)<1 && ask.left>=a.left && guess.right<=a.right && guess.bottom<=a.bottom && Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && st.left>=pic.left-1 && st.right<=pic.right+1;
+  },null,{timeout:3000}).then(()=>true,()=>false),'the Communication design\'s question screen (22 December 2026): the whole scene big in the middle (16:9, nothing cut), the answer card over its foot, the options side by side, the question bar across the column');
   assert.equal(await instruction(),QUESTION);
   assert.ok(await page.evaluate(()=>askAgain._debug.lesson.timer.running));
   assert.equal(await page.locator('.lk-hint').isVisible(),false,'no Hint before a wrong try');
@@ -184,7 +185,7 @@ try {
    const st=document.querySelector('.s1 .stage').getBoundingClientRect();
    const pic=document.querySelector('.s1-visual').getBoundingClientRect(),bar=document.querySelector('[data-ref="saybox"]').getBoundingClientRect(),row=document.querySelector('.s1-answers').getBoundingClientRect(),done=document.querySelector('[data-ref="primary"]').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
    const cd=Math.min(1.4,Math.max(0.62,Math.min(innerWidth*0.000694,innerHeight*0.00111)));
-   return Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && Math.abs(pic.width-instr.width)<2 && Math.abs(pic.bottom-bar.bottom-22*cd)<2 && Math.abs((bar.left+bar.right)/2-(pic.left+pic.right)/2)<2 && Math.abs(bar.width-0.92*pic.width)<2 && row.top>=pic.bottom-4*cd && done.right<=row.right+1 && done.bottom<=innerHeight-10 && document.querySelector('.lk-ansbar__text').textContent==='Tap the mic and say it. No mic? Say it out loud, then tap Done.' && !document.querySelector('.lk-speakrow__note');
+   return Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && Math.abs(pic.width-instr.width)<2 && Math.abs(pic.bottom-bar.bottom-22*cd)<2 && Math.abs((bar.left+bar.right)/2-(pic.left+pic.right)/2)<2 && Math.abs(bar.width-0.92*pic.width)<2 && row.top>=pic.bottom-4*cd && done.right<=row.right+1 && done.bottom<=innerHeight-10 && document.querySelector('.lk-ansbar__text').textContent==='Tap the mic and say it.' && !document.querySelector('.lk-speakrow__note');
   },null,{timeout:3000}).then(()=>true,()=>false),'the whole scene in the picture (16:9, nothing cut), as wide as the question bar; the bar a long pill (92% of it) 22 design px above its bottom edge, in the middle; Done in the corner buttons\' row under the picture');
   // the learner's turn: the learner in the scene does not say the line, and no bubble repeats it
   // (review, 21 December 2026); the mic bar is empty until the learner speaks

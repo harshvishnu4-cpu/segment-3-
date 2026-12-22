@@ -29,7 +29,7 @@ export const HINT = 'Guessing is risky. Let’s try ask again instead.';
 export const SHOWN = 'Choose “Ask again”. Asking is safer than guessing.';
 // Practice screen: one line under the mic for each microphone state.
 export const MIC_TEXT = {
-  idle: 'Tap the mic and say it. No mic? Say it aloud, then tap Done.',
+  idle: 'Tap the mic and say it.',
   requesting: 'Allow the microphone to record…',
   recording: 'Recording… tap to stop.',
   recorded: 'Nice! The Senior answers next.',

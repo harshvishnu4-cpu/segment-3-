@@ -726,6 +726,9 @@
    kit's grid G1 in that look: the story frame in a picture card on the left
    (its caption under it), the answer card on the right. What the narrator says
    at the closing is in a caption over the bottom of the frame (.lk-cap).
+   From 22 December 2026 the choice screen on a window over 760 x 560 is the
+   Communication design's instead (picture big in the middle, the answer card
+   over its foot): see "Communication design 266:1866" in shared/lesson/lesson.css.
    ========================================================================== */
 .lk--seg5 .s2[data-layout='question'] {
   place-items: stretch;

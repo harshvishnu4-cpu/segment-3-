@@ -146,7 +146,7 @@ const COVER = `
 </div>`;
 
 const MIC_TEXT = {
-  idle: 'Tap the mic and say it. No mic? Say it out loud, then tap Done.',
+  idle: 'Tap the mic and say it.',
   requesting: 'Allow the microphone to record…',
   recording: 'Recording… tap to stop.',
   recorded: 'Nice! Tap the mic to try again.',

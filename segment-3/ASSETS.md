@@ -87,9 +87,9 @@ Accepted formats: `.mp3` (preferred), `.m4a`, `.ogg`, `.wav`. Suggested: mono,
 | `feedback-ask-bus.mp3` | Narrator (feedback, script of 22 December 2026) | Well done! | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `feedback-guess-bus.mp3` | Narrator (feedback, script of 22 December 2026) | It is better to ask again. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `feedback-ask-market.mp3` | Narrator (feedback, script of 22 December 2026) | Good choice! | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
-| `feedback-guess-market.mp3` | Narrator (feedback, script of 22 December 2026) | Ask again to be sure. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-guess-market.mp3` | Narrator (feedback, script of 22 December 2026) | It is better to ask again. | The bus line's recording and cues, copied (same words since the evening of 22 December 2026) |
 | `feedback-ask-phone.mp3` | Narrator (feedback, script of 22 December 2026) | Great job! | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
-| `feedback-guess-phone.mp3` | Narrator (feedback, script of 22 December 2026) | It is better to confirm than to guess. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-guess-phone.mp3` | Narrator (feedback, script of 22 December 2026) | It is better to ask again. | The bus line's recording and cues, copied (same words since the evening of 22 December 2026) |
 | `wrap.mp3` | Narrator | Three places, three fast or unclear messages, and the same simple fix each time: “Sorry, could you say that again?” The more you use it, the more naturally it comes. Now let’s see if Ananya remembers this on her first day. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 
 Notes:

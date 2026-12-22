@@ -1,27 +1,32 @@
 [
  {
-  "text": "Ask",
-  "start": 0.2,
-  "end": 0.38
+  "text": "It",
+  "start": 0.18,
+  "end": 0.26
  },
  {
-  "text": "again",
-  "start": 0.42,
-  "end": 0.64
+  "text": "is",
+  "start": 0.32,
+  "end": 0.44
+ },
+ {
+  "text": "better",
+  "start": 0.48,
+  "end": 0.7
  },
  {
   "text": "to",
-  "start": 0.68,
-  "end": 0.74
- },
- {
-  "text": "be",
-  "start": 0.78,
+  "start": 0.76,
   "end": 0.84
  },
  {
-  "text": "sure.",
-  "start": 0.9,
+  "text": "ask",
+  "start": 0.92,
   "end": 1.14
+ },
+ {
+  "text": "again.",
+  "start": 1.18,
+  "end": 1.56
  }
 ]
