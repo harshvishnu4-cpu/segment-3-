@@ -104,12 +104,13 @@ void main() {
     // yellow-green smear on her fingers, 23 of the 900 frames). Such a point is
     // skin (green about .72 of its red, little blue) plus k of the screen's green:
     // the green is taken back out and the page shows through by k, as a blur should.
-    // Her skin as it is, her blazer (as much blue as red) and her watch stay untouched.
+    // Only points clearly greener than skin ever is (green over .85 of red) are
+    // changed: her skin as it is, her blazer (as much blue as red) and her watch stay.
     float rr = max(s.r, .001);
-    float k = clamp((s.g - .72 * s.r) / .97, 0., .85) * smoothstep(.76, .86, s.g / rr)
-      * (1. - smoothstep(.6, .72, s.b / rr)) * smoothstep(.2, .3, s.r);
+    float k = clamp((s.g - .72 * s.r) / .97, 0., .85) * smoothstep(.85, 1., s.g / rr)
+      * (1. - smoothstep(.58, .7, s.b / rr)) * smoothstep(.22, .35, s.r);
     s = clamp(vec3(s.r, s.g - .97 * k, s.b) / (1. - k), 0., 1.);
-    if (lo < .97) s.g = min(s.g, max(s.r, s.b));
+    if (lo < .97 || k > .01) s.g = min(s.g, max(s.r, s.b));
     // (the video's top row picks up a faint smudge; her hair never comes that high)
     float alpha = clamp((m - .02) / .96, 0., 1.) * clamp(uv.y / px.y - 1., 0., 1.) * (1. - k);
     col = vec4(s * alpha, alpha);

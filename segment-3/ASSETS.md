@@ -350,7 +350,7 @@ in it (`<name>.words.json`, from ElevenLabs speech-to-text).
 | Drive file | Who speaks, what | Kept as | Made into | Plays |
 | --- | --- | --- | --- | --- |
 | `hf_20261215_080014_29acdeca-….mp4` | Bus: the learner, "Which is the next station?" | `bus-question.mp4` | `src/assets/video/bus-question.mp4` | Stage 1, bus: after the narrator, before the reply |
-| `hf_20261215_070906_c71a23e7-… (1).mp4` | Bus: the conductor, "Next stop Gandhi Chowk. Get down from the back door." | `bus-reply.mp4` | `bus-unclear.mp4` (1.2 × speed, engine noise), `bus-clear.mp4` | Stage 1, bus |
+| `hf_20261222_061135_55b06e53-….mp4` (given on 22 December 2026: "use this new video in bus conductor scene"; Drive file `1AMteLQswK1bLD9dZusKq1nOS4lKUr9Dl`) | Bus: the conductor, "Next stop Gandhi Chowk. Get down from the back door." (4.04 s; he looks ahead, then turns to the learner and holds up the ticket as he answers) | `bus-reply.mp4` | `bus-unclear.mp4` (1.2 × speed, engine noise), `bus-clear.mp4` | Stage 1, bus |
 | `hf_20261215_103404_f47650b5-….mp4` | Market: the learner, "Excuse me, where is the chemist shop?" | `market-question.mp4` | `src/assets/video/market-question.mp4` | Stage 1, market |
 | `hf_20261215_080744_fc9f3cec-….mp4` | Market: the woman, "Go past the temple, turn right, third shop." | `market-reply.mp4` | `market-unclear.mp4` (1.2 × speed, crowd noise), `market-clear.mp4` | Stage 1, market |
 | `hf_20261215_073931_0eda5296-….mp4` | Corridor: the Senior, Part A's directions | `senior-fast.mp4` | `src/assets/video/stage2/senior-fast.mp4` (corridor noise and the bell first) | Stage 2, Part A and Listen on the choice |
@@ -358,6 +358,20 @@ in it (`<name>.words.json`, from ElevenLabs speech-to-text).
 | `hf_20261215_082111_911b1665-….mp4` | Corridor: Ananya, "Sorry, could you say that again?" (starts close, ends on the asking picture) | `ananya-ask.mp4` | `src/assets/video/stage2/ananya-ask.mp4` | Stage 2, practice and Part B |
 | `hf_20261215_072938_84a047d0-….mp4` | Phone: the learner (big picture) says "House 42B, Lane 6, near the water tank." | not used | — | — |
 | `hf_20261215_104033_89685934-….mp4` | Phone: the friend (circle) says "Hi. Can you tell me your home address?" | not used | — | — |
+
+**The bus reply, new clip (22 December 2026).** The conductor's reply is a new
+clip of the same scene and the same line (it replaces `hf_20261215_070906_c71a23e7-… (1).mp4`;
+the old one is in git history). It went through the same steps as the others:
+its place against the scene (`FIT` in `make-scene-videos.mjs`: the old clip's
+corners carried into the new clip, which matches the old one to 0.27 px after a
+0.4 % widening), a new colour table (`colour/bus-reply.cube`, fitted on its first
+frame: 8.0 points from the picture before, 4.3 after on matching pixels; the
+whole frame's mean within 1.1 points), then `node scripts/make-scene-videos.mjs
+bus-unclear bus-clear` (names after the command make only those clips) and
+`make-frames.py` (the bus scene picture and the puzzled picture are frames of
+this clip now; the market's and the corridor's came out byte for byte as before).
+The words heard in it are in `bus-reply.words.json`. The learner's question clip
+is unchanged.
 
 **Colours (18 December 2026).** The clips came out darker and warmer than the
 pictures they play over (2–15 points per channel out of 255), so the picture

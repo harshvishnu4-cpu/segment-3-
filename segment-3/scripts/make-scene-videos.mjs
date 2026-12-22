@@ -6,7 +6,8 @@
 //   src/assets/video/stage2/<clip>.mp4   Stage 2 (the Senior and Ananya)
 //   src/assets/video/stage2/senior-*.gestures.json  when the Senior's words come (captions, arrows)
 //
-//   node scripts/make-scene-videos.mjs
+//   node scripts/make-scene-videos.mjs                        every clip
+//   node scripts/make-scene-videos.mjs bus-unclear bus-clear  only these
 //   node tools/refresh-file-lists.mjs     (afterwards: the pages find the files by name)
 //
 // Needs ffmpeg. No API key: the words and their times were heard once with
@@ -41,7 +42,7 @@ const OUT = join(root, 'src/assets/video');
 mkdirSync(join(OUT, 'stage2'), { recursive: true });
 
 const FIT = {
-  bus: { 'bus-question': [[0.04, -6.82], [1258.2, 0.7], [-4.2, 702.88], [1253.97, 710.39]], 'bus-reply': [[-0.15, -7.14], [1258.72, 0.09], [-4.22, 702.96], [1254.65, 710.18]] },
+  bus: { 'bus-question': [[0.04, -6.82], [1258.2, 0.7], [-4.2, 702.88], [1253.97, 710.39]], 'bus-reply': [[-1.79, -7.16], [1261.8, 0.3], [-5.91, 702.93], [1257.68, 710.38]] },
   market: { 'market-question': [[-2.61, -2.0], [1260.33, -1.5], [-2.9, 708.78], [1260.04, 709.28]], 'market-reply': [[-0.12, -1.6], [1256.99, -3.03], [0.68, 705.91], [1257.8, 704.48]] },
   corridor: { 'senior-fast': [[-2.49, -6.7], [1260.36, -5.41], [-3.22, 704.04], [1259.63, 705.32]], 'senior-clear': [[-2.06, -8.34], [1261.03, -5.31], [-3.77, 702.53], [1259.32, 705.56]] },
 };
@@ -136,11 +137,15 @@ function wordTimes(src, made, cues) {
   return out;
 }
 
+// With names after the command, only those clips are made (the others are left as they are).
+const only = process.argv.slice(2);
 const made = {};
 for (const clip of CLIPS) {
+  if (only.length && !only.includes(clip.out)) continue;
   made[clip.out] = make(clip);
   console.log(`video  ${clip.out}.mp4  ${made[clip.out].total.toFixed(2)} s`);
 }
+if (only.length) process.exit(0); // the Senior's cue times below need both of his clips made in this run
 const fast = wordTimes('senior-fast', made['stage2/senior-fast'], [
   ['registration', 'Registration'], ['room', 'room 12'], ['straight', 'Go straight'], ['left', 'then take'], ['leftWord', 'second left'], ['right', 'and first'],
 ]);

@@ -2505,7 +2505,7 @@ html.lk-uz .lk--seg5.lk--toast .lk-partnav {
   display: none;
 }
 /* the ways to ask again: chips either side of her, in the style of the header's
-   Learn label (a pill: light blue, dark blue bold words), two on her left and two
+   Learn label (a pill: pale, dark bold words; one colour for each phrase), two on her left and two
    on her right, each popping in as she says it (22 December 2026; before that,
    the same day, stamps and sticky notes: too big). The box itself goes
    see-through and spans the screen: its middle column is where she stands, and
@@ -2567,6 +2567,21 @@ html.lk-uz .lk--seg5.lk--toast .lk-partnav {
   color: #2a4597;
   font-weight: 700;
   animation: lk5-chip-on 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+/* a colour for each phrase (22 December 2026: "use multi color on phrase chips"):
+   blue (the Learn label's), green (the Practise label's), amber and purple, each a
+   pale pill with dark words of its own colour (5.6:1 or more against the pill) */
+.lk--seg5 .lk-open__bubble.is-list p:nth-child(4n + 2) {
+  background: #dcf6e6;
+  color: #136c3e;
+}
+.lk--seg5 .lk-open__bubble.is-list p:nth-child(4n + 3) {
+  background: #ffefc7;
+  color: #7a4a00;
+}
+.lk--seg5 .lk-open__bubble.is-list p:nth-child(4n + 4) {
+  background: #f3e4ff;
+  color: #6a2c96;
 }
 .lk--seg5 .lk-open__bubble.is-list p.is-later {
   display: block;

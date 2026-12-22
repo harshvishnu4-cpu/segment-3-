@@ -137,8 +137,8 @@
     /* a quarter disc in the very corner: the pages have their round back button
        18 px in from the corner (the learning path at every size), and a 30 px
        quarter disc stops 3 px short of it; no bigger */
-    .devm__tab { position: fixed; left: 0; top: 0; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0 0 100% 0; background: #16181d; color: #fff; box-shadow: 0 2px 8px rgba(16,24,40,.3); cursor: pointer; transition: background .15s; }
-    .devm__tab:hover, .devm__tab[aria-expanded="true"] { background: #3557c5; }
+    .devm__tab { position: fixed; left: 0; top: 0; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0 0 100% 0; background: #ffcf33; color: #16181d; box-shadow: 0 2px 8px rgba(16,24,40,.3); cursor: pointer; transition: background .15s; }
+    .devm__tab:hover, .devm__tab[aria-expanded="true"] { background: #fff; }
     .devm__tab svg { position: absolute; left: 5px; top: 5px; width: 14px; height: 14px; pointer-events: none; }
     .devm__panel { position: fixed; left: 10px; top: 36px; width: min(320px, calc(100vw - 20px)); max-height: min(calc(100vh - 46px), 720px); display: flex; flex-direction: column; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 18px 44px -12px rgba(0,0,0,.55); overflow: hidden; }
     .devm__panel[hidden] { display: none; }

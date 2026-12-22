@@ -357,7 +357,6 @@ layout. The class `lk--seg5` on the root carries every difference. Sizes at
 | Speaking question | One wide picture with the answer bar on its bottom edge, the row of buttons under it (Segment 5's "Your Turn", question 2). The page puts `.lk-speakpic` on the picture box and inside it `.lk-ansbar` (720 × 60 white pill, 24 px above the picture's bottom edge) holding `.lk-ansbar__words` (an optional `.lk-ansbar__label`, then `.lk-ansbar__text`), `.lk-ansbar__time` and the big mic `.lk-ansmic` (72 px navy, white rim). While recording: `.is-rec` on the bar (blue ring), `.is-recording` on the mic (blue-to-pink gradient) with `LK_WAVE` (a moving sound wave) in it, and `micClock(el)` counting mm:ss in the bar. What to do is the bar's grey placeholder (`showSaid(el, mic, notes)`, notes being the page's line for each mic state; two lines at most on a narrow bar), not a note under the picture. Under the picture, `.lk-speakrow`: `.lk-optnote` "Optional" and the buttons, on the right. Picture 1020 × 390, row 42 high, gap 16. |
 | Picture caption | `.lk-pic__cap` is small and grey (`#6A7080`, 14–16 px, 500), so the question and the options lead. |
 | Listen | Stays white while a line plays (the words being said are marked instead). |
-| List button | When a "Jump to" button sits in the bottom-left corner (`html.lk-has-jump`, set by the dev menu), the sound button sits above it (on small screens, beside it). |
 
 **Every window size (Segment 5's margins and scaling), applied 17 December 2026:**
 
