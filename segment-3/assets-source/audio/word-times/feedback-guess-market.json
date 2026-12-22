@@ -1,0 +1,27 @@
+[
+ {
+  "text": "Ask",
+  "start": 0.2,
+  "end": 0.38
+ },
+ {
+  "text": "again",
+  "start": 0.42,
+  "end": 0.64
+ },
+ {
+  "text": "to",
+  "start": 0.68,
+  "end": 0.74
+ },
+ {
+  "text": "be",
+  "start": 0.78,
+  "end": 0.84
+ },
+ {
+  "text": "sure.",
+  "start": 0.9,
+  "end": 1.14
+ }
+]

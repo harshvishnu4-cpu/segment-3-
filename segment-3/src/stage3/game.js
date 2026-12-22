@@ -39,6 +39,8 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 // `?limit=20` (seconds) overrides it for testing.
 const LIMIT_S = Number(params.get('limit')) || Math.round(3 * 60 * 1.5);
 const INTRO_CLIP = new URL('../assets/audio/stage3/intro.mp3', import.meta.url).href;
+// her mouth shapes for it (scripts/make-cues-from-word-times.mjs)
+const INTRO_CUES = new URL('../assets/audio/stage3/intro.json', import.meta.url).href;
 
 // What the instruction panel says.
 const DO = {
@@ -722,7 +724,7 @@ async function speakIntro() {
     const a = narrator.audio;
     op.followTime(() => (narratorTalking && !a.paused ? a.currentTime : -1));
     // Her own lip-synced voice; if the clip cannot play, the device's voice says it.
-    line = narrator.speak(INTRO_CLIP, null).catch((e) => {
+    line = narrator.speak(INTRO_CLIP, INTRO_CUES).catch((e) => {
       narratorTalking = false;
       if (e?.name === 'AbortError') return 'stopped';
       return say('intro');

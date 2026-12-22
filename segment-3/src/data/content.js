@@ -22,10 +22,14 @@ export const TIMING = {
   afterRecordingMs: 4000, // after a recording: time to tap "Hear my try" before the reply comes
 };
 
+// What the narrator says after the learner chooses, situation by situation
+// (script of 22 December 2026). Clip ids: feedbackId(situation, choice).
 export const FEEDBACK = {
-  ask: 'Good instinct — asking beats guessing.',
-  guess: 'Guessing is risky. Let’s try asking instead.',
+  bus: { ask: 'Well done!', guess: 'It is better to ask again.' },
+  market: { ask: 'Good choice!', guess: 'Ask again to be sure.' },
+  phone: { ask: 'Great job!', guess: 'It is better to confirm than to guess.' },
 };
+export const feedbackId = (situationId, choice) => `feedback-${choice}-${situationId}`;
 
 // The Hint button appears after the learner guesses. It points at the key
 // thing: on the question, the line that was hard to catch; while practising,
@@ -168,8 +172,8 @@ export const CLIPS = {
     text: PHONE_ADDRESS,
     tts: { rate: 0.9 },
   },
-  'feedback-ask': { speaker: 'Narrator', text: FEEDBACK.ask },
-  'feedback-guess': { speaker: 'Narrator', text: FEEDBACK.guess },
+  ...Object.fromEntries(Object.entries(FEEDBACK).flatMap(([situationId, lines]) =>
+    Object.entries(lines).map(([choice, text]) => [feedbackId(situationId, choice), { speaker: 'Narrator', text }]))),
   wrap: {
     speaker: 'Narrator',
     text: 'Three places, three fast or unclear messages, and the same simple fix each time: “Sorry, could you say that again?” The more you use it, the more naturally it comes. Now let’s see if Ananya remembers this on her first day.',

@@ -62,8 +62,9 @@ try {
  for(const [i,id] of ['bus','market','phone'].entries()) {
   await phase('context');
   await page.waitForFunction(()=>__talks(askAgain._debug.narrator));
-  // the filmed narrator says these three lines in her video, word for word: the video follows the line's sound
-  assert.ok(await page.evaluate(id=>{const n=askAgain._debug.narrator;return !n.video||Math.abs(n.video.currentTime-(VideoNarrator.LINES[`${id}-context`]+n.audio.currentTime))<0.2;},id),'her own words: the video in step with the line');
+  // the filmed narrator: her mouth is the one the line's cue file asks for (the ElevenLabs recording's
+  // timing), drawn on her video, and her video keeps step with the line's sound
+  assert.ok(await page.evaluate(()=>{const n=askAgain._debug.narrator;return !n.video||(/^[XA-H]$/.test(n.element.dataset.viseme||'')&&Math.abs(n.video.currentTime-(n.session.start+n.audio.currentTime))<0.2);}),'her lips: a mouth from the cue file, the video in step with the line');
   // she tells the situation where she stood on the first screen (22 December 2026): alone in the
   // middle (her lips with her voice), her words in the see-through caption at her feet, the word
   // being said marked; the picture comes in when she has finished
@@ -122,9 +123,9 @@ try {
   }
   await phase('decision');
 
-  // The question screen (Segment 5's layout): the question bar, the scene in a
-  // the Communication design (22 December 2026): the picture fills the space, the
-  // answer card with A Ask again and B Guess floats over its foot; the timer is running.
+  // The question screen (22 December 2026, the old layout again: "left right"):
+  // the question bar over both, the whole scene in the picture on the left, the
+  // answer card on the right as tall as it, A Ask again over B Guess; the timer is running.
   assert.equal(await page.locator('.s1.lk-g1[data-layout="question"] > .lk-qcard').count(),1);
   assert.ok(await page.locator('.s1[data-layout="question"] > .s1-visual > .stage').isVisible());
   assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="ask"]').isVisible());
@@ -135,8 +136,8 @@ try {
    const st=document.querySelector('.s1 .stage').getBoundingClientRect();
    const a=document.querySelector('.s1-answers').getBoundingClientRect(),ask=document.querySelector('[data-ref="ask"]').getBoundingClientRect(),guess=document.querySelector('[data-ref="guess"]').getBoundingClientRect();
    const pic=document.querySelector('.s1-visual').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
-   return Math.abs(pic.width-instr.width)<2 && Math.abs((a.left+a.right)/2-(pic.left+pic.right)/2)<2 && a.top>pic.top+pic.height/2 && a.bottom>pic.bottom && Math.abs(guess.top-ask.top)<1 && guess.left>ask.right && ask.left>=a.left && guess.right<=a.right && Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && st.left>=pic.left-1 && st.right<=pic.right+1;
-  },null,{timeout:3000}).then(()=>true,()=>false),'the Communication design (22 December 2026): the whole scene in the picture (16:9, nothing cut), the picture as wide as the question bar, the answer card floating over its foot in the middle, the two options side by side');
+   return Math.abs(instr.left-pic.left)<2 && Math.abs(instr.right-a.right)<2 && a.left>pic.right && Math.abs(a.top-pic.top)<2 && Math.abs(a.bottom-pic.bottom)<2 && Math.abs(pic.width/a.width-1.2)<0.02 && guess.top>ask.bottom && Math.abs(guess.left-ask.left)<1 && ask.left>=a.left && ask.right<=a.right && guess.bottom<=a.bottom && Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && st.left>=pic.left-1 && st.right<=pic.right+1;
+  },null,{timeout:3000}).then(()=>true,()=>false),'the old layout (22 December 2026): the whole scene in the picture on the left (16:9, nothing cut), the answer card on its right as tall as it, the options one under the other, the question bar over both');
   assert.equal(await instruction(),QUESTION);
   assert.ok(await page.evaluate(()=>askAgain._debug.lesson.timer.running));
   assert.equal(await page.locator('.lk-hint').isVisible(),false,'no Hint before a wrong try');
@@ -151,7 +152,7 @@ try {
    // The wrong try: "Not quite" in the bar, and the Hint appears.
    await click('guess');
    await page.waitForFunction(()=>document.querySelector('.lk-fb').dataset.kind==='fix');
-   assert.equal(await bar(),`Not quite${FEEDBACK.guess}`);
+   assert.equal(await bar(),`Not quite${FEEDBACK[id].guess}`);
    assert.ok(await page.locator('[data-ref="guess"]').evaluate(e=>e.classList.contains('is-wrong')));
    assert.ok(await page.locator('[data-ref="ask"]').evaluate(e=>e.classList.contains('is-answer')));
    await page.locator('.lk-hint').waitFor();
@@ -167,7 +168,7 @@ try {
    await click('ask');
    await narratorSpeaksFeedback();
    assert.equal(await page.evaluate(()=>document.querySelector('.lk-fb').dataset.kind),'good');
-   assert.equal(await bar(),`That’s it!${FEEDBACK.ask}`);
+   assert.equal(await bar(),`That’s it!${FEEDBACK[id].ask}`);
    assert.ok(await page.locator('[data-ref="ask"]').evaluate(e=>e.classList.contains('is-right')));
   }
   assert.equal(await page.locator('.sheet').count(),0,'no bottom sheet');
@@ -233,7 +234,7 @@ try {
  // already have ended, and the stage gone on to its end by itself)
  await page.waitForFunction(()=>['wrap','complete'].includes(askAgain.getState().phase),null,{timeout:45000});
  // the wrap-up: she speaks from the first screen's place (22 December 2026), then the "Well done" card
- await page.waitForFunction(()=>askAgain.getState().phase==='complete'||(document.querySelector('.lk-open.is-held .lk-open__guide .actor--narrator')&&!document.querySelector('[data-ref="cap"]').checkVisibility()),null,{timeout:5000});{const seen=await page.evaluate(()=>({n:[...document.querySelectorAll('.actor--narrator')].filter((e)=>e.checkVisibility({visibilityProperty:true})).length,phase:askAgain.getState().phase}));assert.ok(seen.n===1||(seen.n===0&&seen.phase==='complete'),'one narrator on screen while she wraps up (none once the stage has ended: the short test clips may finish it first) '+JSON.stringify(seen));}
+ await page.waitForFunction(()=>askAgain.getState().phase==='complete'||(document.querySelector('.lk-open.is-held .lk-open__guide .actor--narrator')&&!document.querySelector('[data-ref="cap"]').checkVisibility()),null,{timeout:5000});{const seen=await page.evaluate(()=>({n:[...document.querySelectorAll('.actor--narrator')].filter((e)=>e.querySelector('.narrator')&&e.checkVisibility({visibilityProperty:true})).length,phase:askAgain.getState().phase}));assert.ok(seen.n===1||(seen.n===0&&seen.phase==='complete'),'one narrator on screen while she wraps up (none once the stage has ended: the short test clips may finish it first) '+JSON.stringify(seen));}
  assert.equal(await page.locator('.actor--context').count(),0);
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false);
  assert.equal(await page.locator('.lk-dots li.is-done').count(),3);

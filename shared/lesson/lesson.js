@@ -1101,16 +1101,21 @@ export function createLesson(app, opts = {}) {
       }
       bubbleEl.classList.toggle('is-list', lines.length > 1);
       const n = shown ?? lines.length;
+      // a look that brings each line in itself (Segment 5's sticky notes: a CSS
+      // animation on the line) is left to do so
+      const own = (p) => (getComputedStyle(p).animationName || 'none') !== 'none';
+      let ownIn = false;
       bubbleEl.querySelectorAll('p').forEach((p, i) => {
         const was = !p.classList.contains('is-later');
         p.classList.toggle('is-later', i >= n);
-        if (i < n && !was && !bubbleEl.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        if (i < n && own(p)) ownIn = true;
+        else if (i < n && !was && !bubbleEl.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
           p.animate?.([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
         }
       });
       if (bubbleEl.hidden) {
         bubbleEl.hidden = false;
-        if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        if (!ownIn && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
           bubbleEl.animate?.([{ opacity: 0, transform: 'scale(0.85)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,1.4,.5,1)' });
         }
       }

@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "soundFile": "feedback-guess-market.mp3",
+    "duration": 1.71,
+    "generator": "letter timings from ElevenLabs (Rhubarb not installed)"
+  },
+  "mouthCues": [
+    {
+      "start": 0,
+      "end": 0.12,
+      "value": "X"
+    },
+    {
+      "start": 0.12,
+      "end": 0.22,
+      "value": "D"
+    },
+    {
+      "start": 0.22,
+      "end": 0.4,
+      "value": "B"
+    },
+    {
+      "start": 0.4,
+      "end": 0.54,
+      "value": "D"
+    },
+    {
+      "start": 0.54,
+      "end": 0.7,
+      "value": "B"
+    },
+    {
+      "start": 0.7,
+      "end": 0.77,
+      "value": "E"
+    },
+    {
+      "start": 0.77,
+      "end": 0.9,
+      "value": "A"
+    },
+    {
+      "start": 0.9,
+      "end": 1.07,
+      "value": "B"
+    },
+    {
+      "start": 1.07,
+      "end": 1.17,
+      "value": "C"
+    },
+    {
+      "start": 1.17,
+      "end": 1.71,
+      "value": "X"
+    }
+  ]
+}

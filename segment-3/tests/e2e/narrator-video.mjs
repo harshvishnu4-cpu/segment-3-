@@ -1,9 +1,10 @@
 import { chromium } from 'playwright-core';
-// The filmed narrator (narrator-video.js; the Drive folder "seg 3", Video 1,
+// The filmed narrator (narrator-video.js; the Drive folder "seg 3", take 2,
 // 22 December 2026) in Stages 1, 2 and 3: her still while she is quiet, her
-// video while she talks, her own lines (bus, market, phone, wrap-up) in step
-// with the video, Pause and Resume, a clean outline, the sound button, offline,
-// and the drawn narrator where the video cannot play (?narrator=drawn).
+// video while she talks, her lips following each line's cue file (the mouth
+// drawn on her face), her video running on through the short pauses between
+// lines, Pause and Resume, a clean outline, the sound button, offline, and the
+// drawn narrator where the video cannot play (?narrator=drawn).
 // Needs Google Chrome and a static server in the repository root:
 //   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/narrator-video.mjs
 // BASE_URL overrides the address of this folder (default http://localhost:5173/segment-3/).
@@ -66,18 +67,42 @@ try {
   await page.waitForTimeout(300);
   check('the sound button off and on: her video stays muted', await page.evaluate(() => N().video.muted));
 
-  // her own words: the bus line is cut from her video, so the video follows it exactly
+  // her lips: the mouth drawn on her face is the one the line's cue file asks for
+  // (the ElevenLabs recording's timing), and her video keeps step with the sound
+  check('her mouths are loaded: nine of them, and her face\'s place in every frame', await page.evaluate(() => { const m = N().mouths; return !!m && Object.keys(m.cells).length === 9 && m.pose.length === m.frames && m.frames === 900; }));
+  check('her mouths are for this video, and are left off on any other (an older take left in a cache)', await page.evaluate(() => {
+    const n = N(), bytes = n.videoBytes;
+    const same = n.mouths.files['narrator.mp4'] === bytes;
+    n.videoBytes = bytes - 1; n._checkMouths(); const off = n.mouths === null;
+    n.videoBytes = bytes; n._checkMouths();
+    return same && off && n.mouths !== null;
+  }));
   await page.evaluate(() => askAgain.jump(0));
   await page.waitForFunction(() => askAgain._debug.ui.currentClip === 'bus-context' && N().element.dataset.mouth === 'talk', null, { timeout: 30000 });
-  const steps = [];
-  for (let i = 0; i < 6; i++) {
-    steps.push(await page.evaluate(() => { const n = N(); return n.audio.paused ? null : n.video.currentTime - (VideoNarrator.LINES['bus-context'] + n.audio.currentTime); }));
-    await page.waitForTimeout(400);
-  }
-  const off = steps.filter((d) => d !== null).map(Math.abs);
-  check('the bus line: her video in step with her voice (within 0.15 s)', off.length >= 4 && Math.max(...off) < 0.15, JSON.stringify(steps));
+  const lips = await page.evaluate(async () => {
+    const n = N(), cues = (await (await fetch('src/assets/audio/bus-context.json')).json()).mouthCues;
+    const at = (t) => cues.find((c) => c.start <= t && t < c.end)?.value || 'X';
+    const out = { n: 0, right: 0, drift: 0, shapes: new Set() };
+    await new Promise((done) => {
+      const t0 = performance.now();
+      const step = () => {
+        if (n.session?.started && !n.audio.paused && n.element.dataset.viseme) {
+          const t = n.audio.currentTime, v = n.element.dataset.viseme;
+          out.n++; out.shapes.add(v);
+          if ([t - 0.05, t, t + 0.05].some((x) => at(x) === v)) out.right++;
+          out.drift = Math.max(out.drift, Math.abs(n.video.currentTime - (n.session.start + t)));
+        }
+        if (performance.now() - t0 < 2500) requestAnimationFrame(step); else done();
+      };
+      requestAnimationFrame(step);
+    });
+    return { n: out.n, right: out.right, drift: out.drift, shapes: out.shapes.size };
+  });
+  check('the bus line: her mouth is the cue file\'s at every moment (within 0.05 s)', lips.n >= 60 && lips.right >= lips.n * 0.97, JSON.stringify(lips));
+  check('the bus line: several different mouths, not one', lips.shapes >= 4, JSON.stringify(lips));
+  check('the bus line: her video in step with her voice (within 0.15 s)', lips.drift < 0.15, JSON.stringify(lips));
   await page.waitForFunction(() => askAgain._debug.ui.currentClip !== 'bus-context', null, { timeout: 15000 });
-  check('when she has finished: her still again', await page.evaluate(() => !N().session && N().element.dataset.mouth === 'X'));
+  check('when she has finished: her mouth closed, no line left', await page.evaluate(() => !N().session && N().element.dataset.mouth === 'X'));
   check('Stage 1: no page errors', page.errs.length === 0, page.errs.join(' | '));
 
   // offline: her video comes from the offline copy
@@ -91,6 +116,45 @@ try {
   check('offline: she talks in her video', await talking(page));
   await context.setOffline(false);
   await context.close();
+
+  // ---------- the short pauses between her lines ----------
+  {
+    const { context, page } = await open('index.html');
+    await page.evaluate(() => askAgain._debug.narrator.ready);
+    await page.click('.lk-start');
+    const run = await page.evaluate(() => new Promise((done) => {
+      const n = N(), out = { stills: 0, pause: 0, closed: 0, jumps: 0, parts: [] };
+      let was = null, seen = false;
+      const t0 = performance.now();
+      const step = () => {
+        const part = (n.audio.src.match(/intro-\d/) || [''])[0];
+        const film = n.element.classList.contains('is-talking');
+        if (film) seen = true;
+        if (seen && part) {
+          if (!out.parts.includes(part)) out.parts.push(part);
+          if (!film) out.stills++;
+          else {
+            if (n.element.dataset.mouth === 'X') { out.pause++; if (n.element.dataset.viseme === 'X') out.closed++; }
+            const d = was === null ? 0 : n.video.currentTime - was;
+            if (d > 0.25 || d < -0.05) out.jumps++;
+          }
+          was = film ? n.video.currentTime : null;
+        }
+        const over = (part === 'intro-3' && n.element.dataset.mouth === 'talk') || performance.now() - t0 > 30000;
+        if (over) done(out); else requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }));
+    check('the opening\'s parts follow one another', run.parts.join() === 'intro-1,intro-2,intro-3', JSON.stringify(run));
+    check('in the pauses between them her video runs on: never her still', run.stills === 0 && run.pause > 10, JSON.stringify(run));
+    check('in those pauses her mouth is closed', run.closed >= run.pause * 0.9, JSON.stringify(run));
+    check('the next part carries on from the same moment of her video (no jump)', run.jumps === 0, JSON.stringify(run));
+    // after her last line of a screen, and a longer quiet: her still
+    await page.evaluate(() => { askAgain._debug.audio.stop(); });
+    check('a line that is stopped: her still at once', await page.waitForFunction(() => !N().element.classList.contains('is-talking') && N().video.paused, null, { timeout: 2000 }).then(() => true, () => false));
+    check('no page errors', page.errs.length === 0, page.errs.join(' | '));
+    await context.close();
+  }
 
   // ---------- the drawn narrator, where the video cannot play ----------
   {

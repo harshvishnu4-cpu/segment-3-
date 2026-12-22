@@ -2,6 +2,7 @@
 
 > Since 22 December 2026 the stages show the narrator filmed in the Drive video
 > (`narrator-video.js`, `window.createNarrator`; see ASSETS.md, "The narrator's video").
+> Her lips there follow the same cue files as this narrator's (a mouth for each cue is drawn on her face).
 > This layered narrator is used where that video cannot play, and with `?narrator=drawn`.
 
 Open `narrator-demo.html` directly in a browser. Everything is local, including the

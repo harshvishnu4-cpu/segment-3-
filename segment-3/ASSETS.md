@@ -84,8 +84,12 @@ Accepted formats: `.mp3` (preferred), `.m4a`, `.ogg`, `.wav`. Suggested: mono,
 | `phone-context.mp3` | Narrator | Your friend has invited you home and is telling you her address on the phone. The line keeps breaking. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `phone-unclear.mp3` | Friend (female), with dropouts | 12 Lake View Road, near the post office. | **Generated** (ElevenLabs, AI voice) |
 | `phone-clear.mp3` | Friend (female), clear | 12 Lake View Road, near the post office. | **Generated** (ElevenLabs, AI voice) |
-| `feedback-ask.mp3` | Narrator | Good instinct — asking beats guessing. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
-| `feedback-guess.mp3` | Narrator | Guessing is risky. Let’s try asking instead. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-ask-bus.mp3` | Narrator (feedback, script of 22 December 2026) | Well done! | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-guess-bus.mp3` | Narrator (feedback, script of 22 December 2026) | It is better to ask again. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-ask-market.mp3` | Narrator (feedback, script of 22 December 2026) | Good choice! | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-guess-market.mp3` | Narrator (feedback, script of 22 December 2026) | Ask again to be sure. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-ask-phone.mp3` | Narrator (feedback, script of 22 December 2026) | Great job! | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
+| `feedback-guess-phone.mp3` | Narrator (feedback, script of 22 December 2026) | It is better to confirm than to guess. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 | `wrap.mp3` | Narrator | Three places, three fast or unclear messages, and the same simple fix each time: “Sorry, could you say that again?” The more you use it, the more naturally it comes. Now let’s see if Ananya remembers this on her first day. | **Generated** (ElevenLabs, AI voice) + lip-sync cues |
 
 Notes:
@@ -169,46 +173,57 @@ cannot play.
 
 | Drive file | What it is | Used |
 | --- | --- | --- |
-| `Video 1.mp4` | 1080 × 1920, 25 fps, 77.4 s, sound. The narrator on a green screen (#00F700) between black bars, saying the older script: Stage 1's old opening (1.3–26.6 s), the bus (27.2–32.3 s), market (32.7–38.3 s) and phone (38.9–45.1 s) situations, the wrap-up (45.8–62.4 s), then "Ananya asks a senior where she needs to go for registration and what time it starts.", "Ananya asked, and now she knows the way." and "Follow the senior's directions and help Ananya reach room 12." | 27.0–62.7 s: her talking; 0.4 s: her still; the four lines' sound |
-| `video 2.mp4` | The same, a second take (74.1 s) | Not used: take 1 holds her pose more steadily |
+| `video 2.mp4` (take 2) | 1080 × 1920, 25 fps, 74.1 s, sound. The narrator on a green screen (#00F700) between black bars, saying an older script. | 12.0–48.0 s: her talking (picture only); 3.4 s: her still; nine frames: her mouths |
+| `Video 1.mp4` (take 1) | The same script, another take (77.4 s) | Not used (it was, for a few hours on 22 December) |
 
-Made by `node scripts/make-narrator-video.mjs "/path/to/Video 1.mp4"` (needs
-ffmpeg and cwebp):
+**Her voice is not the video's.** Every line she says is its ElevenLabs
+recording (`src/assets/audio/`), with its cue file beside it. The take's script
+is older than the lesson's, so the mouth in it says other words; her lips are
+drawn on instead (below), and the video gives the rest of her: eyes, head, hands.
 
-- `assets/narrator-video/narrator.mp4` (4.5 MB): source 27.0–62.7 s, rows
-  288–1631 (the clean green between the bars), keyed (#00F700, similarity 0.32,
-  blend 0.06), scaled to 720 × 896; her colour laid over black on top, her
-  see-through mask (white = her) underneath, 720 × 1792, H.264 CRF 26, BT.709,
-  no sound. A browser cannot play a see-through H.264 video, so
-  `narrator-video.js` puts the halves back together in WebGL and takes the
-  green tint out of a 3-pixel band along her outline (her sage blazer keeps its
-  colour). It fetches the whole file first, so it can jump to any line on any
-  server and offline.
-- `assets/narrator-video/idle.webp` (75 KB): her still (0.4 s: mouth shut, arms
-  down), keyed the same way, the same 3-pixel band cleaned, WebP quality 90.
-- The four lines she says word for word, cut from the video's sound into
-  `src/assets/audio/` (mono, 44.1 kHz, 128 kbps, 30 ms fade in, 80 ms out; the
-  earlier recordings are kept in `assets-source/audio/pre-video/`):
+Made by `node scripts/make-narrator-video.mjs "/path/to/video 2.mp4"` (needs
+ffmpeg, cwebp and dwebp; about half a minute):
 
-| Line | Source (s) | Length | Starts in narrator.mp4 |
-| --- | --- | --- | --- |
-| `bus-context` | 27.02–32.56 | 5.54 s | 0.02 s |
-| `market-context` | 32.56–38.56 | 6.00 s | 5.56 s |
-| `phone-context` | 38.70–45.36 | 6.66 s | 11.70 s |
-| `wrap` | 45.58–62.60 | 17.02 s | 18.58 s |
+- `assets/narrator-video/narrator.mp4` (5.0 MB): the take's frames 300–1199
+  (12.0–48.0 s, where her face is steadiest), rows 288–1631 (the clean green
+  between the bars), keyed (#00F700, similarity 0.32, blend 0.06), scaled to
+  720 × 896; her colour laid over black on top, her see-through mask (white =
+  her) underneath, 720 × 1792, H.264 CRF 26, BT.709, no sound. A browser cannot
+  play a see-through H.264 video, so `narrator-video.js` puts the halves back
+  together in WebGL and takes the green tint out of a 3-pixel band along her
+  outline (her sage blazer keeps its colour). It fetches the whole file first,
+  so it can jump anywhere in it on any server and offline.
+- `assets/narrator-video/idle.webp` (75 KB): her still (frame 85: mouth shut,
+  arms down), keyed the same way, WebP quality 90.
+- `assets/narrator-video/mouths.webp` (38 KB): nine mouths, one for each of
+  Rhubarb's mouth shapes (X, A to H), each her lower face from mouth to chin
+  (147 × 117 px), cut from frames 85, 60, 278, 93, 583, 818, 409, 461 and 420
+  of the take after straightening her face, with a soft see-through edge shaped
+  to her jaw (wide at the mouth, narrowing under the chin, so a dropped jaw in
+  the take never shows a second chin line).
+- `assets/narrator-video/mouths.json` (39 KB): for each of the 900 frames, where
+  her face is (scale, turn and place against the reference frame; tracked from
+  her eyes and nose by `scripts/lib/face-track.mjs`) and the colour of her skin
+  round the mouth (a mouth from another frame is tinted to match); and where
+  each mouth is in `mouths.webp`; and the sizes in bytes of the `narrator.mp4` and
+  `mouths.webp` it was made for (`narrator-video.js` draws mouths only on that
+  video, so an older take left in a cache never gets them in the wrong place).
 
-After running it: delete those four files from `assets-source/audio/word-times/`,
-run `node scripts/make-word-times.mjs` (the words shown in step with her voice),
-then `node scripts/make-cues-from-word-times.mjs` (the drawn narrator's mouth
-cues for the four lines), then `node tools/refresh-file-lists.mjs`.
+How she is shown (`narrator-video.js`): while a line plays, the video follows
+the line's sound, and for each frame the shader draws the mouth the cue file
+asks for at that moment over her face, turned and sized by that frame's entry.
+A line starts from one of five moments of the video where she stands most as in
+her still (`STARTS`, picked by the line's file name). After a line the video
+runs on up to 2.5 s with her mouth closed, and a line that begins in that time
+carries on from the same moment, so she does not freeze or jump between lines;
+then her still. A line with no cue file gets a plain talking pattern.
 
-Her other on-screen lines (Stage 1's four-part opening, Stage 2's opening and
-closing, Stage 3's opening) are not in the video: they keep their recordings,
-and she talks from the video while they play (from the start of one of its
-sentences, picked by the line's file name), so her lips do not follow those
-words. A new take of a line needs its footage in `narrator.mp4` (the script
-now cuts one stretch of one video: extend it to join the new take on) and an
-entry in `LINES` in both files, with where it starts.
+A new take: change `FOOTAGE`, `IDLE` and the `MOUTHS` frames in the script (pick
+frames where she holds each mouth shape, facing the camera), run it, then set
+`FOOTAGE_END` and `STARTS` in `narrator-video.js` and run
+`node tools/refresh-file-lists.mjs`. New or changed lines need nothing here:
+only their recording and cue file (`scripts/make-narrator-audio.mjs`; for a
+clip with word times but no letter timings, `scripts/make-cues-from-word-times.mjs`).
 
 ## 5. Stage 2 (The Senior's Directions)
 

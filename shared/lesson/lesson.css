@@ -2509,10 +2509,116 @@ html.lk-has-jump .lk-mute {
 .lk-open .lk-open__actions[hidden] {
   display: none;
 }
-/* the list of ways to ask again: a little smaller, so all four fit beside her */
+/* the ways to ask again: chips either side of her, in the style of the header's
+   Learn label (a pill: light blue, dark blue bold words), two on her left and two
+   on her right, each popping in as she says it (22 December 2026; before that,
+   the same day, stamps and sticky notes: too big). The box itself goes
+   see-through and spans the screen: its middle column is where she stands, and
+   the chips hug her from both sides, behind her, so her hands go in front of
+   them. A chip not yet said keeps its place, so the others never move. */
+.lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list {
+  --mid: calc(var(--fw) * 0.3); /* her: shoulders and elbows */
+  top: calc(var(--s5-headgap) + var(--oh) * 0.3); /* beside her face */
+  left: 50%;
+  width: calc(100cqw - 40px);
+  max-width: none;
+  translate: -50% 0;
+  z-index: -1;
+  grid-template-columns: minmax(0, 1fr) var(--mid) minmax(0, 1fr);
+  column-gap: clamp(10px, 1.6cqw, 30px);
+  row-gap: clamp(12px, 2.4cqh, 22px);
+}
+.lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list p:nth-child(odd) {
+  grid-column: 1;
+  justify-self: end;
+}
+.lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list p:nth-child(even) {
+  grid-column: 3;
+  justify-self: start;
+}
+.lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list p:nth-child(-n + 2) {
+  grid-row: 1;
+}
+.lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list p:nth-child(n + 3) {
+  grid-row: 2;
+}
 .lk--seg5 .lk-open__bubble.is-list {
-  padding: 14px 22px;
-  font-size: calc(var(--lf-rem) * 1.15);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: clamp(13px, 1.6cqw, calc(24px * var(--uz, 1)));
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.lk--seg5 .lk-open__bubble.is-list::after {
+  display: none;
+}
+.lk--seg5 .lk-open__bubble.is-list p,
+.lk--seg5 .lk-open__bubble.is-list p + p {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.55em 1.1em;
+  border: 0;
+  border-radius: 1.6em; /* a pill; still round when a phone wraps it onto two lines */
+  background: #e6edff; /* the Learn label's colours */
+  color: #2a4597;
+  font-weight: 700;
+  animation: lk5-chip-on 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.lk--seg5 .lk-open__bubble.is-list p.is-later {
+  display: block;
+  visibility: hidden;
+  animation: none;
+}
+@keyframes lk5-chip-on {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+/* a phone on its side: beside her head */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list {
+    top: calc(var(--s5-headgap) + var(--oh) * 0.16);
+    row-gap: 8px;
+  }
+  .lk--seg5 .lk-open__bubble.is-list {
+    font-size: 14px;
+  }
+}
+/* an upright phone: no room beside her, so the chips go one under another over her head */
+@media (max-aspect-ratio: 1/1) {
+  .lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list {
+    top: auto;
+    bottom: calc(45% + 12px);
+    grid-template-columns: minmax(0, max-content);
+    justify-content: center;
+    row-gap: 8px;
+  }
+  .lk--seg5 .lk-open.is-held > .lk-open__bubble.is-list p:nth-child(n) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: center;
+  }
+  .lk--seg5 .lk-open__bubble.is-list {
+    font-size: clamp(14px, 4.2cqw, 17px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lk--seg5 .lk-open__bubble.is-list p {
+    animation: none;
+  }
 }
 .lk--seg5 .lk-open > .lk-open__bubble[hidden] {
   display: none;
@@ -2869,9 +2975,9 @@ html.lk-has-jump .lk-mute {
        would touch it), the buttons on the right
      the content 1273 wide at 1440 (side margins 73.5 px in the frame)
      the question bar 67 high, its words 28 px
-     the question: the picture the biggest 16:9 box that fits (the whole
-       scene, nothing cut), the question bar as wide as it; the two choices
-       side by side in a white card floating over its foot
+     the question: no longer the design's (asked on 22 December 2026): the
+       picture on the left and the answer card on the right, as before it
+       (see "The question screen" below)
      say it: the answer bar a long pill across the picture's foot (107 high,
        words 28.5 px), the mic 108 round at its right end
    Sizes are the design's at 1440 x 900: --cd is 1 px there and follows the
@@ -3024,36 +3130,52 @@ html.lk-has-jump .lk-mute {
     justify-content: center;
   }
 }
-/* The question (226:2161) and say-it (226:2222) screens of Stages 1 and 2:
-   the picture is the biggest 16:9 box that fits under the question bar, so the
-   whole scene shows (nothing cut off; the design's picture was cropped). The
-   question bar takes the picture's width (lesson.js sets --lk-picw). */
+/* The say-it screen (226:2222) of Stages 1 and 2: the picture is the biggest
+   16:9 box that fits under the question bar, so the whole scene shows (nothing
+   cut off; the design's picture was cropped). The question bar takes the
+   picture's width (lesson.js sets --lk-picw).
+   The question screen (asked on 22 December 2026: "use the old layout of left
+   right for questions and answer"): as before the Communication design, the
+   picture on the left and the answer card on the right, the picture 1.2 times
+   the card's width (grid G1), the picture the biggest 16:9 box that fits beside
+   the card (the whole scene shows), the situation's name under it; the card as
+   tall as the picture, "Tap to select an option." on top, the choices A and B
+   one under the other. The question bar runs over both. Sizes follow --cd. */
 @media (min-width: 761px) and (min-height: 561px) {
-  .lk--seg5 .lk-panel:has(> .lk-body > [data-layout='question'], > .lk-body > [data-layout='speak']) > .lk-instr {
+  .lk--seg5 .lk-panel:has(> .lk-body > [data-layout='speak']) > .lk-instr {
     width: min(100%, var(--lk-picw, 100%));
     margin-inline: auto;
   }
+  /* the picture, the gap and the card (the picture is 1.2 times the card) */
+  .lk--seg5 .lk-panel:has(> .lk-body > [data-layout='question']) > .lk-instr {
+    width: min(100%, calc(var(--lk-picw, 100vw) * 2.2 / 1.2 + 22 * var(--cd)));
+    margin-inline: auto;
+  }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] {
+    /* the picture's width (cq: this box, the kit body): beside the card, or as
+       tall as the body allows less the room for its name under it */
+    --q-gap: calc(22 * var(--cd));
+    --q-picw: min(calc((100cqw - var(--q-gap)) * 1.2 / 2.2), calc((100cqh - 46 * var(--cd)) * 16 / 9));
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto; /* the picture's height, so the card sits on its foot */
+    grid-template-columns: auto auto;
+    grid-template-rows: auto;
+    justify-content: center;
     align-content: start;
-    justify-items: center;
-    gap: 0;
+    align-items: stretch;
+    gap: var(--q-gap);
     overflow: visible;
   }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-pic {
-    grid-area: 1 / 1;
     position: relative;
-    width: min(100cqw, 100cqh * 16 / 9);
+    width: var(--q-picw);
     height: auto;
     min-height: 0;
     aspect-ratio: 16 / 9;
     align-self: start;
-    justify-self: center;
-    overflow: hidden;
+    justify-self: start;
+    overflow: visible; /* its name under it */
     border-radius: calc(24 * var(--cd));
-    box-shadow: var(--s5-pic);
+    box-shadow: none;
     container-type: size;
   }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-pic > .stage,
@@ -3067,6 +3189,11 @@ html.lk-has-jump .lk-mute {
     border-radius: 0;
     box-shadow: none;
   }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-pic > .stage {
+    border-radius: calc(24 * var(--cd));
+    box-shadow: var(--s5-pic);
+    overflow: hidden;
+  }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > .lk-pic {
     flex: none;
     width: min(100cqw, 100cqh * 16 / 9);
@@ -3075,65 +3202,71 @@ html.lk-has-jump .lk-mute {
     aspect-ratio: 16 / 9;
     align-self: center;
   }
+  /* the situation's name under the picture */
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] .lk-pic__cap {
-    display: none;
+    display: block;
+    top: calc(100% + 12 * var(--cd));
+    font-size: max(14px, calc(18 * var(--cd)));
   }
-  /* the choices: a white card floating over the picture's foot, the two side by side */
+  /* the answer card on the right, as tall as the picture */
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > :is(.s1-answers, .s2-answers).lk-qcard {
-    grid-area: 1 / 1;
     position: relative;
     inset: auto;
     translate: none;
-    z-index: 9;
-    align-self: end;
-    justify-self: center;
-    width: auto;
-    max-width: calc(100% - 40px);
-    margin: 0 0 calc(-17 * var(--cd));
-    padding: calc(18 * var(--cd)) calc(28 * var(--cd)) calc(24 * var(--cd));
-    gap: calc(12 * var(--cd));
-    border-radius: calc(32 * var(--cd));
-    box-shadow: 0 calc(6 * var(--cd)) calc(32 * var(--cd)) rgb(6 33 31 / 0.2);
-    text-align: center;
-    transition: margin-bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  /* the feedback or the hint at the foot of the frame: the card moves up over it */
-  .lk.lk--seg5.lk--toast :is(.s1, .s2)[data-layout='question'] > :is(.s1-answers, .s2-answers).lk-qcard {
-    margin-bottom: calc(105 * var(--cd));
+    z-index: auto;
+    align-self: stretch;
+    justify-self: start;
+    width: calc(var(--q-picw) / 1.2);
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: calc(22 * var(--cd));
+    gap: calc(14 * var(--cd));
+    border-radius: calc(24 * var(--cd));
+    box-shadow: var(--s5-card);
+    text-align: left;
   }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard :is(.s1-ask, .s2-choose) {
-    flex: none;
-    align-items: center;
-    gap: calc(12 * var(--cd));
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: calc(14 * var(--cd));
   }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-help {
     margin: 0;
-    font-size: max(14px, calc(18 * var(--cd)));
-    font-weight: 600;
-    text-align: center;
+    color: #6a7080;
+    font-size: max(14px, calc(17 * var(--cd)));
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
   }
+  /* the choices share the card's height */
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-opts {
-    flex: none;
-    grid-template-columns: repeat(2, calc(340 * var(--cd)));
-    grid-auto-rows: calc(80 * var(--cd));
-    gap: calc(20 * var(--cd));
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    gap: calc(16 * var(--cd));
   }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-opt {
     height: 100%;
-    justify-content: center;
+    min-height: 0;
+    justify-content: flex-start;
     gap: calc(18 * var(--cd));
-    padding: 0 calc(18 * var(--cd));
-    border-width: 2px;
-    border-radius: calc(18 * var(--cd));
-    box-shadow: 0 3px 0 #e7e9ee;
-    font-size: max(18px, calc(27 * var(--cd)));
-    font-weight: 700;
+    padding: 0 calc(26 * var(--cd));
+    border-radius: calc(20 * var(--cd));
+    font-size: max(17px, calc(27 * var(--cd)));
+    font-weight: 600;
     line-height: 1.2;
+    text-align: left;
   }
   .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-opt__key {
+    flex: none;
     width: calc(44 * var(--cd));
     height: calc(44 * var(--cd));
-    border-radius: 50%;
+    border-radius: calc(12 * var(--cd));
     font-size: max(14px, calc(19 * var(--cd)));
   }
   /* say it: the picture runs down to the corner buttons' row; Optional, Hear my

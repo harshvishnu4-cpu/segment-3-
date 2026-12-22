@@ -34,6 +34,7 @@ import {
   CHOOSE_LABEL,
   CLIPS,
   FEEDBACK,
+  feedbackId,
   HINT,
   INTRO_GAPS_MS,
   INTRO_PARTS,
@@ -325,7 +326,7 @@ export function createActivity(root, config = {}) {
         break;
       case P.FEEDBACK:
         // Right or wrong goes to the feedback bar; the narrator says it, then the screen moves on.
-        lesson.feedback(state.choice === 'ask' ? 'good' : 'fix', FEEDBACK[state.choice], undefined, sayingNow(`feedback-${state.choice}`));
+        lesson.feedback(state.choice === 'ask' ? 'good' : 'fix', FEEDBACK[situation().id][state.choice], undefined, sayingNow(feedbackId(situation().id, state.choice)));
         playLine();
         break;
       case P.REHEARSAL:
@@ -674,7 +675,7 @@ export function createActivity(root, config = {}) {
       case P.DECISION:
         return { ids: [`${id}-unclear`] }; // Listen only; the question waits for a choice
       case P.FEEDBACK:
-        return { ids: [`feedback-${state.choice}`], onDone: () => moveOn({ type: 'FEEDBACK_DONE' }) };
+        return { ids: [feedbackId(situation().id, state.choice)], onDone: () => moveOn({ type: 'FEEDBACK_DONE' }) };
       case P.REHEARSAL:
         // The learner's turn: the learner in the scene does not say the line here
         // (review, 21 December 2026); it is in the instruction. (Listen replays the feedback.)
@@ -712,7 +713,7 @@ export function createActivity(root, config = {}) {
     if (mic.busy || coverBusy) return null;
     if (state.phase === P.INTRO) return introLine();
     if (state.phase === P.REHEARSAL && !phaseLine()) {
-      return { ids: [`feedback-${state.choice}`], onDone: () => armRehearsal(TIMING.afterLineMs) };
+      return { ids: [feedbackId(situation().id, state.choice)], onDone: () => armRehearsal(TIMING.afterLineMs) };
     }
     return phaseLine();
   }
@@ -1042,9 +1043,9 @@ export function createActivity(root, config = {}) {
       case P.DECISION:
         return [`${id}-context`, ...(CLIPS[`${id}-question`] ? [`${id}-question`] : []), `${id}-unclear`];
       case P.FEEDBACK:
-        return [`feedback-${state.choice}`];
+        return [feedbackId(situation().id, state.choice)];
       case P.REHEARSAL:
-        return [`feedback-${state.choice}`];
+        return [feedbackId(situation().id, state.choice)];
       case P.CLEAR:
         return [`${id}-ask-again`, `${id}-clear`];
       case P.WRAP:
@@ -1209,7 +1210,7 @@ export function createActivity(root, config = {}) {
 
     // screen reader announcements for new prompts
     if (ph === P.DECISION) announce(QUESTION);
-    else if (ph === P.FEEDBACK) announce(`${state.choice === 'ask' ? 'That’s it!' : 'Not quite.'} ${FEEDBACK[state.choice]}`);
+    else if (ph === P.FEEDBACK) announce(`${state.choice === 'ask' ? 'That’s it!' : 'Not quite.'} ${FEEDBACK[situation().id][state.choice]}`);
     else if (ph === P.REHEARSAL) announce(promptText());
     else if (ph === P.CLEAR) announce(`${sit.otherName} says: ${sit.reply}`);
     else if (ph === P.COMPLETE) announce('Activity complete.');

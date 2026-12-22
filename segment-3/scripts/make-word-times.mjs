@@ -30,7 +30,7 @@ const S3 = Object.fromEntries(
 // marks each word as she says it).
 const ENTRIES = {
   ...Object.fromEntries(
-    [...INTRO_PARTS, 'bus-context', 'market-context', 'phone-context', 'feedback-ask', 'feedback-guess', 'wrap'].map((id) => [id, [`src/assets/audio/${id}.mp3`, CLIPS[id].text]]),
+    [...INTRO_PARTS, 'bus-context', 'market-context', 'phone-context', ...Object.keys(CLIPS).filter((id) => id.startsWith('feedback-')), 'wrap'].map((id) => [id, [`src/assets/audio/${id}.mp3`, CLIPS[id].text]]),
   ),
   ...Object.fromEntries(['intro', 'closing', 'guess', 'ask'].map((id) => [`stage2/${id}`, [`src/assets/audio/stage2/${id}.mp3`, S2[id].text]])),
   ...Object.fromEntries(Object.entries(S3).map(([id, text]) => [`stage3/${id}`, [`src/assets/audio/stage3/${id}.mp3`, text]])),
