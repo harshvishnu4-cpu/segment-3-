@@ -165,13 +165,6 @@
     box-shadow: 0 0 0 16px rgb(226 38 45 / 0);
   }
 }
-.s1-status {
-  max-width: 30ch;
-  margin: 0;
-  color: var(--lk-muted);
-  font-size: 15px;
-  line-height: 1.35;
-}
 .s1-say__actions {
   display: flex;
   flex-wrap: wrap;
@@ -182,8 +175,10 @@
   min-width: 132px;
 }
 
-/* Hint: the line to say glows in the scene (the options glow through the kit) */
-.s1 .stage .bubble.is-hint {
+/* Hint: the line to say glows in the scene, or on the say-it screen the mic
+   (the options glow through the kit) */
+.s1 .stage .bubble.is-hint,
+.s1 .lk-ansmic.is-hint {
   animation: s1-hint 1.1s ease-in-out 3;
 }
 @keyframes s1-hint {
@@ -228,9 +223,6 @@
     width: 48px;
     height: 48px;
     padding: 12px;
-  }
-  .s1-status {
-    font-size: 14px;
   }
   .s1-say__actions .lk-btn {
     min-width: 0;
@@ -444,7 +436,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .s1 .stage .bubble.is-hint {
+  .s1 .stage .bubble.is-hint,
+  .s1 .lk-ansmic.is-hint {
     animation: none;
     outline: 4px solid var(--lk-mark-2);
     outline-offset: 2px;
@@ -558,7 +551,7 @@
   .lk--seg5 .s1[data-layout='speak'] .s1-visual {
     flex: none;
     min-height: 0;
-    aspect-ratio: 1116 / 600;
+    aspect-ratio: 16 / 9; /* the scene's own shape: nothing cut (it was 1116 / 600) */
   }
 }
 /* a phone held sideways: the picture takes what is left above the row */
@@ -596,17 +589,8 @@
     display: none;
   }
 }
-/* the end: Swiftee celebrating over the card (Segment 5's "Stage done!") */
-.done-card__sw {
-  display: block;
-  width: 120px;
-  height: 120px;
-  margin: -78px auto -6px;
-}
-
 /* Review, round 3: at the end of the activity the narrator stands in the middle
-   of the screen; the "Well done" screen has only Swiftee and the words (and the
-   two ways on), not the narrator. */
+   of the screen; the end screen has only the pop-up card, not the narrator. */
 .lk--seg5 .s1 .stage[data-phase='wrap'] .actor--narrator,
 .lk--seg5 .s1 .stage[data-phase='complete'] .actor--narrator {
   left: 50%;
@@ -616,65 +600,23 @@
   opacity: 0;
   transition: opacity 0.3s ease;
 }
-.lk--seg5 .s1 .done-card > p:not(.done-card__title) {
-  display: none;
-}
 
-/* The "Well done" screen (asked on 18 December 2026): no violet scene behind
-   it (the narrator's room, its frame and the captions button go), and the card
-   in the middle of the screen, bigger, Swiftee bigger above it. */
+/* The end (22 December 2026): the Figma "Pop-up card" ("Stage 1 complete!",
+   Swiftee proud) in the middle of the screen, nothing of the scene behind it. */
 .lk--seg5 .s1 .stage[data-phase='complete'] {
   background: transparent;
   box-shadow: none;
   overflow: visible;
 }
-.lk--seg5 .s1 .stage[data-phase='complete'] > :not(.done-card) {
+.lk--seg5 .s1 .stage[data-phase='complete'] > :not(.s1-done) {
   visibility: hidden;
 }
-.lk--seg5 .s1[data-layout] .stage[data-phase='complete'] .done-card {
-  top: 50%;
-  right: auto;
-  bottom: auto;
+.s1 .stage .s1-done {
+  position: absolute;
   left: 50%;
-  translate: -50% -45%;
-  gap: 20px;
-  padding: 44px 80px 48px;
-  border-radius: 32px;
-  font-size: 18px;
-  white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 30px 60px -28px rgba(14, 26, 64, 0.45);
-}
-.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__sw {
-  width: clamp(130px, 13cqw, 200px);
-  height: clamp(130px, 13cqw, 200px);
-  margin: calc(-0.62 * clamp(130px, 13cqw, 200px)) auto -4px;
-}
-.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__title {
-  font-size: clamp(36px, 4.6cqw, 68px);
-}
-.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__actions {
-  gap: 14px;
-}
-.lk--seg5 .s1 .stage[data-phase='complete'] .done-card__actions .lk-btn {
-  min-width: 200px;
-  min-height: 54px;
-  font-size: 18px;
-}
-@media (max-width: 760px), (max-height: 560px) {
-  .lk--seg5 .s1[data-layout] .stage[data-phase='complete'] .done-card {
-    gap: 12px;
-    padding: 24px 28px 26px;
-    border-radius: 24px;
-  }
-  .lk--seg5 .s1 .stage[data-phase='complete'] .done-card__actions .lk-btn {
-    min-width: 140px;
-    min-height: 46px;
-    font-size: 16px;
-  }  .lk--seg5 .s1 .stage[data-phase='complete'] .done-card__sw {
-    width: 96px;
-    height: 96px;
-    margin: -60px auto -4px;
-  }
+  top: 50%;
+  translate: -50% -50%;
+  z-index: 5;
 }
 
 /* Bus and market: the scene pictures are frames of their videos (18 December

@@ -417,48 +417,76 @@
 .lk-modal[hidden] {
   display: none;
 }
-.lk-modal__card {
-  width: min(420px, 100%);
+/* ---------- the pop-up card (Figma "Pop-up card", 22 December 2026) ----------
+   Paused, Time is up, Stage complete, Segment complete: a white card, Swiftee
+   200 px on top (a pose for each: paused, thinking, proud, excited), the title,
+   one line under it and the buttons. Sizes are the design's at a 1440 x 900
+   window (--pu is 1px there) and shrink with smaller windows. */
+.lk-pop {
+  --pu: clamp(0.6px, min(0.0694vw, 0.111vh), 1.25px);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(calc(100% - 24px), calc(900 * var(--pu)));
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 30px 28px 26px;
-  border-radius: var(--lk-r-panel);
-  background: var(--lk-card);
-  box-shadow: var(--lk-shadow-lift);
+  align-items: center;
+  gap: calc(18 * var(--pu));
+  padding: calc(48 * var(--pu)) calc(60 * var(--pu)) calc(54 * var(--pu));
+  border-radius: calc(42 * var(--pu));
+  background: #fff;
+  box-shadow: 0 2px 4px #0e1a400d, 0 22px 44px -26px #0e1a4061;
+  color: #0e1a40;
+  font-family: var(--lk-font);
   text-align: center;
+  white-space: normal;
 }
-.lk-modal__icon {
-  justify-self: center;
-  align-self: center;
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: #e9edf8;
-  color: var(--lk-accent);
+.lk-pop__sw {
+  flex: none;
+  display: block;
+  width: calc(200 * var(--pu));
+  height: calc(200 * var(--pu));
+  margin: 0;
+  object-fit: contain;
 }
-.lk-modal__icon.is-time {
-  background: var(--lk-fix-soft);
-  color: var(--lk-fix);
+.lk-pop .lk-pop__title {
+  margin: 0;
+  color: #0e1a40;
+  font-family: var(--lk-font);
+  font-size: max(26px, calc(48 * var(--pu)));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-wrap: balance;
 }
-.lk-modal__icon svg {
-  width: 30px;
-  height: 30px;
+.lk-pop .lk-pop__text {
+  display: block;
+  max-width: calc(680 * var(--pu));
+  margin: 0;
+  color: #3d4250;
+  font-size: max(16px, calc(27 * var(--pu)));
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
 }
-.lk-modal__title {
-  margin: 4px 0 0;
-  font-size: 26px;
-  font-weight: 750;
-  line-height: 1.15;
+.lk-pop .lk-pop__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(14 * var(--pu));
+  margin: calc(10 * var(--pu)) 0 0;
 }
-.lk-modal__text {
-  margin: 0 0 8px;
-  color: var(--lk-muted);
-  font-size: 17px;
-  line-height: 1.4;
+.lk-pop .lk-pop__actions .lk-btn {
+  min-width: calc(200 * var(--pu));
+  min-height: max(44px, calc(56 * var(--pu)));
+  padding: 0 calc(24 * var(--pu));
+  font-size: max(15px, calc(19 * var(--pu)));
+  text-decoration: none;
+}
+@media (max-width: 560px) {
+  .lk-pop .lk-pop__actions {
+    flex-direction: column;
+    align-self: stretch;
+  }
 }
 
 /* ---------- opening scene (the start of every stage) ----------
@@ -603,6 +631,19 @@
 }
 .lk-open__bubble p {
   margin: 0;
+}
+/* several lines (the ways to ask again): one under another, from the left */
+.lk-open__bubble.is-list {
+  text-align: left;
+  text-wrap: pretty;
+}
+.lk-open__bubble.is-list p + p {
+  margin-top: 0.45em;
+  padding-top: 0.45em;
+  border-top: 1px solid rgb(16 24 40 / 0.08);
+}
+.lk-open__bubble p.is-later {
+  display: none;
 }
 .lk-open__bubble::after {
   content: '';
@@ -1076,30 +1117,6 @@
 /* ---------- pop-ups ---------- */
 .lk--formats .lk-modal {
   background: rgba(10, 12, 18, 0.55);
-}
-.lk--formats .lk-modal__card {
-  align-items: center;
-  gap: 10px;
-  padding: 28px;
-  border-radius: 28px;
-}
-.lk--formats .lk-modal__card > .lk-btn {
-  min-width: 200px;
-}
-.lk--formats .lk-modal__icon {
-  width: 96px;
-  height: 96px;
-}
-.lk--formats .lk-modal__icon svg {
-  width: 44px;
-  height: 44px;
-}
-.lk--formats .lk-modal__title {
-  font-size: calc(var(--lf-rem) * 1.5);
-  font-weight: 700;
-}
-.lk--formats .lk-modal__text {
-  color: #3b3f4a;
 }
 
 /* ---------- opening scene: the picture across the top, her words, Start ---------- */
@@ -1956,6 +1973,62 @@ html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
   color: var(--s5-accent);
 }
 
+/* The feedback panel (Communication design, 22 December 2026, layout only; the
+   words are the lesson's own): a card floating over the bottom of the screen, in
+   the middle, as wide as its words; pale green when right, pale amber when not
+   quite; Swiftee reading on its left edge, half over it; a soft grey glow. */
+.lk.lk--seg5 > .lk-fb,
+.lk.lk--seg5 > .lk-fb[data-kind] {
+  right: auto;
+  bottom: 24px;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 2 * max(var(--s5-side), 110px));
+  min-height: 0;
+  justify-content: center;
+  gap: 10px;
+  padding: 36px 80px;
+  border-radius: 24px;
+  box-shadow: none;
+  filter: drop-shadow(0 0 31.75px #6e6e6e);
+}
+.lk.lk--seg5 > .lk-fb[data-tone='good'] {
+  background: #dcffde;
+}
+.lk.lk--seg5 > .lk-fb[data-tone='fix'],
+.lk.lk--seg5 > .lk-fb[data-tone='shown'] {
+  background: #fcebbd;
+}
+.lk.lk--seg5 > .lk-fb.has-sw {
+  padding-left: 80px;
+}
+.lk.lk--seg5 > .lk-fb .lk-fb__text,
+html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
+  color: #111b40;
+  font-size: clamp(18px, 1.67vw, 24px);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
+  font-size: calc(24px * var(--uz));
+}
+.lk.lk--seg5 > .lk-fb .lk-fb__text b,
+.lk.lk--seg5 > .lk-fb[data-tone='good'] .lk-fb__text b {
+  color: #111b40;
+}
+/* Swiftee: the bird 83 × 98 px, 21 px over the panel's left edge, in the middle
+   (the sprite's 256 px cell has room round the bird: 136 px cells draw it that size) */
+.lk.lk--seg5 > .lk-fb .lk-fb__sw {
+  top: calc(50% - 7px);
+  bottom: auto;
+  left: -45px;
+  width: 136px;
+  height: 136px;
+  translate: 0 -50%;
+}
+
 /* ---------- the bottom corners ---------- */
 .lk-fab {
   position: absolute;
@@ -2010,12 +2083,12 @@ html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
 /* the sheet is up: the corner buttons step over it */
 .lk--seg5.lk--toast .lk-mute,
 .lk--seg5.lk--toast .lk-partnav {
-  translate: 0 -76px;
+  translate: none; /* the panel floats in the middle, clear of them (22 December 2026) */
 }
 /* big screens: the sheet's words are bigger, so the sheet is taller (one line: 26.7 px × --uz high) */
 html.lk-uz .lk--seg5.lk--toast .lk-mute,
 html.lk-uz .lk--seg5.lk--toast .lk-partnav {
-  translate: 0 calc(-10px - max(66px, 26.73px * var(--uz) + 32px));
+  translate: none;
 }
 /* With a "Jump to" list button in the bottom-left corner (Segment 5's; here the
    dev menu's, html.lk-has-jump), the sound button sits above it. */
@@ -2188,6 +2261,25 @@ html.lk-has-jump .lk-mute {
     height: 100%;
   }
 }
+/* The answer bar's words: what the learner says (written down as they speak);
+   grey while it is only a hint, the newest words grey until they settle. */
+.lk-ansbar__text:empty {
+  display: none; /* before a take: a label alone sits in the middle of the bar */
+}
+.lk-ansbar__text.is-hint {
+  color: #8a90a0;
+  font-weight: 500;
+  /* a placeholder or note may take two lines on a narrow bar */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+.lk-ansbar__live {
+  color: #8a90a0;
+}
 .lk--seg5 .lk-speakrow {
   display: flex;
   align-items: center;
@@ -2217,6 +2309,13 @@ html.lk-has-jump .lk-mute {
   }
   .lk-ansbar__text {
     font-size: 16px;
+  }
+  .lk-ansbar__text.is-hint {
+    font-size: 14px;
+  }
+  /* no room for a label over a two-line placeholder */
+  .lk-ansbar__words:has(.is-hint) .lk-ansbar__label {
+    display: none;
   }
   .lk--seg5 .lk-ansmic {
     width: 58px;
@@ -2394,6 +2493,27 @@ html.lk-has-jump .lk-mute {
   z-index: 3;
   max-width: min(420px, 34cqw);
 }
+/* the page's buttons under her words (op.actions(), e.g. Stage 2's Continue) */
+.lk-open .lk-open__actions {
+  position: static;
+  inset: auto;
+  translate: none;
+  transform: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: auto;
+}
+.lk-open .lk-open__actions[hidden] {
+  display: none;
+}
+/* the list of ways to ask again: a little smaller, so all four fit beside her */
+.lk--seg5 .lk-open__bubble.is-list {
+  padding: 14px 22px;
+  font-size: calc(var(--lf-rem) * 1.15);
+}
 .lk--seg5 .lk-open > .lk-open__bubble[hidden] {
   display: none;
 }
@@ -2466,27 +2586,37 @@ html.lk-has-jump .lk-mute {
     bottom: 12px;
     gap: 8px;
   }
-  .lk.lk--seg5 > .lk-fb {
-    right: 6px;
-    bottom: 6px;
-    left: 6px;
+  /* the feedback panel: across the foot, Swiftee smaller on its left edge */
+  .lk.lk--seg5 > .lk-fb,
+  .lk.lk--seg5 > .lk-fb[data-kind] {
+    bottom: 10px;
+    width: auto;
+    max-width: none;
+    left: 14px;
+    right: 14px;
+    translate: none;
     min-height: 54px;
-    padding: 9px 14px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    filter: drop-shadow(0 0 16px rgb(110 110 110 / 0.7));
   }
   .lk.lk--seg5 > .lk-fb.has-sw {
-    padding-left: 84px;
+    padding-left: 54px;
   }
-  .lk-fb__sw {
-    left: 6px;
-    width: 72px;
-    height: 72px;
+  .lk.lk--seg5 > .lk-fb .lk-fb__sw {
+    left: -24px;
+    width: 80px;
+    height: 80px;
   }
-  .lk.lk--seg5 > .lk-fb .lk-fb__text {
+  .lk.lk--seg5 > .lk-fb .lk-fb__text,
+  html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
     font-size: 15px;
   }
   .lk--seg5.lk--toast .lk-mute,
-  .lk--seg5.lk--toast .lk-partnav {
-    translate: 0 -62px;
+  .lk--seg5.lk--toast .lk-partnav,
+  html.lk-uz .lk--seg5.lk--toast .lk-mute,
+  html.lk-uz .lk--seg5.lk--toast .lk-partnav {
+    translate: 0 -70px;
   }
   html.lk-has-jump .lk-mute {
     bottom: 12px;
@@ -2726,5 +2856,356 @@ html.lk-has-jump .lk-mute {
 @media (prefers-reduced-motion: reduce) {
   .lk-mode.is-new {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   The Communication design's screens (22 December 2026; Figma
+   "Communication-design" 226:2161 question, 226:2222 say it, 226:2282
+   recording): their layout, with the lesson's own colours.
+     the header across the frame (20 px in): Back, the title (19 px), the
+       Learn / Practise word (24 px), the progress bar in the middle (600 wide,
+       12 high, one piece per part; narrower if a long title or the buttons
+       would touch it), the buttons on the right
+     the content 1273 wide at 1440 (side margins 73.5 px in the frame)
+     the question bar 67 high, its words 28 px
+     the question: the picture the biggest 16:9 box that fits (the whole
+       scene, nothing cut), the question bar as wide as it; the two choices
+       side by side in a white card floating over its foot
+     say it: the answer bar a long pill across the picture's foot (107 high,
+       words 28.5 px), the mic 108 round at its right end
+   Sizes are the design's at 1440 x 900: --cd is 1 px there and follows the
+   window. These parts no longer use the big-screen zoom (--uz); --cd grows
+   with the window instead.
+   ========================================================================== */
+@property --cd {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
+@media (min-width: 761px) and (min-height: 561px) {
+  .lk--seg5 {
+    --cd: clamp(0.62px, min(0.0694vw, 0.111vh), 1.4px);
+    --s5-side: calc(73.5 * var(--cd));
+    /* the row under the picture on the say-it screen: 46 high (40 at least) */
+    --cd-row: max(40px, calc(46 * var(--cd)));
+  }
+  .lk--seg5 .lk-bar,
+  .lk--seg5 .lk-instr,
+  .lk--seg5 .lk-body > [data-layout='question'],
+  .lk--seg5 .lk-body > [data-layout='speak'] {
+    zoom: 1;
+  }
+  .lk--seg5 .lk-panel {
+    gap: 0;
+    padding-top: 0;
+  }
+  /* the question and say-it screens: the picture runs down to 45 px over the frame's foot */
+  .lk--seg5 .lk-panel:has(> .lk-body > [data-layout='question'], > .lk-body > [data-layout='speak']) {
+    padding-bottom: max(calc(45 * var(--cd)), calc(var(--cd-row) - 3 * var(--cd) + 2px));
+  }
+
+  /* ---- header ---- */
+  .lk--seg5 .lk-bar {
+    position: relative;
+    align-items: center;
+    min-height: calc(54 * var(--cd));
+    margin: 0 calc(20 * var(--cd) - var(--s5-side)) calc(14 * var(--cd));
+    gap: calc(14 * var(--cd));
+  }
+  .lk--seg5 .lk-bar .lk-iconbtn {
+    width: max(38px, calc(44 * var(--cd)));
+    height: max(38px, calc(44 * var(--cd)));
+  }
+  .lk--seg5 .lk-title {
+    font-size: max(16px, calc(19 * var(--cd)));
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+  }
+  .lk--seg5 .lk-mode {
+    height: auto;
+    padding: calc(5 * var(--cd)) calc(14 * var(--cd));
+    border-radius: calc(28 * var(--cd));
+    font-size: max(17px, calc(24 * var(--cd)));
+    line-height: 1.2;
+  }
+  .lk--seg5 .lk-mode__icon,
+  .lk--seg5 .lk-mode__more {
+    display: none;
+  }
+  .lk--seg5 .lk-mode__word {
+    font-weight: 600;
+  }
+  /* the progress bar: one piece per part, in the middle of the header, no
+     wider than the room between the title side and the buttons (lesson.js) */
+  .lk--seg5 .lk-dots {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: min(calc(600 * var(--cd)), var(--lk-dots-room, calc(100vw - 820px)));
+    margin: 0;
+    overflow: hidden; /* no room at all (lesson.js): nothing shows */
+    display: flex;
+    gap: calc(7 * var(--cd));
+  }
+  .lk--seg5 .lk-dots li,
+  .lk--seg5 .lk-dots li.is-current {
+    flex: 1 1 0;
+    width: auto;
+    height: max(8px, calc(12 * var(--cd)));
+    border-radius: 99px;
+  }
+
+  /* the narrator's layer covers everything under the header, from its foot
+     (lesson.js measures it; the header is 64 px, or 54 design px when that is
+     more): the old top (14 + 64 x zoom) left a strip of the scene showing */
+  .lk--seg5 .lk-open {
+    top: var(--lk-bar-foot, max(calc(54 * var(--cd)), 64px));
+  }
+
+  /* ---- the question bar ---- */
+  .lk--seg5 .lk-instr:not([hidden]) {
+    display: flex !important;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: calc(67 * var(--cd));
+    margin: 0 0 calc(18 * var(--cd));
+    padding: calc(10 * var(--cd)) calc(26 * var(--cd));
+    border-radius: calc(20.5 * var(--cd));
+    box-shadow: 0 calc(6.5 * var(--cd)) calc(8.6 * var(--cd)) rgb(0 0 0 / 0.08);
+  }
+  .lk--seg5 .lk-instr p {
+    font-size: max(19px, calc(28 * var(--cd)));
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  /* ---- say it: the answer bar ---- */
+  .lk--seg5 .lk-speakpic {
+    border-radius: calc(24 * var(--cd));
+  }
+  .lk--seg5 .lk-ansbar {
+    bottom: calc(22 * var(--cd));
+    width: 92%;
+    height: calc(107 * var(--cd));
+    gap: calc(20 * var(--cd));
+    padding: 0 calc(138 * var(--cd)) 0 calc(45 * var(--cd));
+    border-radius: 999px;
+  }
+  .lk--seg5 .lk-ansbar__label {
+    font-size: max(12px, calc(15 * var(--cd)));
+  }
+  .lk--seg5 .lk-ansbar__text,
+  .lk--seg5 .lk-ansbar__time {
+    font-size: max(17px, calc(28.5 * var(--cd)));
+    font-weight: 700;
+    letter-spacing: -0.008em;
+  }
+  .lk--seg5 .lk-ansbar__text.is-hint {
+    font-weight: 700;
+  }
+  .lk--seg5 .lk-ansmic {
+    box-sizing: border-box;
+    right: 0;
+    width: calc(108 * var(--cd));
+    height: calc(108 * var(--cd));
+    border-width: calc(4 * var(--cd));
+  }
+  .lk--seg5 .lk-ansmic svg {
+    width: calc(37.5 * var(--cd));
+    height: calc(37.5 * var(--cd));
+  }
+  .lk--seg5 .lk-ansmic .lk-wave {
+    height: calc(36 * var(--cd));
+  }
+  /* Optional, Hear my try and Done: in the row of the corner buttons, in the middle */
+  .lk--seg5 .lk-speakrow {
+    justify-content: center;
+  }
+}
+/* The question (226:2161) and say-it (226:2222) screens of Stages 1 and 2:
+   the picture is the biggest 16:9 box that fits under the question bar, so the
+   whole scene shows (nothing cut off; the design's picture was cropped). The
+   question bar takes the picture's width (lesson.js sets --lk-picw). */
+@media (min-width: 761px) and (min-height: 561px) {
+  .lk--seg5 .lk-panel:has(> .lk-body > [data-layout='question'], > .lk-body > [data-layout='speak']) > .lk-instr {
+    width: min(100%, var(--lk-picw, 100%));
+    margin-inline: auto;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto; /* the picture's height, so the card sits on its foot */
+    align-content: start;
+    justify-items: center;
+    gap: 0;
+    overflow: visible;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-pic {
+    grid-area: 1 / 1;
+    position: relative;
+    width: min(100cqw, 100cqh * 16 / 9);
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    align-self: start;
+    justify-self: center;
+    overflow: hidden;
+    border-radius: calc(24 * var(--cd));
+    box-shadow: var(--s5-pic);
+    container-type: size;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-pic > .stage,
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > .lk-pic > .stage {
+    position: absolute;
+    inset: 0;
+    translate: none;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > .lk-pic {
+    flex: none;
+    width: min(100cqw, 100cqh * 16 / 9);
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    align-self: center;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] .lk-pic__cap {
+    display: none;
+  }
+  /* the choices: a white card floating over the picture's foot, the two side by side */
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > :is(.s1-answers, .s2-answers).lk-qcard {
+    grid-area: 1 / 1;
+    position: relative;
+    inset: auto;
+    translate: none;
+    z-index: 9;
+    align-self: end;
+    justify-self: center;
+    width: auto;
+    max-width: calc(100% - 40px);
+    margin: 0 0 calc(-17 * var(--cd));
+    padding: calc(18 * var(--cd)) calc(28 * var(--cd)) calc(24 * var(--cd));
+    gap: calc(12 * var(--cd));
+    border-radius: calc(32 * var(--cd));
+    box-shadow: 0 calc(6 * var(--cd)) calc(32 * var(--cd)) rgb(6 33 31 / 0.2);
+    text-align: center;
+    transition: margin-bottom 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* the feedback or the hint at the foot of the frame: the card moves up over it */
+  .lk.lk--seg5.lk--toast :is(.s1, .s2)[data-layout='question'] > :is(.s1-answers, .s2-answers).lk-qcard {
+    margin-bottom: calc(105 * var(--cd));
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard :is(.s1-ask, .s2-choose) {
+    flex: none;
+    align-items: center;
+    gap: calc(12 * var(--cd));
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-help {
+    margin: 0;
+    font-size: max(14px, calc(18 * var(--cd)));
+    font-weight: 600;
+    text-align: center;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-opts {
+    flex: none;
+    grid-template-columns: repeat(2, calc(340 * var(--cd)));
+    grid-auto-rows: calc(80 * var(--cd));
+    gap: calc(20 * var(--cd));
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-opt {
+    height: 100%;
+    justify-content: center;
+    gap: calc(18 * var(--cd));
+    padding: 0 calc(18 * var(--cd));
+    border-width: 2px;
+    border-radius: calc(18 * var(--cd));
+    box-shadow: 0 3px 0 #e7e9ee;
+    font-size: max(18px, calc(27 * var(--cd)));
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='question'] > .lk-qcard .lk-opt__key {
+    width: calc(44 * var(--cd));
+    height: calc(44 * var(--cd));
+    border-radius: 50%;
+    font-size: max(14px, calc(19 * var(--cd)));
+  }
+  /* say it: the picture runs down to the corner buttons' row; Optional, Hear my
+     try and Done sit in that row, in the middle (the design has no room under
+     the picture) */
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] {
+    gap: 0;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > :is(.s1-answers, .s2-answers).lk-qcard {
+    height: var(--cd-row);
+    min-height: 0;
+    margin: calc(-3 * var(--cd)) 0 calc(3 * var(--cd) - var(--cd-row));
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] .lk-speakrow .lk-btn {
+    height: var(--cd-row);
+    min-height: 0;
+    padding-block: 0;
+  }
+}
+/* A phone held sideways, say it (22 December 2026): the picture only had a
+   strip of the window's height, so it showed the scene's top third. Now the
+   whole picture stands on the left, as on the question screen, and the mic bar
+   and the row (Optional, Done) stand in a column to its right. The picture box
+   lets the bar out (position: static), so the bar is placed against the
+   layout box (a size container: cq units are its size). */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] {
+    position: relative;
+    place-self: stretch; /* the whole body (Stage 2's was as small as its content) */
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0 14px;
+    align-items: start;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > .lk-pic {
+    grid-area: 1 / 1;
+    position: static;
+    container-type: normal;
+    flex: none;
+    width: min(100cqh * 16 / 9, 58cqw);
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    align-self: center;
+    border-radius: 14px;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > .lk-pic::after {
+    display: none;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > .lk-pic > .stage {
+    position: relative;
+    inset: auto;
+    translate: none;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  /* the bar and the row under it, together in the middle of the column's height */
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > .lk-pic > .lk-ansbar {
+    top: calc(50% - 51px);
+    right: 0;
+    bottom: auto;
+    left: calc(min(100cqh * 16 / 9, 58cqw) + 14px);
+    width: auto;
+    translate: none;
+  }
+  .lk.lk--seg5 :is(.s1, .s2)[data-layout='speak'] > :is(.s1-answers, .s2-answers).lk-qcard {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin: calc(50cqh + 11px) 0 0;
   }
 }

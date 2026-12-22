@@ -5,6 +5,9 @@ export const ACTIVITY_ID = 'ask-again';
 export const TITLE = 'Ask Again';
 export const BACK_URL = './path.html';
 export const PHRASE = 'Sorry, could you say that again?';
+// The ways to ask again that the opening teaches (the dialogue box shows them
+// one by one); the stage practises the first.
+export const ASK_PHRASES = [PHRASE, 'Pardon?', 'Could you please repeat that?', 'Sorry, I didn’t catch that.'];
 export const QUESTION = 'Do you guess, or ask?';
 export const CHOOSE_LABEL = 'Choose one';
 export const SAY_IT = `Say it: “${PHRASE}”`;
@@ -87,24 +90,24 @@ export const SITUATIONS = [
 // file <id>.mp3 is missing from src/assets/audio.
 export const CLIPS = {
   // The opening is one spoken passage in four parts, each shown on its own
-  // (review, 16 December 2026): the first part has short pauses between its
-  // sentences; "Asking takes just one line:" comes alone after a pause; the
-  // phrase is in a dialogue box; the last line comes after a short pause.
+  // (script of 21 December 2026): the situation; how to ask; the four phrases,
+  // one by one in the dialogue box beside her (a short pause after each); then
+  // the last line, after a short pause.
   'intro-1': {
     speaker: 'Narrator',
-    text: 'Every day, people give us information. Sometimes we miss information because they speak fast, sometimes it is noisy, sometimes we do not understand. When you do not catch it, guessing can take you to the wrong place.',
+    text: 'In our everyday lives, we often face situations where we struggle to understand what others are saying.',
   },
   'intro-2': {
     speaker: 'Narrator',
-    text: 'Asking takes just one line:',
+    text: 'You can politely ask someone to repeat what they said using simple phrases:',
   },
   'intro-3': {
     speaker: 'Narrator',
-    text: `“${PHRASE}”`,
+    text: ASK_PHRASES.join(' '),
   },
   'intro-4': {
     speaker: 'Narrator',
-    text: 'Let us practise until it comes easily.',
+    text: 'Let us practise using this phrase in different situations.',
   },
   'bus-context': {
     speaker: 'Narrator',

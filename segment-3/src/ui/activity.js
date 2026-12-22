@@ -39,6 +39,7 @@ import {
   INTRO_PARTS,
   NARRATOR_SCENE,
   PHRASE,
+  ASK_PHRASES,
   QUESTION,
   SAY_IT,
   SITUATIONS,
@@ -49,8 +50,7 @@ import { icons } from './icons.js';
 import * as Motion from './motion.js';
 import { markDone, COVER_KEY } from '../path/stages.js';
 import { WORD_TIMES } from '../data/word-times.js';
-import { swiftee } from '../../../shared/lesson/swiftee.js';
-import { createLesson, readTime, LK_WAVE, micClock } from '../../../shared/lesson/lesson.js';
+import { createLesson, readTime, LK_WAVE, showSaid, micClock, popPose } from '../../../shared/lesson/lesson.js';
 
 const COVER_TITLES = { bus: 'On the bus', market: 'At the market', phone: 'On the phone', wrap: 'Wrap-up' };
 const CONTEXT_EXIT_MS = 650; // keep in step with context-guide-leave in main.css
@@ -92,11 +92,11 @@ const BODY = `
     <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-ref="listenText"></span>
   </div>
 
-  <div class="done-card" data-ref="doneCard" data-anim="pop" hidden>
-    <span class="done-card__sw" data-ref="doneSw" aria-hidden="true"></span>
-    <p class="done-card__title">Well done!</p>
-    <p>You practised asking again in three places.</p>
-    <div class="done-card__actions">
+  <div class="s1-done lk-pop" data-ref="doneCard" data-anim="pop" role="status" hidden>
+    <img class="lk-pop__sw" src="${popPose('proud')}" alt="" width="200" height="200">
+    <p class="lk-pop__title">Stage 1 complete!</p>
+    <p class="lk-pop__text">You practised asking again in three places.</p>
+    <div class="lk-pop__actions">
       <a class="lk-btn" href="${BACK_URL}" data-ref="toPath">Learning path</a>
       <button type="button" class="lk-btn lk-btn--ghost" data-ref="again">Play again</button>
     </div>
@@ -114,7 +114,7 @@ const BODY = `
 </div>
     <p class="lk-pic__cap" data-ref="picCap"></p>
     <div class="lk-ansbar s1-ansbar" data-ref="saybox" data-anim="rise" hidden>
-      <div class="lk-ansbar__words"><p class="lk-ansbar__text">“${PHRASE}”</p></div>
+      <div class="lk-ansbar__words"><p class="lk-ansbar__text" data-ref="said" aria-live="polite"></p></div>
       <span class="lk-ansbar__time" data-ref="micTime" hidden>00:00</span>
       <button type="button" class="lk-ansmic" data-ref="mic">${icons.mic}</button>
     </div>
@@ -130,7 +130,6 @@ const BODY = `
       <p class="sr-only" id="s1-question">${QUESTION}</p>
     </div>
     <div class="s1-say lk-speakrow" data-ref="rehearsal" hidden>
-      <p class="lk-speakrow__note s1-status" data-ref="micStatus" aria-live="polite"></p>
       <small class="lk-optnote">Optional</small>
       <button type="button" class="lk-btn lk-btn--ghost" data-ref="playback" hidden>${icons.play}<span>Hear my try</span></button>
       <button type="button" class="lk-btn" data-ref="primary" hidden><span>Done</span></button>
@@ -149,7 +148,7 @@ const MIC_TEXT = {
   idle: 'Tap the mic and say it. No mic? Say it out loud, then tap Done.',
   requesting: 'Allow the microphone to record…',
   recording: 'Recording… tap to stop.',
-  recorded: 'Nice! Kept on this device only. Tap the mic to try again.',
+  recorded: 'Nice! Tap the mic to try again.',
   denied: 'The microphone is off. Say it out loud, then tap Done.',
   unsupported: 'No microphone here. Say it out loud, then tap Done.',
   error: 'The microphone did not work. Say it out loud, then tap Done.',
@@ -229,7 +228,7 @@ export function createActivity(root, config = {}) {
     learner: phoneActors.learner.rig, friend: phoneActors.friend.rig, narratorCues: config.narratorCues, sources: config.audioSources || {},
     videos: config.videoSources || {}, video: { el: r.video, show: (on) => stage.classList.toggle('has-video', on) },
     clips: CLIPS, allowTts: config.tts !== false });
-  const mic = new MicManager({ onChange: onMicChange });
+  const mic = new MicManager({ onChange: onMicChange, onWords: () => showSaid(r.said, mic, MIC_TEXT) }); // what they say, in the answer bar
   const recClock = micClock(r.micTime); // the recording time in the answer bar
 
   let state = initialState();
@@ -271,8 +270,7 @@ export function createActivity(root, config = {}) {
     if (!prev.completionEmitted && state.completionEmitted) emitComplete();
     render();
     if (state.phase === P.COMPLETE && prev.phase !== P.COMPLETE) {
-      Motion.confetti(r.doneCard);
-      swiftee(r.doneSw, 'celebrating', 'happy'); // as Segment 5's "Stage done!"
+      Motion.confetti(r.doneCard); // the "Stage 1 complete!" pop-up card
     }
     return true;
   }
@@ -292,7 +290,7 @@ export function createActivity(root, config = {}) {
     stopPlayback();
     // the opening scene belongs to the intro (a jump skips it); in Segment 5's look a
     // situation's introduction is told on it too (contextScene), so it stays for CONTEXT
-    if (state.phase !== P.INTRO && !(lesson.seg5 && state.phase === P.CONTEXT)) closeOpening();
+    if (state.phase !== P.INTRO && !(lesson.seg5 && (state.phase === P.CONTEXT || state.phase === P.WRAP))) closeOpening();
     lesson.cancelWaits(); // no wait to move on carries over to another screen
     rehearsalWait = null;
     ui.resumeLine = false;
@@ -341,6 +339,7 @@ export function createActivity(root, config = {}) {
         break;
       case P.WRAP:
         lesson.timer.stop(); // the timer stops at the wrap-up
+        wrapScene();
         afterCover(playLine);
         break;
       case P.COMPLETE:
@@ -473,13 +472,14 @@ export function createActivity(root, config = {}) {
   }
 
   // ---------- the opening scene (Segment 5's) ----------
-  // The narrator stands big on the left and sets the scene alone (hold, asked
-  // for on 17 December 2026): her words are on the right where the picture will
-  // be, one sentence at a time, the word being said marked; a pause between the
-  // parts. The phrase comes in a dialogue box under her words. Start is there
-  // only when sound needs a tap. When she has finished, the bus picture (the
-  // first situation) comes into its place on the right, she goes, and it grows
-  // into the stage, where the first situation begins.
+  // The narrator stands big in the middle and sets the scene alone (hold, asked
+  // for on 17 December 2026): her words in the caption at her feet, one sentence
+  // at a time, the word being said marked; a pause between the parts. The ways
+  // to ask again come in a dialogue box beside her head. Start is there only
+  // when sound needs a tap. She then tells the bus situation from the same place
+  // (contextScene); when she has finished she goes, the bus picture comes in and
+  // grows into the stage, where the first situation begins. Her place here is
+  // her place on every narrator screen (22 December 2026).
   let op = null;
   let opFor = -1; // the situation whose picture the opening scene shows (contextScene)
   function openScene(withStart) {
@@ -512,10 +512,12 @@ export function createActivity(root, config = {}) {
     op = null;
   }
   /**
-   * Segment 5's look: she tells each situation before it starts, big on the left,
-   * its picture on the right and her words under it (her lips with her voice);
-   * when she has finished, the picture grows into the stage and the dialogue
-   * begins (finishContext). The first situation follows straight on from the opening.
+   * Segment 5's look: she tells each situation before it starts, as on the first
+   * screen (asked on 22 December 2026: her position there everywhere): alone in
+   * the middle, her words in the caption at her feet (her lips with her voice);
+   * when she has finished she goes, the situation's picture comes in small and
+   * grows into the stage, and the dialogue begins (finishContext). The first
+   * situation follows straight on from the opening.
    */
   function contextScene() {
     if (!lesson.seg5) return;
@@ -527,7 +529,7 @@ export function createActivity(root, config = {}) {
         picture: illustratedScenes[sit.id]?.background || '',
         narrator: narratorFailed ? null : narratorHost,
         label: sit.description,
-        // she tells it on the left, its picture on the right (asked on 18 December 2026); then the picture grows
+        hold: true, // as on the first screen; the picture comes in when she has finished, then grows
       });
     }
     opFor = state.situation;
@@ -553,17 +555,29 @@ export function createActivity(root, config = {}) {
     });
   }
   /**
-   * Her intro has ended. Segment 5's look: the bus picture comes into its place
-   * beside her and she tells the bus situation (contextScene); then it grows.
+   * The wrap-up, Segment 5's look: she speaks as on the first screen (alone in
+   * the middle, her words in the caption at her feet); the "Well done" card
+   * comes when she has finished (closeOpening on COMPLETE).
+   */
+  function wrapScene() {
+    if (!lesson.seg5) return;
+    op?.close();
+    op = lesson.opening({ narrator: narratorFailed ? null : narratorHost, hold: true, label: '' });
+    opFor = 'wrap';
+    lesson.root.classList.remove('lk--opening'); // the dots stay in the header
+    op.words(CLIPS.wrap.text, WORD_TIMES.wrap);
+    op.followTime(() => (ui.playing && ui.currentClip === 'wrap' && audio.el ? audio.el.currentTime : -1));
+  }
+  /**
+   * Her intro has ended. Segment 5's look: she stays in the middle and tells the
+   * bus situation (contextScene); then the bus picture comes in and grows.
    * Otherwise: she goes, the bus picture grows into the stage, and the bus situation starts.
    */
   function finishOpening() {
     lesson.after(reducedMotion?.matches ? 60 : 450, async () => {
       if (state.phase !== P.INTRO || !op) return;
       if (lesson.seg5) {
-        // she moves to the left and the bus picture comes in on the right; she tells the bus situation beside it (contextScene)
-        await op.release();
-        if (state.phase !== P.INTRO || !op?.open) return;
+        // she stays where she is and tells the bus situation (contextScene); then the bus picture comes in and grows
         opFor = 0;
         send({ type: 'START' });
         return;
@@ -592,19 +606,28 @@ export function createActivity(root, config = {}) {
     else narratorSettled.then(() => { if (!destroyed && state.phase === P.INTRO && op && !ui.playing) playLine(); });
   }
 
-  // The opening's four parts. Each part's words replace the last (the phrase
-  // goes in the dialogue box and stays there for the last part).
-  let bubbleWait = null;
+  // The opening's four parts. Each part's words replace the last; the third part
+  // (the ways to ask again) goes in the dialogue box instead, one phrase at a
+  // time as she says it (script of 21 December 2026), under the second part's
+  // words ("…using simple phrases:").
+  let bubbleWaits = [];
+  const stopBubbleWaits = () => {
+    bubbleWaits.forEach((stop) => stop?.());
+    bubbleWaits = [];
+  };
+  // the word each phrase starts at in her third part (its words split at spaces)
+  const phraseStarts = ASK_PHRASES.reduce((at, p, i) => [...at, i ? at[i - 1] + ASK_PHRASES[i - 1].split(' ').length : 0], []);
   const introLine = () => ({
     ids: INTRO_PARTS,
     gaps: INTRO_GAPS_MS,
     onClipStart: (id) => {
       if (!op) return;
-      bubbleWait?.();
+      stopBubbleWaits();
       if (id === INTRO_PARTS[0] || id === 'intro-4') op.bubble(null); // Listen: from the start again; and no box during "Let us practise…" (review, round 3)
       if (id === 'intro-3') {
-        // the box comes as she starts to say the phrase
-        bubbleWait = lesson.after((WORD_TIMES[id]?.[0] ?? 0.3) * 1000, () => op?.bubble(PHRASE));
+        // each phrase comes into the box as she starts to say it
+        const times = WORD_TIMES[id] || [];
+        bubbleWaits = phraseStarts.map((w, i) => lesson.after((times[w] ?? 0.3 + i * 1.6) * 1000, () => op?.bubble(ASK_PHRASES, i + 1)));
         return;
       }
       op.words(CLIPS[id].text, WORD_TIMES[id]);
@@ -612,13 +635,17 @@ export function createActivity(root, config = {}) {
     onMode: (id, mode) => {
       if (mode === 'file' || !op) return;
       // no recorded voice: the words are all shown at once
-      if (id === 'intro-3') op.bubble(PHRASE);
-      else op.showAll();
+      if (id === 'intro-3') {
+        stopBubbleWaits();
+        op.bubble(ASK_PHRASES);
+      } else op.showAll();
     },
     onClipEnd: (id) => {
       if (!op) return;
-      if (id === 'intro-3') op.bubble(PHRASE);
-      else op.showAll();
+      if (id === 'intro-3') {
+        stopBubbleWaits();
+        op.bubble(ASK_PHRASES);
+      } else op.showAll();
     },
     onDone: () => {
       ui.phraseVisible = true;
@@ -647,13 +674,12 @@ export function createActivity(root, config = {}) {
       case P.FEEDBACK:
         return { ids: [`feedback-${state.choice}`], onDone: () => moveOn({ type: 'FEEDBACK_DONE' }) };
       case P.REHEARSAL:
-        // The learner in the scene says the line first, then it is the learner's turn.
-        return audio.hasFile(`${id}-ask-again`)
-          ? { ids: [`${id}-ask-again`], optional: true, onDone: () => armRehearsal(TIMING.afterLineMs) }
-          : null;
+        // The learner's turn: the learner in the scene does not say the line here
+        // (review, 21 December 2026); it is in the instruction. (Listen replays the feedback.)
+        return null;
       case P.CLEAR:
-        // The learner has just asked again (the learner in the scene said the line
-        // before the learner's turn, so not again here): the reply comes clearly.
+        // The learner has just asked again on their turn (the line is in the bubble
+        // on the scene, not said by the character): the reply comes clearly.
         // CLEAR_DONE is guarded by the machine, so a replay cannot add progress.
         return {
           ids: [`${id}-clear`],
@@ -729,9 +755,9 @@ export function createActivity(root, config = {}) {
         }),
       });
     } else if (state.phase === P.REHEARSAL) {
-      // the line to say
+      // the line to say (in the Hint and the instruction); the mic glows
       const text = HINT.rehearsal(sit);
-      flash(r.learnerBubble);
+      flash(r.mic);
       lesson.feedback('info', text, 'Hint');
       announce(`Hint: ${text}`, true);
     }
@@ -1016,7 +1042,7 @@ export function createActivity(root, config = {}) {
       case P.FEEDBACK:
         return [`feedback-${state.choice}`];
       case P.REHEARSAL:
-        return [`feedback-${state.choice}`, `${id}-ask-again`];
+        return [`feedback-${state.choice}`];
       case P.CLEAR:
         return [`${id}-ask-again`, `${id}-clear`];
       case P.WRAP:
@@ -1103,7 +1129,7 @@ export function createActivity(root, config = {}) {
     const picCap = inSit ? COVER_TITLES[sit.id] : '';
     if (r.picCap.textContent !== picCap) r.picCap.textContent = picCap;
     // what the narrator says over the scene
-    const capId = ph === P.CONTEXT && !op?.open ? `${sit.id}-context` : ph === P.WRAP ? 'wrap' : null;
+    const capId = ph === P.CONTEXT && !op?.open ? `${sit.id}-context` : ph === P.WRAP && !op?.open ? 'wrap' : null;
     captionFor(lesson.seg5 ? capId : null);
     show(r.cap, Boolean(lesson.seg5 && capId));
     lesson.setNav({ prev: ph !== P.INTRO, next: ph !== P.WRAP && ph !== P.COMPLETE });
@@ -1139,7 +1165,8 @@ export function createActivity(root, config = {}) {
 
     const learnerSays = askingNow ? CLIPS[ui.currentClip].text : PHRASE;
     if (r.learnerText.textContent !== learnerSays) r.learnerText.textContent = learnerSays;
-    show(r.learnerBubble, ph === P.REHEARSAL || ph === P.CLEAR || askingNow);
+    // not on the say-it screen: the learner in the scene does not say it there (the learner does)
+    show(r.learnerBubble, ph === P.CLEAR || askingNow);
     show(r.replyBubble, ph === P.CLEAR && ui.replyShown);
     r.replyText.textContent = sit.reply;
 
@@ -1159,8 +1186,8 @@ export function createActivity(root, config = {}) {
         r.mic.setAttribute('aria-label', micLabel);
         r.mic.innerHTML = recording ? LK_WAVE : icons.mic; // recording: a moving sound wave (Segment 5's)
       }
-      r.micStatus.textContent = MIC_TEXT[mic.status] || MIC_TEXT.idle;
       show(r.playback, mic.status === 'recorded' && Boolean(mic.url));
+      showSaid(r.said, mic, MIC_TEXT); // the answer bar: what they say, or what to do (its placeholder)
     }
 
     // transcript

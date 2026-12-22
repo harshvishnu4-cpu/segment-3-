@@ -1,27 +1,67 @@
 [
  {
-  "text": "Asking",
-  "start": 0.38,
-  "end": 0.86
+  "text": "You",
+  "start": 0.5,
+  "end": 0.58
  },
  {
-  "text": "takes",
-  "start": 0.94,
-  "end": 1.18
+  "text": "can",
+  "start": 0.62,
+  "end": 0.76
  },
  {
-  "text": "just",
-  "start": 1.26,
-  "end": 1.5
+  "text": "politely",
+  "start": 0.84,
+  "end": 1.34
  },
  {
-  "text": "one",
-  "start": 1.6,
-  "end": 1.78
+  "text": "ask",
+  "start": 1.54,
+  "end": 1.76
  },
  {
-  "text": "line.",
-  "start": 1.88,
-  "end": 2.24
+  "text": "someone",
+  "start": 1.82,
+  "end": 2.2
+ },
+ {
+  "text": "to",
+  "start": 2.24,
+  "end": 2.32
+ },
+ {
+  "text": "repeat",
+  "start": 2.38,
+  "end": 2.78
+ },
+ {
+  "text": "what",
+  "start": 2.84,
+  "end": 2.98
+ },
+ {
+  "text": "they",
+  "start": 3.02,
+  "end": 3.2
+ },
+ {
+  "text": "said",
+  "start": 3.26,
+  "end": 3.54
+ },
+ {
+  "text": "using",
+  "start": 3.94,
+  "end": 4.2
+ },
+ {
+  "text": "simple",
+  "start": 4.3,
+  "end": 4.54
+ },
+ {
+  "text": "phrases.",
+  "start": 4.64,
+  "end": 5.26
  }
 ]

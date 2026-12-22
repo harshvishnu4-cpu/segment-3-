@@ -97,16 +97,16 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
     return !!o && !!o.querySelector('.lk-open__guide .narrator') && o.querySelector('.lk-open__pic > img').src.startsWith('data:image')
       && Math.abs((nar.left + nar.right) / 2 - innerWidth / 2) < 40 && words.top > nar.top + nar.height / 2
       && o.classList.contains('is-held') && !o.querySelector('.lk-open__pic').checkVisibility()
-      && o.querySelector('.lk-open__words').textContent === 'Follow the Senior’s directions and help Ananya reach Room 12.' && !!o.querySelector('.lk-start');
+      && o.querySelector('.lk-open__words').textContent === 'Once again, listen carefully to the senior’s directions and follow them to help Ananya reach Room 12.' && !!o.querySelector('.lk-start');
   }, null, { timeout: 5000, polling: 50 }).then(() => true, () => false));
   check('the header: Back, seven dots, the title, Pause, the timer', await page.evaluate(() => !!document.querySelector('.lk-back') && document.querySelectorAll('.lk-dots li').length === 7
     && document.querySelector('.lk-title').textContent === 'Find Room 12' && !!document.querySelector('.lk-pause') && !document.querySelector('.lk-timer').hidden));
-  check('Segment 5\'s look: no stage icon, content as wide as Segment 5\'s (the frame less 120 px a side; 1020 at 1280 wide), the task bar white with a blue left edge, then the task line and the game', await page.evaluate(() => {
+  check('Segment 5\'s look: no stage icon, content as wide as the Communication design\'s (the frame less 73.5 px a side at 1440 x 900, 22 December 2026), the task bar white with a blue left edge, then the task line and the game', await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const body = r('.lk-body'), line = r('.g3-board'), task = r('.g3-task'), plan = r('.g3-plan');
     const cs = getComputedStyle(document.querySelector('.g3-board'));
     return document.querySelector('#app').classList.contains('lk--seg5') && getComputedStyle(document.querySelector('.lk-icon')).display === 'none'
-      && Math.abs(body.width - (innerWidth - 20 - 2 * Math.min(120, innerWidth * 0.09375))) < 1 && line.top >= body.top - 1 && line.bottom <= task.top && task.bottom <= plan.top && Math.abs(plan.bottom - body.bottom) < 2
+      && Math.abs(body.width - (innerWidth - 20 - 2 * 73.5 * Math.min(1.4,Math.max(0.62,Math.min(innerWidth*0.000694,innerHeight*0.00111))))) < 1 && line.top >= body.top - 1 && line.bottom <= task.top && task.bottom <= plan.top && Math.abs(plan.bottom - body.bottom) < 2
       // on big screens the bar is zoomed (Segment 5's --uz): its 6 px edge is reported in the bar's own pixels
       && cs.backgroundColor === 'rgb(255, 255, 255)' && Math.round(parseFloat(cs.borderLeftWidth) * (document.querySelector('.g3-board').currentCSSZoom || 1)) === 6 && !!document.querySelector('.g3-board [data-lk-instr]')
       && !!document.querySelector('.lk-mute') && !!document.querySelector('.lk-fs');
@@ -238,7 +238,9 @@ async function wrongTurn(page, dir, words, backX, backZ, label, facesAfter = 'N'
   check('the door sound plays once', (await st(page)).sounds.doors === 1, String((await st(page)).sounds.doors));
   await until(page, () => !document.querySelector('.continue').hidden, null, 20000);
   check('end pictures are shown', await page.evaluate(() => !document.querySelector('.end').hidden && document.querySelector('.end-2').naturalWidth > 0 && getComputedStyle(document.querySelector('.end-2')).opacity === '1'));
-  check('end card title', await page.evaluate(() => document.querySelector('.endcard .title').textContent === 'Registration Room Found!'));
+  check('end card title', await page.evaluate(() => document.querySelector('.endcard .title').textContent === 'Segment 3 complete!'));
+  // 22 December 2026: the pictures were cut top and bottom (cover); now whole, the space beside them the same picture blurred
+  check('the end pictures show whole (nothing cut), the space beside them filled', await page.evaluate(() => [...document.querySelectorAll('.end > img')].every((i) => { const cs = getComputedStyle(i); const r = i.getBoundingClientRect(); return cs.objectFit === 'contain' && (r.width / r.height <= 16 / 9 + 0.01 || /glow\.webp/.test(cs.backgroundImage)); })));
   check('"Continue" has the keyboard focus', await page.evaluate(() => document.activeElement === document.querySelector('.continue')));
   check('the end pictures take the whole width (no moves card)', await page.evaluate(() => document.querySelector('.g3').classList.contains('is-ending') && getComputedStyle(document.querySelector('.g3-moves')).display === 'none'));
   check('all seven dots are done', await page.evaluate(() => [...document.querySelectorAll('.lk-dots li')].every((d) => d.classList.contains('is-done'))));

@@ -60,7 +60,7 @@ const HINTS = [
 
 // ── Words ──────────────────────────────────────────────────────────────
 const LINES = {
-  'intro': ['narrator', 'Follow the Senior’s directions and help Ananya reach Room 12.'],
+  'intro': ['narrator', 'Once again, listen carefully to the senior’s directions and follow them to help Ananya reach Room 12.'],
   'directions': ['senior', 'Go straight. Take the second left. Then take the first right. Look for Room 12.'],
   // how to walk her, after the directions (scripts/make-stage3-audio.mjs, make-word-times.mjs)
   'controls': ['narrator', 'Now guide Ananya. Press and hold an arrow to walk her that way. On a keyboard, use the arrow keys.'],
@@ -81,7 +81,7 @@ const LINES = {
   'no-room-2': ['narrator', 'That’s Room 2. Look for Room 12.'],
   'no-room-14': ['narrator', 'That’s Room 14. Look for Room 12.'],
   'done-ananya': ['ananya', 'Here it is! Room 12.'],
-  'done-narrator': ['narrator', 'Well done! You listened carefully and followed the directions correctly.'],
+  'done-narrator': ['narrator', 'Well done! You listened carefully, understood the instructions and followed the directions in the correct order.'],
 };
 const TRANSCRIPT = 'Transcript (audio is not available on this device): ' + LINES.directions[1];
 

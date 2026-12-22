@@ -11,6 +11,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cuesFromLetters } from './lib/letter-cues.mjs';
 import { CLIPS, INTRO_PARTS } from '../src/data/content.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,36 +32,6 @@ const ids = Object.keys(CLIPS).filter((id) => CLIPS[id].speaker === 'Narrator' &
 const rhubarb = process.env.RHUBARB || 'rhubarb';
 const haveRhubarb = spawnSync(rhubarb, ['--version']).status === 0;
 
-// Rhubarb's mouth shapes, chosen from the letter being spoken.
-const SHAPE = { a: 'D', e: 'C', i: 'B', o: 'E', u: 'F', w: 'F', q: 'F', m: 'A', b: 'A', p: 'A', f: 'G', v: 'G', l: 'H' };
-function cuesFromLetters(a, offset, mp3, id) {
-  const duration = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3]).toString());
-  const cues = [];
-  const push = (start, end, value) => {
-    const last = cues[cues.length - 1];
-    if (end - start < 0.001) return;
-    if (last && last.value === value) last.end = end;
-    else if (last && last.value !== 'X' && value !== 'X' && last.end - last.start < 0.07) last.end = end; // let each shape show for a moment before changing
-    else cues.push({ start, end, value });
-  };
-  let t = 0;
-  a.characters.forEach((ch, k) => {
-    if (!/[a-z]/i.test(ch)) return;
-    const start = a.character_start_times_seconds[k] + offset;
-    const end = a.character_end_times_seconds[k] + offset;
-    if (start - t >= 0.15 || !cues.length) push(t, start, 'X'); // a real pause, or before the first word: mouth closed
-    else if (cues.length) cues[cues.length - 1].end = start;
-    push(Math.max(t, start), end, SHAPE[ch.toLowerCase()] || 'B');
-    t = end;
-  });
-  push(t, duration, 'X');
-  const round = (n) => Math.round(n * 100) / 100;
-  return {
-    metadata: { soundFile: `${id}.mp3`, duration: round(duration), generator: 'letter timings from ElevenLabs (Rhubarb not installed)' },
-    mouthCues: cues.map((c) => ({ start: round(c.start), end: round(c.end), value: c.value })),
-  };
-}
-
 const ff = (a) => execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a]);
 const meanVolume = (file) =>
   Number(/mean_volume: ([-0-9.]+) dB/.exec(spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString())[1]);
@@ -68,10 +39,14 @@ const meanVolume = (file) =>
 // The opening is ONE spoken passage shown in four parts (INTRO_PARTS). Record
 // it as a single take and cut it in the pauses, so voice, pace and level do not
 // change from part to part. Inside the first part a short silence is added
-// after each sentence (review, 16 December 2026: "add a short pause"); the
+// after each sentence (review, 16 December 2026: "add a short pause"), and
+// after each of the phrases in the third part; the
 // pauses between the parts are the page's (INTRO_GAPS_MS).
 const JOINT = INTRO_PARTS;
 const SENTENCE_PAUSE_S = 0.45;
+// the parts with that short silence after each sentence: the first, and the
+// phrases (one at a time in the dialogue box; script of 21 December 2026)
+const PAUSED = ['intro-1', 'intro-3'];
 const fixedGain = {};
 if (ids.some((id) => JOINT.includes(id))) {
   const full = join(RAW, 'narrator-intro4-full.mp3');
@@ -116,13 +91,25 @@ if (ids.some((id) => JOINT.includes(id))) {
     const to = cuts[k + 1];
     const piece = (a0, b0, file) => ff(['-i', wavFull, '-ss', a0.toFixed(3), ...(Number.isFinite(b0) ? ['-to', b0.toFixed(3)] : []), file]);
     const dest = join(RAW, `narrator-${id}.wav`);
-    if (k === 0) {
-      // sentence by sentence, with a short silence between them
+    // this part's letter timings, in its own time (for lip-sync without Rhubarb)
+    const partTiming = (pauseAfter = []) => {
+      const ks = [];
+      for (let k2 = starts[k]; k2 < starts[k] + parts[k].length; k2 += 1) ks.push(k2);
+      const shift = (k2) => pauseAfter.filter((at) => at <= k2).length * SENTENCE_PAUSE_S - from;
+      writeFileSync(join(RAW, `narrator-${id}.timing.json`), JSON.stringify({
+        characters: ks.map((k2) => a.characters[k2]),
+        character_start_times_seconds: ks.map((k2) => Math.max(0, a.character_start_times_seconds[k2] + shift(k2))),
+        character_end_times_seconds: ks.map((k2) => Math.max(0, a.character_end_times_seconds[k2] + shift(k2))),
+      }));
+    };
+    if (PAUSED.includes(id)) {
+      // sentence by sentence (or phrase by phrase), with a short silence between them
       const local = [];
       const re = /[^.!?]+[.!?]+/g;
       let m;
-      while ((m = re.exec(parts[0]))) local.push(m.index + m[0].length - m[0].trimStart().length);
+      while ((m = re.exec(parts[k]))) local.push(starts[k] + m.index + m[0].length - m[0].trimStart().length);
       const inner = local.slice(1).map((at) => cutBefore(at));
+      partTiming(local.slice(1));
       const bounds = [from, ...inner, to];
       const files = bounds.slice(0, -1).map((b, n) => {
         const f = join(RAW, `_intro-s${n}.wav`);
@@ -135,7 +122,10 @@ if (ids.some((id) => JOINT.includes(id))) {
       writeFileSync(list, files.flatMap((f, n) => (n ? [silence, f] : [f])).map((f) => `file '${f}'`).join('\n'));
       ff(['-f', 'concat', '-safe', '0', '-i', list, '-ac', '1', '-ar', '44100', dest]);
       [...files, silence, list].forEach((f) => rmSync(f, { force: true }));
-    } else piece(from, to, dest);
+    } else {
+      piece(from, to, dest);
+      partTiming();
+    }
     ff(['-i', dest, join(RAW, `narrator-${id}.mp3`)]);
     rmSync(dest, { force: true });
     fixedGain[id] = gain; // one gain for every part

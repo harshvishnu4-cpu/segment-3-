@@ -32,7 +32,7 @@ export const MIC_TEXT = {
   idle: 'Tap the mic and say it. No mic? Say it aloud, then tap Done.',
   requesting: 'Allow the microphone to record…',
   recording: 'Recording… tap to stop.',
-  recorded: 'Nice! Kept on this device only. The Senior answers next.',
+  recorded: 'Nice! The Senior answers next.',
   denied: 'The microphone is off. Say it out loud, then tap Done.',
   unsupported: 'No microphone here. Say it out loud, then tap Done.',
   error: 'The microphone did not work. Say it out loud, then tap Done.',
@@ -41,18 +41,19 @@ export const MIC_TEXT = {
 // here behind the launch cover (review, 16 December 2026: Stage 3 used to start
 // straight after the story).
 export const HANDOFF = {
-  title: 'Well done!',
+  title: 'Stage 2 complete!',
   text: 'You finished The Senior’s Directions. Next, help Ananya follow the directions to reach Registration, Room 12.',
   next: 'Next: Find Room 12',
 };
 
-// clip id -> speaker and the full subtitle (Part A and Part B use timed captions instead)
+// clip id -> speaker and the full subtitle (Part A and Part B use timed captions instead).
+// The opening's first sentence and the closing: script of 21 December 2026.
 export const LINES = {
-  intro: { who: 'Narrator', text: 'Ananya asks a senior where she needs to go for registration and what time it starts.' },
+  intro: { who: 'Narrator', text: 'It’s obvious that guessing might not be a wrong approach, but it is always better to reconfirm to be sure. Ananya asks a senior where she needs to go for registration and what time it starts.' },
   guess: { who: 'Narrator', text: FEEDBACK.guess },
   ask: { who: 'Narrator', text: FEEDBACK.ask },
   'ananya-ask': { who: 'Ananya', text: PHRASE },
-  closing: { who: 'Narrator', text: 'Ananya asked, and now she knows the way.' },
+  closing: { who: 'Narrator', text: 'Ananya asked again and confirmed the directions in her own words. Now she knows where to go. Can you help her reach the registration room by following the directions?' },
   next: { who: 'Narrator', text: 'Now, help Ananya follow the directions to reach Registration, Room 12.' },
 };
 export const NARRATOR_CLIPS = ['intro', 'guess', 'ask', 'closing', 'next'];

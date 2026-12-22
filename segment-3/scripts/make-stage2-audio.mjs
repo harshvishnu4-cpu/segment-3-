@@ -2,7 +2,12 @@
 // version mixed locally, lip-sync cues for the narrator, and the times at
 // which the senior's three gestures should appear.
 //
-//   RHUBARB=/path/to/rhubarb node scripts/make-stage2-audio.mjs [--force] [--mix]
+//   RHUBARB=/path/to/rhubarb node scripts/make-stage2-audio.mjs [--force] [--mix] [line ids...]
+//
+// Line ids (e.g. intro closing) limit the work to those lines (with --force, only
+// they are recorded again). The narrator's lines are recorded with ElevenLabs'
+// letter timings; without Rhubarb her lip-sync is built from them
+// (lib/letter-cues.mjs), and a line without them keeps the cues it has.
 //
 // Needs ELEVENLABS_API_KEY in .env and ffmpeg. Output: src/assets/audio/stage2.
 //
@@ -14,6 +19,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cuesFromLetters } from './lib/letter-cues.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = join(root, 'assets-source/audio/stage2');
@@ -24,6 +30,8 @@ const KEY = /^ELEVENLABS_API_KEY=(.+)$/m.exec(readFileSync(join(root, '.env'), '
 if (!KEY) throw new Error('ELEVENLABS_API_KEY is missing from .env');
 const force = process.argv.includes('--force');
 const mixOnly = process.argv.includes('--mix');
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const picked = (id) => !only.length || only.includes(id);
 const rhubarb = process.env.RHUBARB || 'rhubarb';
 const haveRhubarb = spawnSync(rhubarb, ['--version']).status === 0;
 
@@ -35,13 +43,13 @@ const VOICES = {
 // Lines from STAGE2-BUILD.md. The source repeats Part A's first sentence; the
 // review of 16 December 2026 asked for it to be said once.
 export const LINES = {
-  intro: { voice: 'narrator', speed: 0.95, text: 'Ananya asks a senior where she needs to go for registration and what time it starts.' },
+  intro: { voice: 'narrator', speed: 0.95, text: 'It’s obvious that guessing might not be a wrong approach, but it is always better to reconfirm to be sure. Ananya asks a senior where she needs to go for registration and what time it starts.' },
   'senior-fast': { voice: 'senior', speed: 1.2, timestamps: true, text: "Registration starts at 10 o'clock. It's in Room 12. Go straight, then take the second left and first right." },
   guess: { voice: 'narrator', speed: 0.95, text: 'That didn’t work. Try asking.' },
   ask: { voice: 'narrator', speed: 0.95, text: 'Just like you practised. Asking works.' },
   'ananya-ask': { voice: 'ananya', speed: 0.95, text: 'Sorry, could you say that again?' },
   'senior-clear': { voice: 'senior', speed: 0.85, timestamps: true, text: 'Registration is in Room 12. Go straight, then take the second left and first right.' },
-  closing: { voice: 'narrator', speed: 0.95, text: 'Ananya asked, and now she knows the way.' },
+  closing: { voice: 'narrator', speed: 0.95, text: 'Ananya asked again and confirmed the directions in her own words. Now she knows where to go. Can you help her reach the registration room by following the directions?' },
   next: { voice: 'narrator', speed: 0.95, text: 'Now, help Ananya follow the directions to reach Registration, Room 12.' },
 };
 
@@ -53,23 +61,25 @@ const MP3 = ['-ac', '1', '-ar', '44100', '-b:a', '128k'];
 
 if (!mixOnly) {
   for (const [id, line] of Object.entries(LINES)) {
+    if (!picked(id)) continue;
     const haveTiming = !line.timestamps || existsSync(join(RAW, `${id}.timing.json`));
     if (existsSync(raw(id)) && haveTiming && !force) continue;
     const voice = VOICES[line.voice];
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice.id}${line.timestamps ? '/with-timestamps' : ''}?output_format=mp3_44100_128`, {
+    const stamps = line.timestamps || line.voice === 'narrator'; // the narrator's: for lip-sync without Rhubarb
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice.id}${stamps ? '/with-timestamps' : ''}?output_format=mp3_44100_128`, {
       method: 'POST',
       headers: { 'xi-api-key': KEY, 'content-type': 'application/json' },
       body: JSON.stringify({ text: line.text.replace(/’/g, "'"), model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.5, similarity_boost: 0.8, style: 0.15, speed: line.speed } }),
     });
     if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
-    if (line.timestamps) {
+    if (stamps) {
       const data = await res.json();
       writeFileSync(raw(id), Buffer.from(data.audio_base64, 'base64'));
       writeFileSync(join(RAW, `${id}.timing.json`), JSON.stringify(data.alignment));
     } else writeFileSync(raw(id), Buffer.from(await res.arrayBuffer()));
     console.log(`voice ${id} (${voice.name})`);
   }
-  if (!existsSync(raw('amb-corridor')) || force) {
+  if (!existsSync(raw('amb-corridor')) || (force && !only.length)) {
     try {
       const res = await fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128', {
         method: 'POST',
@@ -85,7 +95,7 @@ if (!mixOnly) {
   }
 }
 
-if (!mixOnly && (!existsSync(raw('sfx-bell')) || force)) {
+if (!mixOnly && (!existsSync(raw('sfx-bell')) || (force && !only.length))) {
   try {
     const res = await fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128', {
       method: 'POST',
@@ -109,16 +119,21 @@ function level(id, target = -18, lead = 120, tail = 0.2) {
   rmSync(tmp, { force: true });
 }
 const VIDEO_LINES = ['senior-fast', 'senior-clear', 'ananya-ask']; // now in the scene videos
-for (const id of Object.keys(LINES)) if (!VIDEO_LINES.includes(id)) level(id);
+for (const id of Object.keys(LINES)) if (!VIDEO_LINES.includes(id) && picked(id)) level(id);
 
 // (Part A's fast mix and the times of the Senior's words: make-scene-videos.mjs.)
 
 // ---- narrator lip-sync cues, timed against the final files ----
 for (const [id, line] of Object.entries(LINES)) {
-  if (line.voice !== 'narrator') continue;
+  if (line.voice !== 'narrator' || !picked(id)) continue;
   const json = join(OUT, `${id}.json`);
   if (!haveRhubarb) {
-    rmSync(json, { force: true });
+    const timing = join(RAW, `${id}.timing.json`);
+    if (existsSync(timing)) {
+      const d = cuesFromLetters(JSON.parse(readFileSync(timing, 'utf8')), 0.12, join(OUT, `${id}.mp3`), id); // 0.12: level()'s lead
+      writeFileSync(json, `${JSON.stringify(d, null, 2)}\n`);
+      console.log(`  ${id}: ${d.mouthCues.length} cues from letter timings`);
+    }
     continue;
   }
   const wav = join(RAW, `_cue-${id}.wav`);
@@ -130,5 +145,5 @@ for (const [id, line] of Object.entries(LINES)) {
   rmSync(wav, { force: true });
   rmSync(dialog, { force: true });
 }
-console.log(haveRhubarb ? 'narrator cues written' : 'Rhubarb not found: narrator mouth will follow volume');
-for (const id of Object.keys(LINES)) if (!VIDEO_LINES.includes(id)) console.log(`  ${id}.mp3  ${probe(join(OUT, `${id}.mp3`)).toFixed(2)} s`);
+console.log(haveRhubarb ? 'narrator cues written' : 'Rhubarb not found: narrator cues from letter timings where there are some');
+for (const id of Object.keys(LINES)) if (!VIDEO_LINES.includes(id) && picked(id)) console.log(`  ${id}.mp3  ${probe(join(OUT, `${id}.mp3`)).toFixed(2)} s`);

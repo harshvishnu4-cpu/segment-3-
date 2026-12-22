@@ -10,7 +10,7 @@
 // bottom-right corner (under the game, on phones).
 
 import { gsap as GSAP } from '../../lib/gsap.min.js';
-import { createLesson, readTime } from '../../../shared/lesson/lesson.js';
+import { createLesson, readTime, popPose } from '../../../shared/lesson/lesson.js';
 
 const ART = new URL('../assets/art/stage3/', import.meta.url);
 const gsap = () => GSAP;
@@ -67,10 +67,11 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
             <div class="end-fallback"></div>
             <img class="end-1" alt="Ananya walks into the registration office, smiling, holding her folder. A staff member at the desk greets her.">
             <img class="end-2" alt="Ananya hands her registration form to the staff member at the desk.">
-            <div class="endcard">
-              <div class="endstars" role="img" aria-label="3 of 3 stars">${ICON.star.repeat(3)}</div>
-              <h2 class="title">Registration Room Found!</h2>
-              <button class="lk-btn continue" type="button" hidden><span>Continue</span>${ICON.play}</button>
+            <div class="endcard lk-pop" role="status" hidden>
+              <img class="lk-pop__sw" src="${popPose('excited')}" alt="" width="200" height="200">
+              <h2 class="title lk-pop__title">Segment 3 complete!</h2>
+              <p class="lk-pop__text">Ananya found Room 12. You can ask again when you miss something, then follow the directions in order.</p>
+              <div class="lk-pop__actions"><button class="lk-btn continue" type="button" hidden><span>Continue</span>${ICON.play}</button></div>
             </div>
           </div>
           <div class="no3d" hidden>This game needs 3D graphics, which this device or browser has turned off.</div>
@@ -106,7 +107,6 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
     no3d: $('.no3d'), live: stage.querySelector('.sr-only'),
     signLayer: $('.layer.signs'), boardLayer: $('.layer.boards'),
   };
-  el.endcard.querySelectorAll('.star').forEach((s) => s.classList.add('is-on'));
   const padBtn = Object.fromEntries([...el.pad.querySelectorAll('.pad-btn')].map((b) => [b.dataset.key, b]));
 
   // Landmark signs and room boards are page elements placed over the map each frame.
@@ -241,6 +241,7 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
       if (step === 1) {
         el.wrap.classList.add('is-ending'); // the moves card goes; the pictures take the whole width
         el.end.hidden = false;
+        el.endcard.hidden = true; // the pop-up comes after the pictures and her words
         el.cont.hidden = true;
         gsap().set([el.end1, el.end2, el.endFallback], { opacity: 0 });
         const target = el.end1.dataset.failed ? el.endFallback : el.end1;
@@ -250,7 +251,8 @@ export function createUI(root, { rooms, signs, reduced, coarse, lessonOptions })
         await gsap().to(el.end2, { opacity: 1, duration: d, ease: 'power1.out' });
       }
     },
-    showContinue() { el.cont.hidden = false; el.cont.focus({ preventScroll: true }); },
+    // "Segment 3 complete!": the Figma pop-up card (Swiftee excited) over the last picture
+    showContinue() { el.endcard.hidden = false; el.cont.hidden = false; el.cont.focus({ preventScroll: true }); },
     hideEnd() {
       el.wrap.classList.remove('is-ending');
       el.end.hidden = true;

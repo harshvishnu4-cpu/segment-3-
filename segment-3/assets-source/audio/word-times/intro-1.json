@@ -1,187 +1,87 @@
 [
  {
-  "text": "Every",
-  "start": 0.22,
-  "end": 0.52
+  "text": "In",
+  "start": 0.2,
+  "end": 0.28
  },
  {
-  "text": "day,",
-  "start": 0.64,
-  "end": 0.9
+  "text": "our",
+  "start": 0.32,
+  "end": 0.48
  },
  {
-  "text": "people",
-  "start": 1.02,
-  "end": 1.3
+  "text": "everyday",
+  "start": 0.54,
+  "end": 0.96
  },
  {
-  "text": "give",
-  "start": 1.38,
-  "end": 1.52
- },
- {
-  "text": "us",
-  "start": 1.56,
-  "end": 1.66
- },
- {
-  "text": "information.",
-  "start": 1.72,
-  "end": 2.48
- },
- {
-  "text": "Sometimes",
-  "start": 3.42,
-  "end": 3.98
+  "text": "lives,",
+  "start": 1.04,
+  "end": 1.5
  },
  {
   "text": "we",
-  "start": 4.04,
-  "end": 4.16
+  "start": 1.84,
+  "end": 1.96
  },
  {
-  "text": "miss",
-  "start": 4.32,
-  "end": 4.54
+  "text": "often",
+  "start": 2.06,
+  "end": 2.4
  },
  {
-  "text": "information",
-  "start": 4.6,
-  "end": 5.32
+  "text": "face",
+  "start": 2.52,
+  "end": 2.74
  },
  {
-  "text": "because",
-  "start": 5.36,
-  "end": 5.64
+  "text": "situations",
+  "start": 2.8,
+  "end": 3.58
  },
  {
-  "text": "they",
-  "start": 5.7,
-  "end": 5.84
- },
- {
-  "text": "speak",
-  "start": 5.98,
-  "end": 6.24
- },
- {
-  "text": "fast.",
-  "start": 6.34,
-  "end": 6.84
- },
- {
-  "text": "Sometimes",
-  "start": 7.3,
-  "end": 7.86
- },
- {
-  "text": "it",
-  "start": 7.92,
-  "end": 7.98
- },
- {
-  "text": "is",
-  "start": 8.039,
-  "end": 8.16
- },
- {
-  "text": "noisy.",
-  "start": 8.24,
-  "end": 8.8
- },
- {
-  "text": "Sometimes",
-  "start": 9.3,
-  "end": 9.86
+  "text": "where",
+  "start": 3.62,
+  "end": 3.74
  },
  {
   "text": "we",
-  "start": 9.92,
-  "end": 10.02
+  "start": 3.78,
+  "end": 3.9
  },
  {
-  "text": "do",
-  "start": 10.06,
-  "end": 10.16
- },
- {
-  "text": "not",
-  "start": 10.2,
-  "end": 10.36
- },
- {
-  "text": "understand.",
-  "start": 10.42,
-  "end": 11.2
- },
- {
-  "text": "When",
-  "start": 12.26,
-  "end": 12.38
- },
- {
-  "text": "you",
-  "start": 12.42,
-  "end": 12.5
- },
- {
-  "text": "do",
-  "start": 12.54,
-  "end": 12.64
- },
- {
-  "text": "not",
-  "start": 12.68,
-  "end": 12.9
- },
- {
-  "text": "catch",
-  "start": 12.98,
-  "end": 13.28
- },
- {
-  "text": "it,",
-  "start": 13.36,
-  "end": 13.52
- },
- {
-  "text": "guessing",
-  "start": 13.92,
-  "end": 14.34
- },
- {
-  "text": "can",
-  "start": 14.4,
-  "end": 14.54
- },
- {
-  "text": "take",
-  "start": 14.62,
-  "end": 14.82
- },
- {
-  "text": "you",
-  "start": 14.84,
-  "end": 14.92
+  "text": "struggle",
+  "start": 3.96,
+  "end": 4.3
  },
  {
   "text": "to",
-  "start": 14.98,
-  "end": 15.04
+  "start": 4.34,
+  "end": 4.44
  },
  {
-  "text": "the",
-  "start": 15.1,
-  "end": 15.18
+  "text": "understand",
+  "start": 4.5,
+  "end": 5.1
  },
  {
-  "text": "wrong",
-  "start": 15.22,
-  "end": 15.48
+  "text": "what",
+  "start": 5.16,
+  "end": 5.3
  },
  {
-  "text": "place.",
-  "start": 15.56,
-  "end": 16.02
+  "text": "others",
+  "start": 5.38,
+  "end": 5.64
+ },
+ {
+  "text": "are",
+  "start": 5.68,
+  "end": 5.8
+ },
+ {
+  "text": "saying.",
+  "start": 5.86,
+  "end": 6.28
  }
 ]

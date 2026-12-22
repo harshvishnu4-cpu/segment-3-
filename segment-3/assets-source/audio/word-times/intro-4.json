@@ -1,37 +1,47 @@
 [
  {
   "text": "Let",
-  "start": 0.5,
-  "end": 0.64
+  "start": 0.4,
+  "end": 0.52
  },
  {
   "text": "us",
-  "start": 0.7,
-  "end": 0.8
+  "start": 0.58,
+  "end": 0.66
  },
  {
   "text": "practice",
-  "start": 0.88,
-  "end": 1.32
+  "start": 0.74,
+  "end": 1.26
  },
  {
-  "text": "until",
-  "start": 1.38,
-  "end": 1.62
+  "text": "using",
+  "start": 1.42,
+  "end": 1.68
  },
  {
-  "text": "it",
-  "start": 1.68,
-  "end": 1.76
+  "text": "this",
+  "start": 1.72,
+  "end": 1.86
  },
  {
-  "text": "comes",
-  "start": 1.82,
-  "end": 2.1
+  "text": "phrase",
+  "start": 1.9,
+  "end": 2.2
  },
  {
-  "text": "easily.",
-  "start": 2.16,
-  "end": 2.58
+  "text": "in",
+  "start": 2.24,
+  "end": 2.36
+ },
+ {
+  "text": "different",
+  "start": 2.4,
+  "end": 2.66
+ },
+ {
+  "text": "situations.",
+  "start": 2.72,
+  "end": 3.58
  }
 ]

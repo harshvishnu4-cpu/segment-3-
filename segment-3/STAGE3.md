@@ -138,7 +138,7 @@ All text uses a curly apostrophe (’).
 | Landmark signs | "Library" · "Canteen" · "Classroom Wing" · "Store Room" |
 | Room boards | "Room 2" · "Room 12" · "Room 14" |
 | No sound | "Transcript (audio is not available on this device): Go straight. Take the second left. Then take the first right. Look for Room 12." |
-| End card | "Registration Room Found!" · "Continue" |
+| End card | Pop-up card (22 Dec 2026), Swiftee excited: "Segment 3 complete!" · "Ananya found Room 12. You can ask again when you miss something, then follow the directions in order." · "Continue" |
 | No 3D | "This game needs 3D graphics, which this device or browser has turned off." |
 | For screen readers only | "Which way? Choose an arrow." · "Which way now?" · "Which room? Room 2, Room 12 or Room 14." · stars: "0 of 3 stars" to "3 of 3 stars" · arrow names: "Go straight", "Turn left", "Turn right" |
 | Picture descriptions (alt text) | "Ananya walks into the registration office, smiling, holding her folder. A staff member at the desk greets her." · "Ananya hands her registration form to the staff member at the desk." |
@@ -149,7 +149,7 @@ Each feedback line is spoken and written in the feedback bar at the same time. F
 
 | File | Voice | Words | Length | In the feedback bar |
 |---|---|---|---|---|
-| `intro.mp3` | Narrator | "Follow the Senior’s directions and help Ananya reach Room 12." | 4.5 s | The whole line, no title |
+| `intro.mp3` | Narrator | "Once again, listen carefully to the senior’s directions and follow them to help Ananya reach Room 12." (21 December 2026) | 6.5 s | The whole line, no title |
 | `directions.mp3` | Senior | "Go straight. Take the second left. Then take the first right. Look for Room 12." | 5.6 s | No (only as a transcript when there is no sound) |
 | `ok-start.mp3` | Narrator | "That’s right! Go straight." | 1.6 s | “That’s it!” + the words after the first “!” |
 | `no-start-left.mp3` | Narrator | "Not left. Go straight first." | 2.2 s | “Not quite” (or “Here it is”) + the whole line |
@@ -168,7 +168,7 @@ Each feedback line is spoken and written in the feedback bar at the same time. F
 | `no-room-2.mp3` | Narrator | "That’s Room 2. Look for Room 12." | 2.2 s | “Not quite” (or “Here it is”) + the whole line |
 | `no-room-14.mp3` | Narrator | "That’s Room 14. Look for Room 12." | 2.9 s | “Not quite” (or “Here it is”) + the whole line |
 | `done-ananya.mp3` | Ananya | "Here it is! Room 12." | 1.9 s | No |
-| `done-narrator.mp3` | Narrator | "Well done! You listened carefully and followed the directions correctly." | 5.0 s | No |
+| `done-narrator.mp3` | Narrator | "Well done! You listened carefully, understood the instructions and followed the directions in the correct order." (21 December 2026) | 6.7 s | No |
 
 Words inside the pictures (part of the art, not text): "REGISTRATION OFFICE" on a teal sign in both end pictures.
 
@@ -609,7 +609,7 @@ Two black bars across the top and bottom of the map, each 9% of its height (64 p
 
 ### 7.12 End pictures and end card
 
-- Two pictures, each filling the map's frame and cropped to cover it. The second fades in over the first.
+- Two pictures, each shown whole in the map's frame (since 22 December 2026; before, they were cropped to cover it, losing about a sixth at the top and bottom on a computer screen). Where the frame is wider than the picture, the space at its sides is the same picture blurred (`registration-1-glow.webp`, `registration-2-glow.webp`, made from the pictures with ffmpeg); where it is taller, the wall's peach above and the floor's lavender below. The second fades in over the first.
 - **Card**: 96% white, radius 20, padding 16 top / 28 sides / 20 bottom, centred, 16 above the frame's bottom, a lifted soft shadow. Three gold stars (34 px each, gap 6), the title, then **Continue** (navy, radius 14, 149 × 52, with a small play triangle after the word).
 - "Continue" is hidden until the narrator has finished. It then takes the keyboard focus.
 

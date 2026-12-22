@@ -64,7 +64,7 @@ The supplied lobby illustration is flattened. It does not contain separate chara
 ### S01 — Narrator intro (~30 seconds including scene setup)
 **Visual:** Presenter faces learner, simple background, natural open-hand gesture. Display a small 10:00 lobby/clock cue if useful.
 
-**Audio (exact):** “Ananya asks a senior where she needs to go for registration and what time it starts.”
+**Audio (exact):** “It’s obvious that guessing might not be a wrong approach, but it is always better to reconfirm to be sure. Ananya asks a senior where she needs to go for registration and what time it starts.” *(First sentence added on 21 December 2026.)*
 
 **On-screen:** “10:00 — Ananya needs to find registration.”
 
@@ -141,7 +141,7 @@ The first sentence is repeated in the source; preserve it rather than silently r
 ### S07 — Narrator closing
 **Visual:** Return to the same narrator treatment used in S01; direct eye contact, simple natural gesture.
 
-**Audio / subtitle (exact):** “Ananya asked, and now she knows the way.”
+**Audio / subtitle (exact):** “Ananya asked again and confirmed the directions in her own words. Now she knows where to go. Can you help her reach the registration room by following the directions?” *(21 December 2026; it was “Ananya asked, and now she knows the way.”)*
 
 **Behavior:** Once the narrator finishes, show an enabled Continue button that opens the Directions Activity. Allow Part B replay. Do not auto-advance beyond the closing line before the learner clicks Continue.
 *As built:* Continue and Replay Part B are the only buttons inside the story; the stage timer stops here.

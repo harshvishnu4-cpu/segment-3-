@@ -25,7 +25,7 @@
 // With reveal: true the words are not all shown at once: each appears as she
 // says it. op.words(text, times) puts up a line with the second each word
 // starts; op.followTime(() => audio.currentTime) keeps them in step.
-// op.bubble(text) shows a dialogue box beside her. zoom(target, { picture })
+// op.actions(node) puts the page's buttons under her words. op.bubble(text) shows a dialogue box beside her (op.bubble(lines, n): a list, its first n shown). zoom(target, { picture })
 // changes the picture (her own background) into the stage's scene once she has
 // gone, before it grows.
 //
@@ -246,6 +246,74 @@ export function micClock(el) {
   };
 }
 
+// The answer bar of the speaking question shows what the learner says, written
+// down as they speak (the mic's speech recognition), instead of repeating the
+// line to say (it is already in the instruction and the speech bubble).
+const SAID_HINT = {
+  listening: 'Listening…',
+  recording: 'Recording…',
+  recorded: 'Recorded.',
+  empty: 'No words caught. Try again, a little closer.',
+  noMic: 'Say it out loud.',
+};
+/**
+ * Fill the answer bar's text `el` from a MicManager: the learner's words while
+ * and after they speak (the newest, not yet settled, in grey), or a grey note.
+ * `notes` (the stage's line for each mic state: idle, requesting, recording,
+ * recorded, denied, unsupported, error) are the bar's placeholder and its notes
+ * (asked on 21 December 2026: in the bar, not under the picture); without them
+ * the bar is empty before a take. A long line keeps its newest words in view.
+ */
+export function showSaid(el, mic, notes = null) {
+  if (!el || !mic) return;
+  const { text = '', live = '', state = 'off' } = mic.words || {};
+  const status = mic.status;
+  let hint = '';
+  if ((state === 'listening' || state === 'done') && (text || live)) {
+    hint = '';
+  } else if (status === 'requesting') {
+    hint = notes?.requesting || SAID_HINT.listening;
+  } else if (status === 'recording') {
+    hint = mic.canTranscribe && state !== 'failed' ? SAID_HINT.listening : notes?.recording || SAID_HINT.recording;
+  } else if (status === 'recorded') {
+    hint = state === 'empty' ? SAID_HINT.empty : notes?.recorded || SAID_HINT.recorded;
+  } else if (status === 'denied' || status === 'unsupported' || status === 'error') {
+    hint = notes?.[status] || SAID_HINT.noMic;
+  } else if (notes?.idle) {
+    hint = notes.idle; // the placeholder: what to do
+  } else {
+    // before a take the bar is empty (the line to say is in the instruction)
+    el.classList.remove('is-hint');
+    el.replaceChildren();
+    return;
+  }
+  el.classList.toggle('is-hint', Boolean(hint));
+  if (hint) {
+    if (el.textContent !== hint) el.textContent = hint;
+    return;
+  }
+  const settled = text.split(' ').filter(Boolean);
+  const coming = live.split(' ').filter(Boolean);
+  const paint = (cut) => {
+    const a = settled.slice(Math.min(cut, settled.length));
+    const b = coming.slice(Math.max(0, cut - settled.length));
+    const parts = [document.createTextNode(`${cut ? '…' : '“'}${a.join(' ')}${a.length && b.length ? ' ' : ''}`)];
+    if (b.length) {
+      const span = document.createElement('span');
+      span.className = 'lk-ansbar__live';
+      span.textContent = b.join(' ');
+      parts.push(span);
+    }
+    if (!b.length) parts.push(document.createTextNode('”'));
+    el.replaceChildren(...parts);
+  };
+  // a line too long for the bar drops its first words, so the newest stay in view
+  const total = settled.length + coming.length;
+  let cut = 0;
+  paint(cut);
+  while (cut < total - 1 && el.scrollWidth > el.clientWidth + 1) paint(++cut);
+}
+
 /**
  * Big screens, as Segment 5: its screens are drawn for 1280 × 720 and grow
  * with the window, by the smaller of width / 1280 and height / 720 (none below
@@ -267,6 +335,60 @@ export function followScreenZoom() {
   set();
   if (!followingZoom) addEventListener('resize', set);
   followingZoom = true;
+}
+
+// Segment 5's look on big screens (the Communication design, 22 December 2026).
+// The progress bar sits in the middle of the header but never runs into the
+// title, the Learn / Practise label or the buttons (a long title such as
+// Stage 2's would): it gets the room either side of the middle allows
+// (--lk-dots-room). On the question and say-it screens the question bar is as
+// wide as the picture under it (--lk-picw), which is the biggest 16:9 box that
+// fits, so it can be narrower than the content. The narrator's layer starts
+// at the header's foot (--lk-bar-foot), so nothing of the scene shows above it.
+function followHeaderAndPicture(app, panel, body) {
+  if (typeof ResizeObserver === 'undefined') return;
+  const bar = app.querySelector('.lk-bar');
+  const tools = app.querySelector('.lk-tools');
+  const left = ['.lk-back', '.lk-icon', '.lk-title', '.lk-mode'].map((s) => app.querySelector(s)).filter(Boolean);
+  const shown = (n) => n.getClientRects().length > 0;
+  let raf = 0;
+  const fit = () => {
+    raf = 0;
+    const b = bar.getBoundingClientRect();
+    if (b.width) {
+      const cd = parseFloat(getComputedStyle(panel).getPropertyValue('--cd')) || 1;
+      let l = b.left;
+      let r = b.right;
+      for (const n of left) if (shown(n)) l = Math.max(l, n.getBoundingClientRect().right);
+      for (const n of tools.children) if (shown(n)) r = Math.min(r, n.getBoundingClientRect().left);
+      const mid = b.left + b.width / 2;
+      const room = Math.floor(2 * (Math.min(mid - l, r - mid) - 24 * cd));
+      bar.style.setProperty('--lk-dots-room', (room < 48 ? 0 : room) + 'px');
+      // the narrator's layer (.lk-open, in the panel) starts at the header's foot
+      panel.style.setProperty('--lk-bar-foot', Math.ceil(b.bottom - panel.getBoundingClientRect().top) + 'px');
+    }
+    const pic = body.querySelector(':scope > :is([data-layout="question"], [data-layout="speak"]) > .lk-pic');
+    const w = pic && shown(pic) ? parseFloat(getComputedStyle(pic).width) : 0;
+    if (w) panel.style.setProperty('--lk-picw', w + 'px');
+    else panel.style.removeProperty('--lk-picw');
+  };
+  const queue = () => {
+    if (!raf) raf = requestAnimationFrame(fit);
+  };
+  const ro = new ResizeObserver(queue);
+  for (const n of [bar, tools, body, ...left]) ro.observe(n);
+  const watchPics = () => {
+    body.querySelectorAll('.lk-pic').forEach((p) => ro.observe(p));
+    queue();
+  };
+  new MutationObserver(watchPics).observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-layout', 'hidden'] });
+  watchPics();
+}
+
+// Swiftee's pictures for the pop-up card (Figma "Pop-up card", 22 December 2026)
+export const POP_POSES = ['paused', 'time-up', 'proud', 'excited'];
+export function popPose(pose) {
+  return new URL(`./swiftee/popup-${POP_POSES.includes(pose) ? pose : 'proud'}.webp`, import.meta.url).href;
 }
 
 export function createLesson(app, opts = {}) {
@@ -346,6 +468,7 @@ export function createLesson(app, opts = {}) {
   if (formats) app.append(el.fb);
   // seg5: sound on / off (bottom left); the previous and next part (bottom right)
   if (seg5) {
+    followHeaderAndPicture(app, el.panel, el.body);
     app.insertAdjacentHTML('beforeend', `
       <button class="lk-fab lk-mute" type="button" aria-pressed="false">${LK_ICON.soundOn}${LK_ICON.soundOff}</button>
       ${stepsBack || stepsNext ? `<div class="lk-partnav"><button class="lk-fab lk-prev" type="button" aria-label="Previous part">${LK_ICON.back}</button><button class="lk-fab lk-next" type="button" aria-label="Next part">${LK_ICON.next}</button></div>` : ''}`);
@@ -477,14 +600,17 @@ export function createLesson(app, opts = {}) {
 
   // ---------- pop-ups ----------
   let lastFocus = null;
-  function modal({ icon = 'pause', title: t, text = '', actions = [] }) {
+  // The pop-up card (Figma "Pop-up card"): Swiftee's pose, the title, a line, the buttons.
+  // pose: 'paused', 'time-up', 'proud' (a stage done) or 'excited' (the segment done).
+  function modal({ pose, icon = 'pause', title: t, text = '', actions = [] }) {
     lastFocus = document.activeElement;
+    const p = pose || (icon === 'clock' ? 'time-up' : 'paused');
     el.modal.hidden = false;
-    el.modal.innerHTML = `<div class="lk-modal__card" role="dialog" aria-modal="true" aria-labelledby="lk-modal-title">
-        <span class="lk-modal__icon${icon === 'clock' ? ' is-time' : ''}">${LK_ICON[icon] || ''}</span>
-        <h2 class="lk-modal__title" id="lk-modal-title">${esc(t)}</h2>
-        ${text ? `<p class="lk-modal__text">${esc(text)}</p>` : ''}
-        ${actions.map((a, i) => (a.href ? `<a class="lk-btn${a.primary ? '' : ' lk-btn--ghost'}" href="${esc(a.href)}">${esc(a.label)}</a>` : `<button class="lk-btn${a.primary ? '' : ' lk-btn--ghost'}" type="button" data-i="${i}">${esc(a.label)}</button>`)).join('')}
+    el.modal.innerHTML = `<div class="lk-modal__card lk-pop" role="dialog" aria-modal="true" aria-labelledby="lk-modal-title">
+        <img class="lk-pop__sw" src="${popPose(p)}" alt="" width="200" height="200">
+        <h2 class="lk-modal__title lk-pop__title" id="lk-modal-title">${esc(t)}</h2>
+        ${text ? `<p class="lk-modal__text lk-pop__text">${esc(text)}</p>` : ''}
+        <div class="lk-pop__actions">${actions.map((a, i) => (a.href ? `<a class="lk-btn${a.primary ? '' : ' lk-btn--ghost'}" href="${esc(a.href)}">${esc(a.label)}</a>` : `<button class="lk-btn${a.primary ? '' : ' lk-btn--ghost'}" type="button" data-i="${i}">${esc(a.label)}</button>`)).join('')}</div>
       </div>`;
     el.modal.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => actions[Number(b.dataset.i)].onClick?.()));
     el.modal.querySelector('.lk-btn')?.focus({ preventScroll: true });
@@ -509,7 +635,7 @@ export function createLesson(app, opts = {}) {
     const actions = [{ label: 'Resume', primary: true, onClick: resume }];
     if (opts.onRestart) actions.push({ label: 'Start again', onClick: () => restart(opts.onRestart) });
     actions.push({ label: backLabel, href: backUrl });
-    modal({ icon: 'pause', title: 'Paused', text: 'Take your time. The timer has stopped.', actions });
+    modal({ pose: 'paused', title: 'Paused', text: 'Take a break. Your place is kept.', actions });
   }
   function resume() {
     if (!paused) return;
@@ -541,9 +667,9 @@ export function createLesson(app, opts = {}) {
     cancelWaits();
     cb('onPause');
     modal({
-      icon: 'clock',
+      pose: 'time-up',
       title: 'Time is up',
-      text: 'Let’s start this stage again from the beginning.',
+      text: 'Let’s try this one again.',
       actions: [{ label: 'Start again', primary: true, onClick: () => restart(() => cb('onTimeUp')) }],
     });
   }
@@ -647,11 +773,12 @@ export function createLesson(app, opts = {}) {
       const again = el.fb.dataset.kind === k && el.fb.dataset.tone === kind;
       el.fb.dataset.kind = k;
       el.fb.dataset.tone = kind;
-      // good: a white disc with a tick; not quite / here it is: Swiftee reading; info (Hint): a bulb
-      el.fb.querySelector('.lk-fb__icon').innerHTML = kind === 'good' ? `<i class="lk-badge">${LK_ICON.tick}</i>` : kind === 'info' ? `<i class="lk-badge">${LK_ICON.bulb}</i>` : '';
-      const mascot = k === 'fix';
+      // right, not quite, here it is: Swiftee reading on the panel's left edge (the
+      // Communication design's feedback panel, 22 December 2026); info (Hint): a bulb
+      el.fb.querySelector('.lk-fb__icon').innerHTML = kind === 'info' ? `<i class="lk-badge">${LK_ICON.bulb}</i>` : '';
+      const mascot = k === 'fix' || k === 'good';
       el.fb.classList.toggle('has-sw', mascot);
-      if (mascot) import('./swiftee.js').then(({ swiftee }) => el.fb.dataset.kind === 'fix' && swiftee(el.sw, 'reading')).catch(() => {});
+      if (mascot) import('./swiftee.js').then(({ swiftee }) => el.fb.classList.contains('has-sw') && swiftee(el.sw, 'reading')).catch(() => {});
       const head = title ?? TITLES[kind] ?? '';
       const t = el.fb.querySelector('.lk-fb__text');
       fbSay?.stop();
@@ -788,6 +915,7 @@ export function createLesson(app, opts = {}) {
     const wordsEl = box.querySelector('.lk-open__words');
     const btn = box.querySelector('.lk-start');
     let home = null; // where the narrator came from, to put her back
+    let acts = null; // { node, parent, next }: the page's buttons under her words (actions())
     let spans = [];
     let total = 0;
     let raf = 0;
@@ -951,13 +1079,33 @@ export function createLesson(app, opts = {}) {
       };
       step();
     }
-    /** A dialogue box over the picture, beside her (null: none). */
-    function bubble(t) {
-      bubbleEl.querySelector('p').textContent = t || '';
-      if (!t) {
+    /**
+     * A dialogue box over the picture, beside her (null: none). Given a list,
+     * one line each; only the first `shown` lines (all if not given), so the box
+     * grows a line at a time as she says them.
+     */
+    function bubble(t, shown) {
+      const lines = Array.isArray(t) ? t : t ? [t] : [];
+      if (!lines.length) {
+        bubbleEl.replaceChildren(document.createElement('p'));
         bubbleEl.hidden = true;
+        bubbleEl.classList.remove('is-list');
         return;
       }
+      const ps = bubbleEl.querySelectorAll('p');
+      const same = ps.length === lines.length && lines.every((l, i) => ps[i].textContent === l);
+      if (!same) {
+        bubbleEl.replaceChildren(...lines.map((l) => Object.assign(document.createElement('p'), { textContent: l })));
+      }
+      bubbleEl.classList.toggle('is-list', lines.length > 1);
+      const n = shown ?? lines.length;
+      bubbleEl.querySelectorAll('p').forEach((p, i) => {
+        const was = !p.classList.contains('is-later');
+        p.classList.toggle('is-later', i >= n);
+        if (i < n && !was && !bubbleEl.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          p.animate?.([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+        }
+      });
       if (bubbleEl.hidden) {
         bubbleEl.hidden = false;
         if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -979,8 +1127,25 @@ export function createLesson(app, opts = {}) {
       requestAnimationFrame(() => btn.isConnected && btn.focus({ preventScroll: true }));
     } else started();
 
+    /**
+     * The page's own buttons (e.g. Continue) under her words, while she is on
+     * screen; null puts them back where they came from. close() puts them back too.
+     */
+    function actions(node) {
+      if (acts && acts.node !== node) {
+        acts.node.classList.remove('lk-open__actions');
+        if (acts.parent) acts.parent.insertBefore(acts.node, acts.next && acts.next.parentNode === acts.parent ? acts.next : null);
+        acts = null;
+      }
+      if (!node || closed || acts) return;
+      acts = { node, parent: node.parentNode, next: node.nextSibling };
+      node.classList.add('lk-open__actions');
+      main.append(node);
+    }
+
     function close() {
       if (closed) return;
+      actions(null);
       closed = true;
       cancelAnimationFrame(raf);
       sizer?.disconnect();
@@ -1125,7 +1290,7 @@ export function createLesson(app, opts = {}) {
       close();
     }
 
-    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, followTime, showAll, bubble, showPicture, release, zoom, close, setPicture, get open() { return !closed; } };
+    const api = { el: box, picture: pic, startButton: btn, started: startedP, words, follow, followTime, showAll, bubble, actions, showPicture, release, zoom, close, setPicture, get open() { return !closed; } };
     openNow = api;
     return api;
   }

@@ -1,6 +1,8 @@
 // Stage 3 (Help Ananya Find Room 12): every voice clip, from ElevenLabs.
 // These are AI voices standing in for approved voiceover.
-//   node scripts/make-stage3-audio.mjs [--force]
+//   node scripts/make-stage3-audio.mjs [--force] [line ids...]
+// Line ids (e.g. intro done-narrator) limit the work to those lines; with
+// --force, only they are recorded again.
 // Needs ELEVENLABS_API_KEY in .env and ffmpeg. Output: src/assets/audio/stage3 (64 kbps mono).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,9 +21,10 @@ const VOICES = {
   senior: 'a9paacvZxTlkONiCPzfC', // Dev Shah, the senior in Stage 2
   ananya: '8GP6ihnH7Itwx8V1VRX4', // Saavi, Ananya in Stage 2
 };
-// [voice, text] — the words are exactly the ones in the build brief
+// [voice, text] — the words are exactly the ones in the build brief (intro and
+// done-narrator: script of 21 December 2026)
 export const LINES = {
-  intro: ['narrator', 'Follow the Senior’s directions and help Ananya reach Room 12.'],
+  intro: ['narrator', 'Once again, listen carefully to the senior’s directions and follow them to help Ananya reach Room 12.'],
   directions: ['senior', 'Go straight. Take the second left. Then take the first right. Look for Room 12.'],
   // after the directions, how to move her (review, 16 December 2026; the camera
   // stopped turning and the buttons became arrows on 18 December 2026)
@@ -43,10 +46,12 @@ export const LINES = {
   'no-room-2': ['narrator', 'That’s Room 2. Look for Room 12.'],
   'no-room-14': ['narrator', 'That’s Room 14. Look for Room 12.'],
   'done-ananya': ['ananya', 'Here it is! Room 12.'],
-  'done-narrator': ['narrator', 'Well done! You listened carefully and followed the directions correctly.'],
+  'done-narrator': ['narrator', 'Well done! You listened carefully, understood the instructions and followed the directions in the correct order.'],
 };
 const meanVolume = (f) => Number(/mean_volume: ([-0-9.]+) dB/.exec(spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString())[1]);
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 for (const [id, [voice, text]] of Object.entries(LINES)) {
+  if (only.length && !only.includes(id)) continue;
   const raw = join(RAW, `${id}.mp3`);
   if (!existsSync(raw) || process.argv.includes('--force')) {
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[voice]}?output_format=mp3_44100_128`, {

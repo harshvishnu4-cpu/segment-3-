@@ -54,17 +54,20 @@ try {
   };
   requestAnimationFrame(sample);
  });
- await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open__pic')?.checkVisibility(),null,{timeout:15000}); // after her intro she moves to the left, the bus comes in on the right, and she tells the bus situation
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !!document.querySelector('.lk-open.is-held'),null,{timeout:15000}); // after her intro she stays where she is and tells the bus situation
  for(const [i,id] of ['bus','market','phone'].entries()) {
   await phase('context');
   await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
-  // she tells the situation on the left (her lips with her voice), its picture on the right (18 December
-  // 2026), her words under it in a see-through subtitle box, the word being said marked
+  // she tells the situation where she stood on the first screen (22 December 2026): alone in the
+  // middle (her lips with her voice), her words in the see-through caption at her feet, the word
+  // being said marked; the picture comes in when she has finished
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await page.evaluate(()=>askAgain._debug.ui.currentClip),`${id}-context`);
   assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'she is on screen while she tells it');
-  assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide .narrator').getBoundingClientRect(),p=document.querySelector('.lk-open__pic').getBoundingClientRect();return p.width>0&&n.left+n.width/2<p.left;}),'she is on the left, the picture on the right');
+  assert.ok(await page.evaluate(()=>{const o=document.querySelector('.lk-open'),g=document.querySelector('.lk-open__guide').getBoundingClientRect(),b=o.getBoundingClientRect();return o.classList.contains('is-held')&&!document.querySelector('.lk-open__pic').checkVisibility()&&Math.abs((g.left+g.right)/2-(b.left+b.right)/2)<4;}),'she stands alone in the middle, as on the first screen');
   assert.ok(await page.evaluate(()=>{const c=getComputedStyle(document.querySelector('.lk-open__words'));return /rgba\(255, 255, 255, 0\.5/.test(c.backgroundColor)&&c.backdropFilter.includes('blur');}),'the subtitle box is see-through');
+  // 22 December 2026: her layer started 8 px under the scene's top edge, so a strip of the bus showed under the header
+  assert.ok(await page.evaluate(()=>{const o=document.querySelector('.lk-open').getBoundingClientRect(),bar=document.querySelector('.lk-bar').getBoundingClientRect(),v=document.querySelector('.s1-visual').getBoundingClientRect();return o.top<=v.top+0.5&&o.top<=bar.bottom+1;}),'her layer covers the scene from the header\'s foot (no strip of the picture above her)');
   assert.equal(await page.locator('[data-ref="cap"]').isVisible(),false);
   await page.waitForFunction(()=>document.querySelectorAll('.lk-open__words .lk-w.is-said').length===1);
   assert.equal((await page.locator('.lk-open__words').textContent()).replace(/\s+/g,' '),CLIPS[`${id}-context`].text);
@@ -114,19 +117,20 @@ try {
   await phase('decision');
 
   // The question screen (Segment 5's layout): the question bar, the scene in a
-  // picture card on the left (the situation's name under it), the answer card
-  // on the right with A Ask again and B Guess; the stage timer is running.
+  // the Communication design (22 December 2026): the picture fills the space, the
+  // answer card with A Ask again and B Guess floats over its foot; the timer is running.
   assert.equal(await page.locator('.s1.lk-g1[data-layout="question"] > .lk-qcard').count(),1);
   assert.ok(await page.locator('.s1[data-layout="question"] > .s1-visual > .stage').isVisible());
   assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="ask"]').isVisible());
   assert.ok(await page.locator('.s1-answers.lk-qcard [data-ref="guess"]').isVisible());
   assert.equal(await page.locator('[data-ref="picCap"]').textContent(),{bus:'On the bus',market:'At the market',phone:'On the phone'}[id]);
   // layout boxes (the answer card may still be sliding in)
-  assert.ok(await page.evaluate(()=>{
+  assert.ok(await page.waitForFunction(()=>{
    const st=document.querySelector('.s1 .stage').getBoundingClientRect();
    const a=document.querySelector('.s1-answers').getBoundingClientRect(),ask=document.querySelector('[data-ref="ask"]').getBoundingClientRect(),guess=document.querySelector('[data-ref="guess"]').getBoundingClientRect();
-   return st.right<=a.left && Math.abs(st.top-a.top)<2 && Math.abs(st.height-a.height)<3 && guess.top>ask.top && ask.left>=a.left && ask.right<=a.right;
-  }),'the picture card on the left, the answer card beside it as tall as the picture, the options one under the other');
+   const pic=document.querySelector('.s1-visual').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
+   return Math.abs(pic.width-instr.width)<2 && Math.abs((a.left+a.right)/2-(pic.left+pic.right)/2)<2 && a.top>pic.top+pic.height/2 && a.bottom>pic.bottom && Math.abs(guess.top-ask.top)<1 && guess.left>ask.right && ask.left>=a.left && guess.right<=a.right && Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && st.left>=pic.left-1 && st.right<=pic.right+1;
+  },null,{timeout:3000}).then(()=>true,()=>false),'the Communication design (22 December 2026): the whole scene in the picture (16:9, nothing cut), the picture as wide as the question bar, the answer card floating over its foot in the middle, the two options side by side');
   assert.equal(await instruction(),QUESTION);
   assert.ok(await page.evaluate(()=>askAgain._debug.lesson.timer.running));
   assert.equal(await page.locator('.lk-hint').isVisible(),false,'no Hint before a wrong try');
@@ -166,15 +170,20 @@ try {
   await phase('rehearsal');
   assert.equal(await page.locator('.actor--context').count(),0);
   assert.equal(await instruction(),SAY_IT);
-  // "say it" (Segment 5's speaking question): one wide picture, the answer bar (the phrase and the big mic) on its bottom edge, the row of buttons under it
+  // "say it" (the Communication design, 22 December 2026): one wide picture, the answer bar (a long pill, the big mic at its end) over its foot, the row of buttons under it
   assert.equal(await page.locator('.s1[data-layout="speak"] > .s1-visual.lk-speakpic > .lk-ansbar [data-ref="mic"]').count(),1,'"say it": the mic is in the answer bar on the picture');
   // (once the bar has risen into place)
   assert.ok(await page.waitForFunction(()=>{
+   const st=document.querySelector('.s1 .stage').getBoundingClientRect();
    const pic=document.querySelector('.s1-visual').getBoundingClientRect(),bar=document.querySelector('[data-ref="saybox"]').getBoundingClientRect(),row=document.querySelector('.s1-answers').getBoundingClientRect(),done=document.querySelector('[data-ref="primary"]').getBoundingClientRect(),instr=document.querySelector('.lk-instr').getBoundingClientRect();
-   return Math.abs(pic.width-instr.width)<2 && Math.abs(pic.bottom-bar.bottom-24)<2 && Math.abs((bar.left+bar.right)/2-(pic.left+pic.right)/2)<2 && row.top>=pic.bottom && done.right<=row.right+1 && document.querySelector('.lk-ansbar__text').textContent==='“Sorry, could you say that again?”';
-  },null,{timeout:3000}).then(()=>true,()=>false),'the picture as wide as the question bar; the bar 24px above its bottom edge, in the middle; Done in the row under the picture');
-  // the learner in the scene says the line first (a model), then it is the learner's turn
-  await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-ask-again`,id);
+   const cd=Math.min(1.4,Math.max(0.62,Math.min(innerWidth*0.000694,innerHeight*0.00111)));
+   return Math.abs(st.width/st.height-16/9)<0.01 && st.top>=pic.top-1 && st.bottom<=pic.bottom+1 && Math.abs(pic.width-instr.width)<2 && Math.abs(pic.bottom-bar.bottom-22*cd)<2 && Math.abs((bar.left+bar.right)/2-(pic.left+pic.right)/2)<2 && Math.abs(bar.width-0.92*pic.width)<2 && row.top>=pic.bottom-4*cd && done.right<=row.right+1 && done.bottom<=innerHeight-10 && document.querySelector('.lk-ansbar__text').textContent==='Tap the mic and say it. No mic? Say it out loud, then tap Done.' && !document.querySelector('.lk-speakrow__note');
+  },null,{timeout:3000}).then(()=>true,()=>false),'the whole scene in the picture (16:9, nothing cut), as wide as the question bar; the bar a long pill (92% of it) 22 design px above its bottom edge, in the middle; Done in the corner buttons\' row under the picture');
+  // the learner's turn: the learner in the scene does not say the line, and no bubble repeats it
+  // (review, 21 December 2026); the mic bar is empty until the learner speaks
+  await page.waitForTimeout(1200);
+  assert.notEqual(await page.evaluate(()=>askAgain._debug.ui.currentClip), `${id}-ask-again`);
+  assert.equal(await page.locator('[data-ref="learnerBubble"]').isVisible(), false, 'no bubble on the say-it screen');
   if (id === 'market') {
    assert.ok(await page.locator('.lk-hint').isVisible());
    await page.click('.lk-hint');
@@ -183,32 +192,19 @@ try {
    assert.equal(await page.evaluate(()=>document.querySelector('.lk-fb').dataset.kind),undefined);
   }
   if (id === 'phone') {
-   await page.waitForFunction(() => {
-    const { learner, friend, audio } = askAgain._debug;
-    return audio.el === learner.audio && learner.mode === 'cues'
-      && learner.element.dataset.mouth !== 'X' && friend.element.dataset.mouth === 'X';
-   });
+   assert.equal(await page.evaluate(() => askAgain._debug.learner.mode), 'idle', 'the phone learner does not speak on the say-it screen');
    assert.ok(await page.locator('[data-ref="mic"]').isVisible());
-   const face = await page.locator('.phone-learner').boundingBox();
-   const bubble = await page.locator('[data-ref="learnerBubble"]').boundingBox();
-   assert.ok(bubble.x > face.x + face.width, 'practice bubble leaves the learner’s face visible');
-   await page.screenshot({path:'tests/e2e/screenshots/phone-learner-speaking.png'});
-   await page.waitForFunction(() => {
-    const { learner } = askAgain._debug;
-    return learner.mode === 'idle' && learner.element.dataset.mouth === 'X';
-   });
-   await page.screenshot({path:'tests/e2e/screenshots/phone-learner-resting.png'});
   }
   await click('primary'); // Done (the speaking task keeps it)
   await phase('clearResponse');
   // the learner has just asked again: "Sorry, could you say that again?" on the whole scene, the learner
-  // puzzled, a moment before the clear reply (review, round 3); the line is not said a second time
+  // puzzled, a moment before the clear reply (review, round 3); the character does not say it aloud
   assert.equal(await page.evaluate(()=>document.querySelector('.s1').dataset.layout),'scene');
   assert.ok(await page.locator('[data-ref="learnerBubble"]').isVisible());
   assert.equal(await page.locator('[data-ref="replyBubble"]').isVisible(),false,'the reply waits a moment');
   if (id !== 'phone') assert.ok(await page.evaluate(()=>document.querySelector('.stage').classList.contains('is-puzzled')),'the learner looks puzzled as they ask');
   await page.waitForFunction(id=>askAgain._debug.ui.currentClip===`${id}-clear`,id);
-  assert.equal(await page.evaluate(id=>window.clipsPlayed.filter(c=>c===`${id}-ask-again`).length,id),1,'the phrase is said once');
+  assert.equal(await page.evaluate(id=>window.clipsPlayed.filter(c=>c===`${id}-ask-again`).length,id),0,'the character in the scene never says the phrase (the learner does, on their turn)');
   assert.ok(await page.locator('[data-ref="replyBubble"]').isVisible());
   if (id !== 'phone') await videoPlays(`${id}-clear`);
   else await page.waitForFunction(name => askAgain._debug[name].mode === 'cues', character);
@@ -222,13 +218,16 @@ try {
   }
   assert.equal(await page.locator('[data-ref="primary"]').isVisible(),false,'no Next button');
  }
- // (the conductor and the market woman speak in their videos now; their face layers only blink)
+ // (the conductor and the market woman speak in their videos now; their face layers only blink;
+ // the phone learner no longer says the line on the say-it screen, 21 December 2026)
  assert.deepEqual(await page.evaluate(() => [...blendedSpeakers].sort()),
-  ['friend', 'learner', 'narrator']);
+  ['friend', 'narrator']);
  // The wrap-up comes by itself, the timer stops, and the stage ends on its own.
  // (the test's clips are 0.2 s, so the wrap-up lasts about 1.4 s: after the wait for a blink above it may
  // already have ended, and the stage gone on to its end by itself)
- await page.waitForFunction(()=>['wrap','complete'].includes(askAgain.getState().phase),null,{timeout:45000});assert.equal(await page.locator('.actor--narrator').count(),1);
+ await page.waitForFunction(()=>['wrap','complete'].includes(askAgain.getState().phase),null,{timeout:45000});
+ // the wrap-up: she speaks from the first screen's place (22 December 2026), then the "Well done" card
+ await page.waitForFunction(()=>askAgain.getState().phase==='complete'||(document.querySelector('.lk-open.is-held .lk-open__guide .actor--narrator')&&!document.querySelector('[data-ref="cap"]').checkVisibility()),null,{timeout:5000});assert.equal(await page.locator('.actor--narrator:visible').count(),1,'one narrator on screen');
  assert.equal(await page.locator('.actor--context').count(),0);
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false);
  assert.equal(await page.locator('.lk-dots li.is-done').count(),3);
@@ -240,9 +239,9 @@ try {
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await context.setOffline(true);await page.reload();
- await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && document.querySelector('.lk-open__pic')?.checkVisibility(),null,{timeout:15000}); // after her intro she moves to the left, the bus comes in on the right, and she tells the bus situation
+ await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !!document.querySelector('.lk-open.is-held'),null,{timeout:15000}); // after her intro she stays where she is and tells the bus situation
  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
  assert.ok(await page.locator('.lk-open__words .lk-w').first().isVisible());
  assert.deepEqual(errors,[]);
- console.log('PASS: Segment 5\'s look, all three situations told by her on the left with the picture on the right (her words in a see-through subtitle box), then the picture grows into the stage, the question on the whole scene before the clear reply, the phrase said once before the clear reply, cue lip sync, character hand-off, question screen with the picture card and the answer card, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
+ console.log('PASS: Segment 5\'s look, all three situations told by her in the middle as on the first screen (her words in a see-through caption), then the picture comes in and grows into the stage, the wrap-up told from the same place, the question on the whole scene before the clear reply, no character saying the phrase on the say-it screen (no bubble there), cue lip sync, character hand-off, question screen with the picture card and the answer card, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');
 } finally {await browser.close();}

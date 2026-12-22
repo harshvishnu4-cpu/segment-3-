@@ -26,16 +26,16 @@ try{
  assert.ok(await page.locator('.lk-body .s1 .stage').isVisible());
  assert.equal(await page.locator('.s1 [data-lk-instr]').isVisible(),false,'no question while the narrator speaks');
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false,'the timer waits for the first question');
- // The opening scene (Segment 5's): the narrator big on the left, alone while she
- // speaks (the bus picture waits until she has finished), her words on the right
- // one sentence at a time; Start.
+ // The opening scene (Segment 5's): the narrator alone in the middle while she
+ // speaks (the bus picture waits until she has finished), her words in a caption
+ // under her one sentence at a time; Start.
  assert.ok(await page.locator('.lk-open .lk-open__guide .actor--narrator').isVisible(),'the narrator stands in the opening scene');
  assert.match(await page.locator('.lk-open__pic > img').getAttribute('src'),/bus-conductor\/scene(-frame)?\.(png|webp)$/,'the bus waits in the scene');
  assert.equal(await page.locator('.lk-open__pic').isVisible(),false,'only the narrator while she speaks');
- assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide').getBoundingClientRect(),w=document.querySelector('.lk-open__words').getBoundingClientRect();return n.left<w.left;}),'she is on the left of her words');
- assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('Every day, people give us information.'));
+ assert.ok(await page.evaluate(()=>{const n=document.querySelector('.lk-open__guide').getBoundingClientRect(),w=document.querySelector('.lk-open__words').getBoundingClientRect();const mid=(n.left+n.right)/2;return w.left<mid&&mid<w.right&&w.top>n.top+n.height/2;}),'her words in a caption under her');
+ assert.ok((await page.locator('.lk-open__words').textContent()).startsWith('In our everyday lives, we often face situations'));
  assert.ok(await page.evaluate(()=>document.querySelector('.lk-open__words').classList.contains('is-sentence')));
- assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.lk-open__words .lk-w')].filter(w=>getComputedStyle(w).display!=='none').map(w=>w.textContent).join(' ')),'Every day, people give us information.','one sentence at a time');
+ assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.lk-open__words .lk-w')].filter(w=>getComputedStyle(w).display!=='none').map(w=>w.textContent).join(' ')),'In our everyday lives, we often face situations where we struggle to understand what others are saying.','one sentence at a time');
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('[data-ref="gate"],[data-ref="start"]')].filter(e=>!e.hidden).length),0,'no Tap to listen or Start inside the stage');
 
  await page.evaluate(()=>{
@@ -67,9 +67,13 @@ try{
  await page.evaluate(()=>askAgain._debug.audio.setHidden(false));
  await page.waitForFunction(()=>!askAgain._debug.narrator.audio.paused);
 
- // Her words follow her voice: the word being said is marked, and the line moves on sentence by sentence.
+ // Her words follow her voice: the word being said is marked, and the mark moves on
+ // (the opening's first part is one sentence since the script of 21 December 2026).
  await page.waitForFunction(()=>document.querySelectorAll('.lk-open__words .lk-w.is-said').length===1);
- assert.ok(await page.evaluate(()=>{const w=[...document.querySelectorAll('.lk-open__words .lk-w')];return w.some(x=>getComputedStyle(x).display==='none');}),'the words are not all shown at once');
+ const saidAt=()=>page.evaluate(()=>[...document.querySelectorAll('.lk-open__words .lk-w')].findIndex(w=>w.classList.contains('is-said')));
+ const firstSaid=await saidAt();
+ await page.waitForFunction((i)=>[...document.querySelectorAll('.lk-open__words .lk-w')].findIndex(w=>w.classList.contains('is-said'))>i,firstSaid,{timeout:5000});
+ assert.ok(await saidAt()>firstSaid,'the marked word moves on with her voice');
 
  // Pause (header): the sound stops where it is and the pop-up opens; Resume
  // carries on from there (the line does not start again).
@@ -151,5 +155,5 @@ try{
  assert.match(await arrive.locator('.lk-mode').textContent(),/Practise.*Your turn/);
 
  assert.deepEqual(errors,[]);
- console.log('PASS: Segment 5’s look, opening with the narrator beside the bus, her words a sentence at a time, illustrated layers, idle blink sequence, Rhubarb audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume carries on, Back to the previous screen, dev hooks, offline reload/audio, destruction, stage timer and Time is up, lip sync when arriving from the learning path, the Learn / Practise label, no page errors');
+ console.log('PASS: Segment 5’s look, opening with the narrator beside the bus, her words marked as she says them, illustrated layers, idle blink sequence, audio-clock lip sync, one audio channel, hidden-tab pause, Pause/Resume carries on, Back to the previous screen, dev hooks, offline reload/audio, destruction, stage timer and Time is up, lip sync when arriving from the learning path, the Learn / Practise label, no page errors');
 }finally{await browser.close();}

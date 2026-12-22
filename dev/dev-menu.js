@@ -132,11 +132,11 @@
     .devm__tab { position: fixed; left: 18px; bottom: 18px; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #0e1a40; box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 16px -4px rgba(16,24,40,.22); cursor: pointer; transition: translate .2s ease, transform .15s, box-shadow .15s; }
     .devm__tab:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 10px 22px -6px rgba(16,24,40,.28); }
     .devm__tab svg { width: 22px; height: 22px; pointer-events: none; }
-    html:has(.lk--seg5.lk--toast) .devm__tab { translate: 0 -76px; } /* over the feedback sheet, with the sound button */
-    html.lk-uz:has(.lk--seg5.lk--toast) .devm__tab { translate: 0 calc(-10px - max(66px, 26.73px * var(--uz) + 32px)); } /* big screens: the sheet is taller */
+    /* the feedback panel floats in the middle, clear of the corner (22 December 2026); on a
+       small screen it runs across the foot, so the tab steps over it with the sound button */
     @media (max-width: 760px), (max-height: 560px) {
       .devm__tab { left: 12px; bottom: 12px; width: 40px; height: 40px; }
-      html:has(.lk--seg5.lk--toast) .devm__tab { translate: 0 -62px; }
+      html:has(.lk--seg5.lk--toast) .devm__tab { translate: 0 -70px; }
     }
     .devm__panel { position: fixed; left: 18px; bottom: 76px; width: min(320px, calc(100vw - 20px)); max-height: min(78vh, 720px); display: flex; flex-direction: column; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 18px 44px -12px rgba(0,0,0,.55); overflow: hidden; }
     .devm__panel[hidden] { display: none; }

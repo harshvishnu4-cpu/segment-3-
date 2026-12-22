@@ -1,32 +1,87 @@
 [
  {
   "text": "Sorry,",
-  "start": 0.46,
-  "end": 0.88
+  "start": 0.48,
+  "end": 0.86
  },
  {
   "text": "could",
-  "start": 1.26,
-  "end": 1.42
+  "start": 1.5,
+  "end": 1.64
  },
  {
   "text": "you",
-  "start": 1.48,
-  "end": 1.6
+  "start": 1.68,
+  "end": 1.76
  },
  {
   "text": "say",
-  "start": 1.66,
-  "end": 1.82
+  "start": 1.8,
+  "end": 1.94
  },
  {
   "text": "that",
-  "start": 1.88,
-  "end": 2
+  "start": 2,
+  "end": 2.1
  },
  {
   "text": "again?",
-  "start": 2.04,
-  "end": 2.38
+  "start": 2.16,
+  "end": 2.48
+ },
+ {
+  "text": "Pardon?",
+  "start": 3.64,
+  "end": 4.04
+ },
+ {
+  "text": "Could",
+  "start": 5.24,
+  "end": 5.38
+ },
+ {
+  "text": "you",
+  "start": 5.42,
+  "end": 5.52
+ },
+ {
+  "text": "please",
+  "start": 5.58,
+  "end": 5.88
+ },
+ {
+  "text": "repeat",
+  "start": 5.94,
+  "end": 6.26
+ },
+ {
+  "text": "that?",
+  "start": 6.32,
+  "end": 6.54
+ },
+ {
+  "text": "Sorry,",
+  "start": 7.76,
+  "end": 8.2
+ },
+ {
+  "text": "I",
+  "start": 8.68,
+  "end": 8.74
+ },
+ {
+  "text": "didn't",
+  "start": 8.78,
+  "end": 9
+ },
+ {
+  "text": "catch",
+  "start": 9.06,
+  "end": 9.32
+ },
+ {
+  "text": "that.",
+  "start": 9.38,
+  "end": 9.62
  }
 ]
