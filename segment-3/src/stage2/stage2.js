@@ -188,10 +188,11 @@ function show(el, visible) {
   if (visible) Motion.appear(el);
 }
 
-// ---------- narrator (same lip-synced guide as Stage 1) ----------
+// ---------- narrator (the same narrator as Stage 1) ----------
 let rig = null;
 try {
-  rig = new window.Narrator(r.narratorHost, { assetBase: './assets/narrator/' });
+  // the filmed narrator (narrator-video.js), or the drawn one where the video cannot play
+  rig = (window.createNarrator || ((host, options) => new window.Narrator(host, options)))(r.narratorHost, { assetBase: './assets/narrator/' });
   rig.ready.then(() => (r.narratorHost.style.aspectRatio = rig.element.style.aspectRatio)).catch(() => {
     rig = null;
     r.narratorHost.hidden = true;

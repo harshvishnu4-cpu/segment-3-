@@ -27,7 +27,7 @@ async function open(viewport = { width: 1440, height: 900 }, query = '', init) {
   page.errs = []; page.bad = [];
   page.on('pageerror', e => page.errs.push(e.message)); page.on('console', m => m.type() === 'error' && !/net::ERR_/.test(m.text()) && page.errs.push(m.text().slice(0, 160))); // a dropped connection is the test server, not the stage; missing files are caught below
   page.on('response', r => r.status() >= 400 && page.bad.push(r.status() + ' ' + r.url().split('/').pop()));
-  await page.addInitScript(() => { window.__plays = 0; window.__max = 0; let n = 0; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.addEventListener('playing', () => { n++; window.__plays++; window.__max = Math.max(window.__max, n); }, { once: true }); const end = () => { n = Math.max(0, n - 1); }; this.addEventListener('pause', end, { once: true }); this.addEventListener('ended', end, { once: true }); return P.call(this); }; });
+  await page.addInitScript(() => { window.__plays = 0; window.__max = 0; let n = 0; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (this.muted) return P.call(this); /* a silent video (the narrator's) is no sound */ this.addEventListener('playing', () => { n++; window.__plays++; window.__max = Math.max(window.__max, n); }, { once: true }); const end = () => { n = Math.max(0, n - 1); }; this.addEventListener('pause', end, { once: true }); this.addEventListener('ended', end, { once: true }); return P.call(this); }; });
   if (init) await page.addInitScript(init);
   await page.goto(`${base}/stage2.html${query}`);
   // a dropped connection on a busy test server can lose a script: try once more

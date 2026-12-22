@@ -446,6 +446,7 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   await page.addInitScript(() => {
     window.__played = [];
     HTMLMediaElement.prototype.play = function play() {
+      if (this.muted) return Promise.resolve(); // a silent video (the narrator's) is no sound
       window.__played.push(this.src.split('/').pop());
       setTimeout(() => this.dispatchEvent(new Event('ended')), 50);
       return Promise.resolve();
@@ -458,7 +459,7 @@ for (const [name, viewport] of [['phone portrait', { width: 390, height: 844 }],
   check('the launch cover from the learning path is there on arrival', await page.evaluate(() => !!document.querySelector('.cover')));
   await until(page, () => document.querySelector('.cover').hidden, null, 4000);
   check('the launch cover lifts away', true);
-  await until(page, () => document.querySelector('.lk-open__guide .narrator-layer')?.complete, null, 6000);
+  await until(page, () => document.querySelector('.lk-open__guide :is(.narrator-layer, .nv-still)')?.complete, null, 6000);
   await page.click(START);
   await untilPhase(page, 'play');
   const played = await page.evaluate(() => window.__played.join(','));

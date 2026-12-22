@@ -22,6 +22,9 @@ const browser=await chromium.launch({executablePath:'/Applications/Google Chrome
 try {
  const context=await browser.newContext({viewport:{width:1280,height:720}});
  await context.addInitScript(audio=>window.__askAgainConfig={audio,tts:false},audio);
+ // she is talking: the filmed narrator (narrator-video.js) shows her talking footage; the drawn
+ // one (narrator.js, where the video cannot play) moves her lips by the line's cues
+ await context.addInitScript(()=>{window.__talks=n=>n.element.classList.contains('narrator--video')?n.element.dataset.mouth==='talk':n.mode==='cues'&&n.element.dataset.mouth!=='X';});
  await context.addInitScript(()=>window.addEventListener('activityComplete',e=>(window.completions=(window.completions||[]).concat(e.detail))));
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const phase=(p,timeout=45000)=>page.waitForFunction(p=>askAgain.getState().phase===p,p,{timeout});
@@ -31,7 +34,7 @@ try {
  // her voice says the feedback (she is not on the scene in Segment 5's look); its words are marked in the sheet
  const narratorSpeaksFeedback=()=>page.waitForFunction(() => {
   const guide = askAgain._debug.narrator;
-  return guide.mode === 'cues' && guide.element.dataset.mouth !== 'X' && askAgain._debug.audio.el === guide.audio && !!document.querySelector('.lk-fb .lk-w.is-said');
+  return __talks(guide) && askAgain._debug.audio.el === guide.audio && !!document.querySelector('.lk-fb .lk-w.is-said');
  });
  await page.goto(new URL('index.html?sw=on', BASE).href);
  await page.evaluate(() => Promise.all([askAgain._debug.narrator.ready, askAgain._debug.conductor.ready, askAgain._debug.shopkeeper.ready, askAgain._debug.friend.ready, askAgain._debug.learner.ready]));
@@ -45,6 +48,7 @@ try {
   const sample = () => {
    for (const name of rigs) {
     const { mouthStack, mouths, element } = askAgain._debug[name];
+    if (!mouthStack) continue; // the filmed narrator has no mouth layers
     const opacity = Number(mouths[element.dataset.mouth].style.opacity);
     if (mouthStack.classList.contains('is-blending') && opacity > 0 && opacity < 1) {
      blendedSpeakers.add(name);
@@ -57,7 +61,9 @@ try {
  await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !!document.querySelector('.lk-open.is-held'),null,{timeout:15000}); // after her intro she stays where she is and tells the bus situation
  for(const [i,id] of ['bus','market','phone'].entries()) {
   await phase('context');
-  await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
+  await page.waitForFunction(()=>__talks(askAgain._debug.narrator));
+  // the filmed narrator says these three lines in her video, word for word: the video follows the line's sound
+  assert.ok(await page.evaluate(id=>{const n=askAgain._debug.narrator;return !n.video||Math.abs(n.video.currentTime-(VideoNarrator.LINES[`${id}-context`]+n.audio.currentTime))<0.2;},id),'her own words: the video in step with the line');
   // she tells the situation where she stood on the first screen (22 December 2026): alone in the
   // middle (her lips with her voice), her words in the see-through caption at her feet, the word
   // being said marked; the picture comes in when she has finished
@@ -221,13 +227,13 @@ try {
  // (the conductor and the market woman speak in their videos now; their face layers only blink;
  // the phone learner no longer says the line on the say-it screen, 21 December 2026)
  assert.deepEqual(await page.evaluate(() => [...blendedSpeakers].sort()),
-  ['friend', 'narrator']);
+  await page.evaluate(() => askAgain._debug.narrator.mouthStack ? ['friend', 'narrator'] : ['friend']));
  // The wrap-up comes by itself, the timer stops, and the stage ends on its own.
  // (the test's clips are 0.2 s, so the wrap-up lasts about 1.4 s: after the wait for a blink above it may
  // already have ended, and the stage gone on to its end by itself)
  await page.waitForFunction(()=>['wrap','complete'].includes(askAgain.getState().phase),null,{timeout:45000});
  // the wrap-up: she speaks from the first screen's place (22 December 2026), then the "Well done" card
- await page.waitForFunction(()=>askAgain.getState().phase==='complete'||(document.querySelector('.lk-open.is-held .lk-open__guide .actor--narrator')&&!document.querySelector('[data-ref="cap"]').checkVisibility()),null,{timeout:5000});assert.equal(await page.locator('.actor--narrator:visible').count(),1,'one narrator on screen');
+ await page.waitForFunction(()=>askAgain.getState().phase==='complete'||(document.querySelector('.lk-open.is-held .lk-open__guide .actor--narrator')&&!document.querySelector('[data-ref="cap"]').checkVisibility()),null,{timeout:5000});{const seen=await page.evaluate(()=>({n:[...document.querySelectorAll('.actor--narrator')].filter((e)=>e.checkVisibility({visibilityProperty:true})).length,phase:askAgain.getState().phase}));assert.ok(seen.n===1||(seen.n===0&&seen.phase==='complete'),'one narrator on screen while she wraps up (none once the stage has ended: the short test clips may finish it first) '+JSON.stringify(seen));}
  assert.equal(await page.locator('.actor--context').count(),0);
  assert.equal(await page.evaluate(()=>askAgain._debug.lesson.timer.running),false);
  assert.equal(await page.locator('.lk-dots li.is-done').count(),3);
@@ -240,7 +246,7 @@ try {
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await context.setOffline(true);await page.reload();
  await page.click('.lk-start');await page.waitForFunction(()=>askAgain.getState().introReady);await page.waitForFunction(()=>askAgain.getState().phase==='context' && !!document.querySelector('.lk-open.is-held'),null,{timeout:15000}); // after her intro she stays where she is and tells the bus situation
- await page.waitForFunction(()=>askAgain._debug.narrator.mode==='cues' && askAgain._debug.narrator.element.dataset.mouth!=='X');
+ await page.waitForFunction(()=>__talks(askAgain._debug.narrator));
  assert.ok(await page.locator('.lk-open__words .lk-w').first().isVisible());
  assert.deepEqual(errors,[]);
  console.log('PASS: Segment 5\'s look, all three situations told by her in the middle as on the first screen (her words in a see-through caption), then the picture comes in and grows into the stage, the wrap-up told from the same place, the question on the whole scene before the clear reply, no character saying the phrase on the say-it screen (no bubble there), cue lip sync, character hand-off, question screen with the picture card and the answer card, Listen replay and its cancellation, feedback bar, Hint after a guess, the learner’s own voice in each dialogue, screens that move on by themselves, small layouts, reduced motion, wrap and completion, offline context playback');

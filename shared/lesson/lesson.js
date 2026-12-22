@@ -72,7 +72,8 @@ const RING = {
 // ---------- sound on / off (the Segment 5 look's button, bottom left) ----------
 // Every sound file the page plays follows it: the kit sets `muted` on each one
 // as it starts, and on those playing when the button is pressed. Kept on this
-// device (localStorage) for every stage.
+// device (localStorage) for every stage. A picture-only video marked
+// data-lk-silent (the narrator's, segment-3/narrator-video.js) stays muted.
 const MUTE_KEY = 'lk.muted';
 let mutedNow = false;
 try {
@@ -84,6 +85,7 @@ const mediaSeen = new Set();
 if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.__lkMute) {
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function lkPlay(...args) {
+    if (this.dataset?.lkSilent !== undefined) return play.apply(this, args);
     mediaSeen.add(this);
     if (mutedNow) this.muted = true;
     else if (this.__lkMuted) this.muted = false;

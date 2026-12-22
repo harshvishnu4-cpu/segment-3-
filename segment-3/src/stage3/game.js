@@ -995,13 +995,14 @@ function teardown() {
 }
 
 // ── Boot ───────────────────────────────────────────────────────────────
-// The narrator for the opening scene: the same lip-synced guide as Stages 1 and 2.
+// The narrator for the opening scene: the same narrator as Stages 1 and 2.
 function createNarrator() {
   if (!window.Narrator) return;
   narratorHost = document.createElement('div');
   narratorHost.className = 'g3-narrator';
   try {
-    narrator = new window.Narrator(narratorHost, { assetBase: './assets/narrator/' });
+    // the filmed narrator (narrator-video.js), or the drawn one where the video cannot play
+    narrator = (window.createNarrator || ((host, options) => new window.Narrator(host, options)))(narratorHost, { assetBase: './assets/narrator/' });
     narrator.ready
       .then(() => { narratorReady = true; narratorHost.style.aspectRatio = narrator.element.style.aspectRatio; })
       .catch(() => { narrator = null; narratorHost.remove(); })

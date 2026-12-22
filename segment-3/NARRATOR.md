@@ -1,5 +1,9 @@
 # Layered narrator
 
+> Since 22 December 2026 the stages show the narrator filmed in the Drive video
+> (`narrator-video.js`, `window.createNarrator`; see ASSETS.md, "The narrator's video").
+> This layered narrator is used where that video cannot play, and with `?narrator=drawn`.
+
 Open `narrator-demo.html` directly in a browser. Everything is local, including the
 MP3, PNGs and script. Or serve this folder with `python3 -m http.server 4180`
 and visit `http://localhost:4180/narrator-demo.html`. No build or framework is

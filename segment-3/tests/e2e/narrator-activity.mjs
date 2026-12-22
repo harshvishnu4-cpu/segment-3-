@@ -2,6 +2,8 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 // Stage 1 (Ask Again): the narrator in the shared lesson layout (Segment 5's
 // look), Pause, the stage timer, the dev hooks and offline playback.
+// Her drawn version (narrator.js, ?narrator=drawn: the one a browser gets when
+// the filmed narrator cannot play); the filmed one: tests/e2e/narrator-video.mjs.
 // Needs Google Chrome and a static server in the repository root:
 //   python3 -m http.server 5173   (in another terminal), then: node tests/e2e/narrator-activity.mjs
 // BASE_URL overrides the address of this folder (default http://localhost:5173/segment-3/).
@@ -10,7 +12,7 @@ const browser=await chromium.launch({executablePath:'/Applications/Google Chrome
 try{
  const context=await browser.newContext({viewport:{width:1280,height:720}});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(new URL('index.html?sw=on', BASE).href);
+ await page.goto(new URL('index.html?sw=on&narrator=drawn', BASE).href);
  await page.evaluate(()=>askAgain._debug.narrator.ready);
  assert.equal(await page.locator('.actor--narrator .narrator-mouth').count(),9);
 
@@ -122,7 +124,7 @@ try{
  // "Time is up" restarts the whole stage.
  const timed=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage();
  timed.on('pageerror',e=>errors.push(e.message));
- await timed.goto(new URL('index.html?limit=3', BASE).href);
+ await timed.goto(new URL('index.html?limit=3&narrator=drawn', BASE).href);
  await timed.waitForFunction(()=>window.askAgain);
  await timed.evaluate(()=>askAgain._debug.narrator.ready);
  await timed.click('.lk-start'); // the tap sound needs
@@ -146,8 +148,9 @@ try{
  await arrive.getByRole('button',{name:/^start/i}).first().click();
  await arrive.waitForURL(/index\.html/);
  await arrive.waitForFunction(()=>window.askAgain?._debug.ui.currentClip==='intro-1' && askAgain._debug.ui.playing);
- const shapes=await arrive.evaluate(()=>new Promise(done=>{const seen=new Set();const n=document.querySelector('.narrator');const t=setInterval(()=>seen.add(n.dataset.mouth),30);setTimeout(()=>{clearInterval(t);done([...seen]);},3000);}));
- assert.ok(shapes.length>=3,`her mouth moves while the opening plays (shapes seen: ${shapes.join(',')})`);
+ // (here the filmed narrator, as a learner gets her: she talks in her video while the opening plays)
+ const shapes=await arrive.evaluate(()=>new Promise(done=>{const seen=new Set();const n=document.querySelector('.narrator');const v=askAgain._debug.narrator.video,from=v?.currentTime;const t=setInterval(()=>seen.add(n.dataset.mouth),30);setTimeout(()=>{clearInterval(t);done({filmed:!!v,moved:v?Math.abs(v.currentTime-from):0,seen:[...seen]});},3000);}));
+ assert.ok(shapes.filmed?shapes.seen.includes('talk')&&shapes.moved>1.5:shapes.seen.length>=3,`she talks while the opening plays (${JSON.stringify(shapes)})`);
  assert.equal(await arrive.evaluate(()=>document.querySelector('.lk-mode').dataset.mode),'learn');
  await arrive.evaluate(()=>askAgain.jump(0));
  await arrive.waitForFunction(()=>askAgain.getState().phase==='decision',null,{timeout:45000});

@@ -8,7 +8,8 @@
     "refresh": "node tools/refresh-file-lists.mjs",
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:stage2": "node tests/e2e/stage2-spec.mjs",
-    "test:stage3": "node tests/e2e/stage3-spec.mjs && node tests/e2e/door-action-spec.mjs"
+    "test:stage3": "node tests/e2e/stage3-spec.mjs && node tests/e2e/door-action-spec.mjs",
+    "test:narrator": "node tests/e2e/narrator-video.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.65.1"

@@ -55,7 +55,7 @@ export function urls(list, folder) {
 );
 
 // ---- offline cache: every file a learner's browser may ask for ----
-const SITE = ['index.html', 'path.html', 'stage2.html', 'stage3.html', 'narrator.js', 'src', 'lib', 'assets', 'audio'];
+const SITE = ['index.html', 'path.html', 'stage2.html', 'stage3.html', 'narrator.js', 'narrator-video.js', 'src', 'lib', 'assets', 'audio'];
 const SKIP = /(\.DS_Store|\.md|\.txt|\.gitkeep|\.gestures\.json)$/;
 const files = [];
 const walk = (p) => {

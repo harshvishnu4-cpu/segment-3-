@@ -188,7 +188,9 @@ export function createActivity(root, config = {}) {
   stage.style.setProperty('--narrator-bg', `url("${narratorBg}")`);
   const narratorHost = document.createElement('div');
   narratorHost.className = 'actor actor--narrator actor--layered';
-  const narrator = new window.Narrator(narratorHost, { assetBase: config.narratorAssets });
+  // the filmed narrator (narrator-video.js), or the drawn one where the video cannot play
+  const makeNarrator = window.createNarrator || ((host, options) => new window.Narrator(host, options));
+  const narrator = makeNarrator(narratorHost, { assetBase: config.narratorAssets });
   const conductorHost = document.createElement('div');
   conductorHost.className = 'bus-conductor';
   const conductor = new window.Narrator(conductorHost, {

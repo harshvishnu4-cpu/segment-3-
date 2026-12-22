@@ -1,153 +1,143 @@
 {
   "metadata": {
     "soundFile": "bus-context.mp3",
-    "duration": 5.52,
-    "generator": "letter timings from ElevenLabs (Rhubarb not installed)"
+    "duration": 5.54,
+    "generator": "word times from ElevenLabs speech-to-text, letters spread over each word"
   },
   "mouthCues": [
     {
       "start": 0,
-      "end": 0.12,
+      "end": 0.22,
       "value": "X"
     },
     {
-      "start": 0.12,
-      "end": 0.21,
+      "start": 0.22,
+      "end": 0.31,
       "value": "B"
     },
     {
-      "start": 0.21,
-      "end": 0.33,
-      "value": "E"
+      "start": 0.31,
+      "end": 0.41,
+      "value": "F"
     },
     {
-      "start": 0.33,
-      "end": 0.53,
+      "start": 0.41,
+      "end": 0.66,
       "value": "B"
     },
     {
-      "start": 0.53,
-      "end": 0.61,
+      "start": 0.66,
+      "end": 0.82,
       "value": "D"
     },
     {
-      "start": 0.61,
-      "end": 0.74,
+      "start": 0.82,
+      "end": 0.96,
       "value": "B"
     },
     {
-      "start": 0.74,
-      "end": 0.85,
+      "start": 0.96,
+      "end": 1.09,
       "value": "E"
     },
     {
-      "start": 0.85,
-      "end": 1.06,
+      "start": 1.09,
+      "end": 1.42,
       "value": "B"
     },
     {
-      "start": 1.06,
-      "end": 1.28,
+      "start": 1.42,
+      "end": 1.53,
       "value": "A"
     },
     {
-      "start": 1.28,
-      "end": 1.47,
+      "start": 1.53,
+      "end": 1.64,
+      "value": "F"
+    },
+    {
+      "start": 1.64,
+      "end": 1.75,
       "value": "B"
     },
     {
-      "start": 1.47,
-      "end": 2.06,
+      "start": 1.75,
+      "end": 2.38,
       "value": "X"
     },
     {
-      "start": 2.06,
-      "end": 2.15,
+      "start": 2.38,
+      "end": 2.56,
       "value": "B"
     },
     {
-      "start": 2.15,
-      "end": 2.28,
-      "value": "F"
-    },
-    {
-      "start": 2.28,
-      "end": 2.35,
+      "start": 2.56,
+      "end": 2.69,
       "value": "D"
     },
     {
-      "start": 2.35,
-      "end": 2.58,
+      "start": 2.69,
+      "end": 2.84,
       "value": "B"
     },
     {
-      "start": 2.58,
-      "end": 2.65,
+      "start": 2.84,
+      "end": 2.92,
       "value": "C"
     },
     {
-      "start": 2.65,
-      "end": 2.87,
+      "start": 2.92,
+      "end": 3.17,
       "value": "B"
     },
     {
-      "start": 2.87,
-      "end": 2.95,
+      "start": 3.17,
+      "end": 3.29,
       "value": "F"
     },
     {
-      "start": 2.95,
-      "end": 3.08,
+      "start": 3.29,
+      "end": 3.48,
       "value": "B"
     },
     {
-      "start": 3.08,
-      "end": 3.28,
-      "value": "E"
-    },
-    {
-      "start": 3.28,
-      "end": 3.75,
+      "start": 3.48,
+      "end": 3.94,
       "value": "X"
     },
     {
-      "start": 3.75,
-      "end": 3.86,
+      "start": 3.94,
+      "end": 4.02,
       "value": "F"
     },
     {
-      "start": 3.86,
-      "end": 4.16,
+      "start": 4.02,
+      "end": 4.39,
       "value": "B"
     },
     {
-      "start": 4.16,
-      "end": 4.23,
+      "start": 4.39,
+      "end": 4.48,
       "value": "C"
     },
     {
-      "start": 4.23,
-      "end": 4.56,
+      "start": 4.48,
+      "end": 4.89,
       "value": "B"
     },
     {
-      "start": 4.56,
-      "end": 4.68,
+      "start": 4.89,
+      "end": 5.02,
       "value": "D"
     },
     {
-      "start": 4.68,
-      "end": 4.8,
+      "start": 5.02,
+      "end": 5.21,
       "value": "B"
     },
     {
-      "start": 4.8,
-      "end": 4.97,
-      "value": "E"
-    },
-    {
-      "start": 4.97,
-      "end": 5.52,
+      "start": 5.21,
+      "end": 5.54,
       "value": "X"
     }
   ]
