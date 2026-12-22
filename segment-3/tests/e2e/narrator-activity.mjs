@@ -141,7 +141,7 @@ try{
  // Arriving from the learning path (its Start was the tap, so no Start here): her
  // opening waits for her pictures and her lips move with it (21 December 2026:
  // it played before them, as plain sound, her mouth shut for all 16 seconds).
- // The header says "Learn" while she tells, "Practise" at the question.
+ // The header says "Teaching" (mode learn) while she tells, "Practise" at the question.
  const arrive=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage();
  arrive.on('pageerror',e=>errors.push(e.message));
  await arrive.goto(new URL('path.html?dev=0', BASE).href,{waitUntil:'networkidle'});

@@ -110,7 +110,7 @@ const lesson = createLesson(document.getElementById('app'), {
 lesson.body.innerHTML = '<div class="frame">…</div>';
 
 lesson.setStep(i, doneCount);          // dots
-lesson.setMode('learn');               // the header's label: 'learn' (blue, "Learn | Listen and watch")
+lesson.setMode('learn');               // the header's label: 'learn' (blue, "Teaching | Listen and watch"; the word was "Learn" until 22 December 2026)
                                        // while the narrator or the story is told, 'practise' (green,
                                        // "Practise | Your turn") on the learner's turn, null for none.
                                        // It pops once when it changes; on phones it hangs under the header.

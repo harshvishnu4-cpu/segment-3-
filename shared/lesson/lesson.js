@@ -38,7 +38,7 @@ const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="fa
 const L = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';
 // The header's Learn / Practise label (setMode): its word, and what it means
 const MODES = {
-  learn: { word: 'Learn', more: 'Listen and watch' },
+  learn: { word: 'Teaching', more: 'Listen and watch' }, // "Teaching" since 22 December 2026 (it was "Learn")
   practise: { word: 'Practise', more: 'Your turn' },
 };
 
