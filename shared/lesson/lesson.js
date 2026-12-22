@@ -47,6 +47,9 @@ export const LK_ICON = {
   pause: svg('<rect x="6.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/>'),
   play: svg('<path fill="currentColor" d="M8 5.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.8l-11-6.8A1 1 0 0 0 8 5.2z"/>'),
   speaker: svg(`<path fill="currentColor" d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path ${L} d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/>`),
+  // "Listen again" in the header: a speaker with a turning arrow, so it is not
+  // mistaken for the sound on / off button in the corner (22 December 2026)
+  listen: svg(`<path fill="currentColor" d="M2.4 9.7h2.7l4-3.5v11.6l-4-3.5H2.4z"/><path ${L} stroke-width="2.1" d="M21.4 13.3a4.9 4.9 0 1 1-1.5-4.6"/><path fill="currentColor" d="M22.3 4.6v5.6h-5.6z"/>`),
   bulb: svg(`<path fill="currentColor" d="M12 2.6a6.9 6.9 0 0 0-4 12.5c.6.5 1 1.2 1 2v.5h6v-.5c0-.8.4-1.5 1-2a6.9 6.9 0 0 0-4-12.5z"/><path ${L} d="M9.5 20.4h5"/>`),
   tick: svg(`<path ${L} stroke-width="3" d="M5 12.5l4.5 4.5L19 7.5"/>`),
   // the header's Learn / Practise label (setMode)
@@ -432,9 +435,9 @@ export function createLesson(app, opts = {}) {
         <h1 class="lk-title">${esc(title)}</h1>
         <p class="lk-mode" role="status" hidden><span class="lk-mode__icon" aria-hidden="true"></span><span class="lk-mode__text"><b class="lk-mode__word"></b><span class="lk-mode__more"></span></span></p>
         <div class="lk-tools">
-          <button class="lk-hint" type="button" hidden><span class="lk-hint__art">${seg5 ? '' : LK_ICON.bulb}</span><span>Hint</span></button>
-          <button class="lk-iconbtn lk-pause" type="button" aria-label="Pause">${LK_ICON.pause}</button>
-          <button class="lk-iconbtn lk-listen" type="button" aria-label="Listen again" disabled>${LK_ICON.speaker}</button>
+          <button class="lk-hint" type="button" aria-label="Hint" hidden><span class="lk-hint__art">${seg5 ? '' : LK_ICON.bulb}</span><span>Hint</span></button>
+          <button class="lk-iconbtn lk-pause" type="button" aria-label="Pause" title="Pause">${LK_ICON.pause}</button>
+          <button class="lk-iconbtn lk-listen" type="button" aria-label="Listen again" title="Listen again" disabled>${LK_ICON.listen}</button>
           ${seg5 ? `<button class="lk-iconbtn lk-fs" type="button" aria-label="Full screen" aria-pressed="false">${LK_ICON.fsIn}${LK_ICON.fsOut}</button>` : ''}
           <div class="lk-timer" role="timer" aria-label="Time left" hidden>
             <svg viewBox="${ring.box}" aria-hidden="true"><path class="lk-timer__track" d="${ring.d}"/><path class="lk-timer__fill" d="${ring.d}" stroke-dasharray="${ARC.toFixed(2)}" stroke-dashoffset="${ARC.toFixed(2)}"/></svg>

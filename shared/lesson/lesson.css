@@ -1654,6 +1654,53 @@ html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
   font-weight: 700;
 }
 
+/* narrow phones (22 December 2026): the Hint button is Swiftee alone in a round
+   button (the bird's box was squeezed to less than its height, so two frames of
+   the sheet showed). With the timer or the Hint in the header the title had
+   room for "Ask A..." only: it then moves to the line under the header, small,
+   at the right of the Learn / Practise label. Where there is no such line (a
+   stage's last card), it is kept for screen readers only. */
+@media (max-width: 520px) {
+  .lk--seg5 .lk-hint {
+    flex: none;
+    width: 44px;
+    padding: 0;
+  }
+  .lk--seg5 .lk-hint__art {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    margin: -4px 0 0;
+  }
+  .lk--seg5 .lk-bar:has(.lk-timer:not([hidden]), .lk-hint:not([hidden])) .lk-tools {
+    margin-left: auto;
+  }
+  .lk--seg5:not(.lk--mode) .lk-bar:has(.lk-timer:not([hidden]), .lk-hint:not([hidden])) .lk-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lk--seg5.lk--mode .lk-bar:has(.lk-timer:not([hidden]), .lk-hint:not([hidden])) .lk-title {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 2px;
+    max-width: 58%;
+    height: 28px;
+    overflow: hidden;
+    color: #5f6675;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 28px;
+    letter-spacing: 0;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* ---------- the question bar ---------- */
 .lk--seg5 .lk-instr:not([hidden]) {
   display: block !important;
@@ -1988,7 +2035,8 @@ html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
      above and below, so a short line made a wide, tall slab. Now 40 at the
      sides and 22 above and below (84 on the left where Swiftee stands), and a
      long line turns onto a second one at 640 px (times the big-screen zoom). */
-  max-width: min(calc(100% - 2 * max(var(--s5-side), 110px)), calc(640px * var(--uz, 1)));
+  /* 134 px a side: the two corner buttons (120 px with their margin) and 14 px of air */
+  max-width: min(calc(100% - 2 * max(var(--s5-side), 134px)), calc(640px * var(--uz, 1)));
   min-height: 0;
   justify-content: center;
   gap: 10px;
@@ -2022,6 +2070,28 @@ html.lk-uz .lk.lk--seg5 > .lk-fb .lk-fb__text {
 .lk.lk--seg5 > .lk-fb .lk-fb__text b,
 .lk.lk--seg5 > .lk-fb[data-tone='good'] .lk-fb__text b {
   color: #111b40;
+}
+/* 22 December 2026 (late): the label ("Not quite", "That's it!", "Hint") stands on
+   its own small line over the words, in the colour of its kind. On one line it
+   read as part of the sentence ("Not quite Not right. Go straight first.").
+   fit-content keeps its box as wide as its letters, so fitFeedback() still
+   measures the words and not a full-width block. */
+.lk.lk--seg5 > .lk-fb .lk-fb__text b,
+.lk.lk--seg5 > .lk-fb[data-tone='good'] .lk-fb__text b {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 0.12em;
+  font-size: max(13px, 0.72em);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: #7a4a00; /* the amber chip's ink */
+}
+.lk.lk--seg5 > .lk-fb[data-tone='good'] .lk-fb__text b {
+  color: var(--s5-good);
+}
+.lk.lk--seg5 > .lk-fb[data-tone='info'] .lk-fb__text b {
+  color: var(--s5-accent);
 }
 /* Swiftee: the bird 83 × 98 px, 21 px over the panel's left edge, in the middle
    (the sprite's 256 px cell has room round the bird: 136 px cells draw it that size) */
@@ -2750,7 +2820,9 @@ html.lk-uz .lk--seg5.lk--toast .lk-partnav {
   .lk--seg5.lk--toast .lk-partnav,
   html.lk-uz .lk--seg5.lk--toast .lk-mute,
   html.lk-uz .lk--seg5.lk--toast .lk-partnav {
-    translate: 0 -70px;
+    /* by the panel's own height (it is 10 px over the foot; the buttons 12): a
+       three-line Hint used to cover them (22 December 2026) */
+    translate: 0 calc(-1 * (var(--lk-fb-h, 54px) + 8px));
   }
   .lk--seg5 .lk-opt {
     padding: 8px 12px;
@@ -2803,6 +2875,22 @@ html.lk-uz .lk--seg5.lk--toast .lk-partnav {
   }
 }
 /* an upright phone: the picture and her words on top, the narrator under them */
+/* a phone on its side: the panel sits between the corner buttons (sound on the
+   left, previous / next on the right) and they stay where they are. Lifted over
+   it, previous / next covered the second choice (22 December 2026). */
+@media (max-height: 560px) and (min-width: 600px) {
+  .lk.lk--seg5 > .lk-fb,
+  .lk.lk--seg5 > .lk-fb[data-kind] {
+    left: 86px; /* the sound button, and Swiftee 24 px over the panel's edge */
+    right: 110px;
+  }
+  .lk--seg5.lk--toast .lk-mute,
+  .lk--seg5.lk--toast .lk-partnav,
+  html.lk-uz .lk--seg5.lk--toast .lk-mute,
+  html.lk-uz .lk--seg5.lk--toast .lk-partnav {
+    translate: none;
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .lk--seg5 .lk-open__main {
     top: 8px;
